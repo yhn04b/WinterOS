@@ -420,4 +420,216 @@ describe('PlanReviewPage', () => {
       },
     );
   });
+
+  describe('M2-FE-R4', () => {
+    it('M2-INT-P2-008: removes deleted Monday reflection from history and ignores stale pre-delete snapshot after switching weeks', async () => {
+      const user = userEvent.setup();
+      let items = [
+        {
+          period_type: 'weekly' as const,
+          period_key: '2026-12-28',
+          content_md: '原文2026-12-28',
+          mood: 'steady',
+          updated_at: '2026-12-28T20:00:00Z',
+        },
+        {
+          period_type: 'weekly' as const,
+          period_key: '2027-01-04',
+          content_md: '原文2027-01-04',
+          mood: 'steady',
+          updated_at: '2027-01-04T20:00:00Z',
+        },
+      ];
+      let deleteStarted = false;
+      let deleteFinished = false;
+      let staleListCaptured = false;
+      let postDeleteListCount = 0;
+      let releaseDelete!: () => void;
+      const deleteGate = new Promise<void>((resolve) => {
+        releaseDelete = resolve;
+      });
+      let releaseStaleList!: () => void;
+      const staleListGate = new Promise<void>((resolve) => {
+        releaseStaleList = resolve;
+      });
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const { pathname, searchParams } = new URL(String(input), 'http://test.local');
+        if (pathname.endsWith('/tree')) return jsonResponse(mockTreeResponse);
+        if (pathname.endsWith('/weekly-goals')) return jsonResponse({ items: [] });
+        if (pathname === '/api/v1/reflections/weekly/2026-12-28' && init?.method === 'DELETE') {
+          deleteStarted = true;
+          await deleteGate;
+          items = items.filter((i) => i.period_key !== '2026-12-28');
+          deleteFinished = true;
+          return jsonResponse({
+            deleted: true,
+            period_type: 'weekly',
+            period_key: '2026-12-28',
+          });
+        }
+        if (pathname === '/api/v1/reflections' && (!init?.method || init.method === 'GET')) {
+          if (searchParams.get('period_type') !== 'weekly') {
+            return jsonResponse({ items: [] });
+          }
+          const keyFrom = searchParams.get('key_from');
+          if (keyFrom) {
+            return jsonResponse({
+              items: items.filter((i) => i.period_key === keyFrom),
+            });
+          }
+          if (deleteStarted && !deleteFinished && !staleListCaptured) {
+            staleListCaptured = true;
+            const snapshot = [...items];
+            await staleListGate;
+            return jsonResponse({ items: snapshot });
+          }
+          if (deleteFinished) {
+            postDeleteListCount++;
+          }
+          return jsonResponse({ items: [...items] });
+        }
+        return jsonResponse({}, 404);
+      });
+
+      render(<PlanReviewPage onNavigate={vi.fn()} />);
+      await user.click(await screen.findByRole('button', { name: '每周复盘' }));
+      if (thisWeek !== '2026-12-28') {
+        await user.click(await screen.findByRole('button', { name: '2026-12-28' }));
+      }
+      await waitFor(() => {
+        expect(screen.getByLabelText('复盘 Markdown 内容')).toHaveValue('原文2026-12-28');
+      });
+      expect(screen.getByRole('button', { name: '2026-12-28' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: '删除复盘' }));
+      await waitFor(() => expect(deleteStarted).toBe(true));
+
+      await user.click(screen.getByRole('button', { name: '后一周' }));
+      await waitFor(() => expect(staleListCaptured).toBe(true));
+
+      releaseDelete();
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: '2026-12-28' })).toBeNull();
+        expect(postDeleteListCount).toBe(1);
+      });
+
+      releaseStaleList();
+      expect(await screen.findByLabelText('复盘 Markdown 内容')).toHaveValue('原文2027-01-04');
+      expect(screen.queryByRole('button', { name: '2026-12-28' })).toBeNull();
+      expect(screen.getByRole('button', { name: '2027-01-04' })).toBeInTheDocument();
+      expect(screen.queryByText(/已删除 2026-12-28/)).toBeNull();
+    });
+
+    it('M2-INT-P2-009: keeps target week editor and adds newly saved reflection to history when switching weeks during PUT', async () => {
+      const user = userEvent.setup();
+      let items = [
+        {
+          period_type: 'weekly' as const,
+          period_key: '2026-12-28',
+          content_md: '原文2026-12-28',
+          mood: 'steady',
+          updated_at: '2026-12-28T20:00:00Z',
+        },
+      ];
+      let putStarted = false;
+      let putFinished = false;
+      let staleListCaptured = false;
+      let releasePut!: () => void;
+      const putGate = new Promise<void>((resolve) => {
+        releasePut = resolve;
+      });
+      let releaseStaleList!: () => void;
+      const staleListGate = new Promise<void>((resolve) => {
+        releaseStaleList = resolve;
+      });
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const { pathname, searchParams } = new URL(String(input), 'http://test.local');
+        if (pathname.endsWith('/tree')) return jsonResponse(mockTreeResponse);
+        if (pathname.endsWith('/weekly-goals')) return jsonResponse({ items: [] });
+        if (pathname === '/api/v1/reflections/weekly/2026-12-21' && init?.method === 'PUT') {
+          putStarted = true;
+          const body = JSON.parse(String(init.body));
+          await putGate;
+          const saved = {
+            period_type: 'weekly' as const,
+            period_key: '2026-12-21',
+            content_md: body.content_md as string,
+            mood: (body.mood ?? '') as string,
+            updated_at: '2026-12-31T21:55:00Z',
+          };
+          items = [saved, ...items.filter((i) => i.period_key !== '2026-12-21')].sort(
+            (a, b) => b.period_key.localeCompare(a.period_key),
+          );
+          putFinished = true;
+          return jsonResponse(saved);
+        }
+        if (pathname === '/api/v1/reflections' && (!init?.method || init.method === 'GET')) {
+          if (searchParams.get('period_type') !== 'weekly') {
+            return jsonResponse({ items: [] });
+          }
+          const keyFrom = searchParams.get('key_from');
+          if (keyFrom) {
+            return jsonResponse({
+              items: items.filter((i) => i.period_key === keyFrom),
+            });
+          }
+          if (putStarted && !putFinished && !staleListCaptured) {
+            staleListCaptured = true;
+            const snapshot = [...items];
+            await staleListGate;
+            return jsonResponse({ items: snapshot });
+          }
+          return jsonResponse({ items: [...items] });
+        }
+        return jsonResponse({}, 404);
+      });
+
+      render(<PlanReviewPage onNavigate={vi.fn()} />);
+      await user.click(await screen.findByRole('button', { name: '每周复盘' }));
+      if (thisWeek !== '2026-12-28') {
+        await user.click(await screen.findByRole('button', { name: '2026-12-28' }));
+      }
+      await waitFor(() => {
+        expect(screen.getByLabelText('复盘 Markdown 内容')).toHaveValue('原文2026-12-28');
+      });
+
+      await user.click(screen.getByRole('button', { name: '前一周' }));
+      await waitFor(() => {
+        expect(screen.getByLabelText('复盘 Markdown 内容')).toHaveValue('');
+      });
+
+      fireEvent.change(screen.getByLabelText('复盘 Markdown 内容'), {
+        target: { value: '新建 2026-12-21 周复盘' },
+      });
+      await user.click(screen.getByRole('button', { name: '保存复盘' }));
+      await waitFor(() => expect(putStarted).toBe(true));
+
+      await user.click(screen.getByRole('button', { name: '后一周' }));
+      expect(
+        await screen.findByRole('alertdialog', { name: '未保存复盘提醒' }),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: '放弃修改并切换' }));
+      await waitFor(() => expect(staleListCaptured).toBe(true));
+
+      releasePut();
+      expect(await screen.findByRole('button', { name: '2026-12-21' })).toBeInTheDocument();
+
+      releaseStaleList();
+      expect(await screen.findByLabelText('复盘 Markdown 内容')).toHaveValue('原文2026-12-28');
+      const reflectionSection = screen.getByRole('region', { name: '每日与每周复盘' });
+      expect(within(reflectionSection).getByText('2026-12-28 ~ 2027-01-03')).toBeInTheDocument();
+      expect(screen.getByLabelText('复盘 Markdown 内容')).toHaveValue('原文2026-12-28');
+      expect(screen.queryByText(/已保存 2026-12-21/)).toBeNull();
+      const btn20261228 = screen.getByRole('button', { name: '2026-12-28' });
+      const btn20261221 = screen.getByRole('button', { name: '2026-12-21' });
+      expect(btn20261228).toBeInTheDocument();
+      expect(btn20261221).toBeInTheDocument();
+      expect(
+        btn20261228.compareDocumentPosition(btn20261221) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
 });
