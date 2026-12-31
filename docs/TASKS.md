@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1（最小可用版本）已派发，前后端并行开发中。**
+**当前阶段：V1 / M1 已完成集成与端到端冒烟，待独立 Codex（`gpt-6.3-astra`）只读审查。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。每个里程碑完成后须经独立 Codex（`gpt-6.3-astra`）只读审查、修复并经用户人工体验和验收后，再进入下一里程碑。
 
@@ -9,9 +9,9 @@
 | OPS-001 | 建立双客户端交接规范及工作区 | 已完成 | Codex | 四个分支与工作区可读，交接文档齐全 |
 | OPS-002 | 调整协作分工：Claude 统筹，Codex 后端及默认审查，Antigravity 前端 | 已完成 | Claude | AGENTS.md、README、交接流程与 D-002 一致 |
 | OPS-003 | 明确各角色模型分工：Neon/Opus 5.5 统筹，Codex 后端，agy 前端，默认 Codex gpt-6.3-astra / 备选 agy Opus 5.5 审查 | 已完成 | 协调会话 | AGENTS.md、README、交接流程与 D-003 一致 |
-| M1-BE | M1 后端、SQLite 迁移、BCI 初始知识树种子、一键启动脚本与测试 | 已派发 | Codex（`dev/backend`） | API v1.0，详见下方派单及 `docs/API.md` |
-| M1-FE | M1 前端、知识树 DAG/列表视图、每日任务、学习记录、导入导出与测试 | 已派发 | Antigravity 前端（`dev/frontend`） | API v1.0，详见下方派单及 `docs/API.md` |
-| M1-INT | M1 集成、独立 Codex（`gpt-6.3-astra`）只读审查与人工验收 | 草拟 | 协调会话 + 独立 Codex 审查 | 等待 `M1-BE` 与 `M1-FE` 均交付 |
+| M1-BE | M1 后端、SQLite 迁移、BCI 初始知识树种子、一键启动脚本与测试 | 待审查 | Codex（`dev/backend`） | API v1.0，交接 `c25eb81`（实现 `6a751d6`），已合入 `8626128` |
+| M1-FE | M1 前端、知识树 DAG/列表视图、每日任务、学习记录、导入导出与测试 | 待审查 | Antigravity 前端（`dev/frontend`） | API v1.0，交接 `9c3b483`（实现 `a614282`），已合入 `8626128` |
+| M1-INT | M1 集成、独立 Codex（`gpt-6.3-astra`）只读审查与人工验收 | 待审查 | 协调会话 + 独立 Codex 审查 | 集成代码 `8626128` / 交接 `1216ddd`，已通过自动化与单源 E2E 冒烟，待独立审查 |
 
 ---
 
