@@ -411,3 +411,23 @@
   3. **真实单源 `./scripts/start.sh` D-012 靶向冒烟**（端口 `18102`，临时目录）：5/5 通过 — `GET` 同时返回周一 `2026-12-28` 与旧版周二 `2026-12-29`；`PUT` 周二返回 `422`；`DELETE` 已存在周二返回 `200`、重复 `DELETE` 返回 `422`；周一 `2026-12-28` 内容完好；`SIGINT` 退出 `0` 释放端口 `18102`。
 - **未验证项与证据边界**：真机 iPad Chrome 触控/缩放/2×4 导航、真实浏览器端到端操作与网络抓包、Tailscale Serve HTTPS、真实断电/磁盘故障与原用户库原地升级；`M2-INT-R2` 全新只读 Codex（`gpt-6.3-astra`）正式复审尚未执行。
 - **下一步及接收人**：交由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R2` 正式复审（严禁复用返修或历史审查会话；若 Codex 不可用，暂停并汇报，不自动切换备选模型）。`PASS` 后出具 M2 四件套待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · M2-INT-R2 两项 P2 补充修复与 `M2-INT-R3` 集成记录（待全新只读 Codex 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-INT-R3` **待全新只读 Codex（`gpt-6.3-astra`）正式复审**｜主仓库协调会话
+- **背景**：Codex 在 `worktrees/backend` 与 `worktrees/frontend` 补充修复了两项 P2（`M2-INT-P2-006` PDF 排队取消遗留孤立文件、`M2-INT-P2-007` 旧周复盘删除后过期历史列表快照回流），仅改动 4 个文件并自测通过（未自签正式 PASS）。协调会话按分支归属原样提交并集成至 `integration`，**未修改任何一行业务代码**。
+- **已核实分支与完整哈希**：
+  - R2 目标 `M2-INT-R2`（`integration`）：`dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`
+  - `M2-BE-R3`（`dev/backend`）：`add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（`backend/app/services/papers.py`、`backend/tests/test_m2_step2.py`）
+  - `M2-FE-R3`（`dev/frontend`）：`5da5b3085480cd0a8d5f46818d44aa65e46610fb`（`frontend/src/pages/PlanReviewPage.tsx`、`frontend/src/__tests__/planReview.test.tsx`）
+  - `integration` 代码合并提交：`4e48159c4db2bc9da84861a43d434c98bdd25308`（无冲突、精确 4 文件、`dbdcbfc` 为祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**不得替代独立正式复审证据**）：
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）— `tsc --noEmit` 0 错误、Vitest **14 files / 87 tests passed**（0 失败 / 0 跳过）、构建成功（`index-B6KTqIMn.js` 792.82 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB）。
+  2. **后端前台隔离测试**（临时 `WINTER_DATA_DIR`）：`pytest -v backend/tests --tb=short`（退出码 `0`，**65 passed, 1 warning in 5.87s**，含 `test_start.py` 4/4 与新增 `test_r2_cancel_pdf[queued]`）。
+  3. **Lint 说明**：`worktrees/integration` 与 `worktrees/backend` venv 及 PATH 未找到 `ruff`，协调者本轮未重跑 `ruff`（由 Codex 回执自述通过，正式复审可按需检查）。
+- **未验证项与证据边界**：真机 iPad Chrome 触控/缩放/2×4 导航、真实浏览器端到端操作与网络抓包、Tailscale Serve HTTPS、真实断电/磁盘故障与原用户库原地升级；`M2-INT-R3` 全新只读 Codex（`gpt-6.3-astra`）正式复审尚未执行。
+- **下一步及接收人**：交由**全新独立只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R3` 正式复审（严禁复用刚才执行修复的 Codex 会话或任何历史会话；若 Codex 不可用，暂停并汇报，不自动切换备选模型）。`PASS` 后出具 M2 四件套待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
