@@ -52,6 +52,8 @@ import {
   formatIsoDateTime,
   formatMinutes,
   formatWeekRange,
+  FIRST_WEEK,
+  LAST_WEEK,
   LAST_GOAL_WEEK,
   getTodayDateString,
   getWeekStartDateString,
@@ -92,6 +94,8 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
   // Reflections state
   const [periodType, setPeriodType] = useState<ReflectionPeriod>('daily');
   const [dailyKey, setDailyKey] = useState(today);
+  const [legacy, setLegacy] = useState<Reflection | null>(null);
+  const [deletingLegacy, setDeletingLegacy] = useState(false);
   const [weeklyKey, setWeeklyKey] = useState(currentWeekStart);
   const periodKey = periodType === 'daily' ? dailyKey : weeklyKey;
 
@@ -182,6 +186,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
 
   // Reset reflection session and draft immediately on periodType / periodKey switch
   useLayoutEffect(() => {
+    setLegacy(null);
     activePeriodRef.current = `${periodType}:${periodKey}`;
     reflSessionRef.current++;
     setContentDraft('');
@@ -375,6 +380,30 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
       }
     } finally {
       if (isCurrent()) setReflSaving(false);
+    }
+  };
+
+  const handleDeleteLegacy = async (key: string) => {
+    if (deletingLegacy || !window.confirm(`确认删除 ${key} 的旧版非周一记录？`)) return;
+    setDeletingLegacy(true);
+    setReflError(null);
+    try {
+      await deleteReflection('weekly', key);
+      if (!activePeriodRef.current.startsWith('weekly:')) return;
+      setLegacy(prev => prev?.period_key === key ? null : prev);
+      setReflectionsList(prev => prev.filter(item => item.period_key !== key));
+      // Refresh only history so a Monday draft survives legacy cleanup.
+      const session = reflSessionRef.current;
+      try {
+        const list = await getReflections({ period_type: 'weekly', limit: 30 });
+        if (session === reflSessionRef.current) setReflectionsList(list.items);
+      } catch {
+        showToast('旧记录已删除，历史列表刷新失败');
+      }
+    } catch (err) {
+      showToast(`删除旧记录失败：${formatApiError(err).message}`);
+    } finally {
+      setDeletingLegacy(false);
     }
   };
 
@@ -726,6 +755,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             <button
               type="button"
               aria-label={periodType === 'daily' ? '前一天' : '前一周'}
+              disabled={periodType === 'weekly' && weeklyKey === FIRST_WEEK}
               onClick={() =>
                 requestReflSwitch(() => {
                   if (periodType === 'daily') {
@@ -760,6 +790,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             <button
               type="button"
               aria-label={periodType === 'daily' ? '后一天' : '后一周'}
+              disabled={periodType === 'weekly' && weeklyKey === LAST_WEEK}
               onClick={() =>
                 requestReflSwitch(() => {
                   if (periodType === 'daily') {
@@ -976,6 +1007,30 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
         </div>
 
         {/* History List */}
+        {legacy && (
+          <section aria-label="旧版非周一记录" className="space-y-3 rounded-xl bg-amber-50 p-4 text-sm">
+            <h3 className="font-semibold">{legacy.period_key} · 旧版非周一记录（只读）</h3>
+            <p>心情：{REFLECTION_MOOD_OPTIONS.find(opt => opt.value === legacy.mood)?.label ?? legacy.mood}</p>
+            <MarkdownRenderer content={legacy.content_md} />
+            <p>切换仅打开所属周一的复盘，不会复制或覆盖内容。</p>
+            <div className="flex flex-wrap gap-4">
+              <button type="button" className="min-h-[44px] text-indigo-700"
+                onClick={() => {
+                  const monday = getWeekStartDateString(legacy.period_key);
+                  if (monday === weeklyKey) return setLegacy(null);
+                  requestReflSwitch(() => setWeeklyKey(monday));
+                }}>
+                切换到所属周一
+              </button>
+              <button type="button" className="min-h-[44px] text-red-700"
+                disabled={deletingLegacy || reflSaving || reflLoading}
+                onClick={() => handleDeleteLegacy(legacy.period_key)}>
+                删除此旧记录
+              </button>
+            </div>
+          </section>
+        )}
+
         {reflectionsList.length > 0 && (
           <div className="border-t border-slate-100 pt-4">
             <h3 className="mb-2 text-xs font-semibold text-slate-500">
@@ -983,17 +1038,19 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             </h3>
             <div className="flex flex-wrap gap-2">
               {reflectionsList.slice(0, 12).map((item) => {
+                const monday = item.period_type === 'weekly' ? getWeekStartDateString(item.period_key) : null;
+                const isLegacy = monday !== null && monday !== item.period_key;
                 const active = item.period_key === periodKey;
                 return (
                   <button
                     key={`${item.period_type}-${item.period_key}`}
                     type="button"
-                    onClick={() =>
+                    onClick={() => isLegacy ? setLegacy(item) :
                       requestReflSwitch(() => {
-                        if (item.period_type === 'daily') {
+                        if (monday === null) {
                           setDailyKey(item.period_key);
                         } else {
-                          setWeeklyKey(item.period_key);
+                          setWeeklyKey(monday);
                         }
                       })
                     }
@@ -1003,7 +1060,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    {item.period_key}
+                    {item.period_key}{isLegacy && ' · 旧版非周一记录'}
                   </button>
                 );
               })}

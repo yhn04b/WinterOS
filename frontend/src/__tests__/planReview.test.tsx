@@ -323,4 +323,74 @@ describe('PlanReviewPage', () => {
       }),
     ).toBe(true);
   });
+
+  describe('M2-FE-R2', () => {
+    async function openHistory() {
+      const user = userEvent.setup();
+      let items = ['2026-12-29', '2026-12-28', '2027-01-04', '0001-01-01', '9999-12-27']
+        .map((period_key, index) => ({
+          ...mockReflectionDaily, period_type: 'weekly', period_key, mood: 'steady',
+          content_md: index === 0 ? '**旧内容**' : '原文' + period_key,
+        }));
+      const keys: string[] = [];
+      const writes: string[] = [];
+      let lists = 0;
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const { pathname, searchParams } = new URL(String(input), 'http://test.local');
+        if (pathname.endsWith('/tree')) return jsonResponse(mockTreeResponse);
+        if (init?.method && init.method !== 'GET') {
+          writes.push(init.method + ' ' + pathname);
+          items = items.filter(i => !pathname.endsWith('/' + i.period_key));
+          return jsonResponse({ deleted: true });
+        }
+        if (searchParams.get('period_type') !== 'weekly') return jsonResponse({ items: [] });
+        const key = searchParams.get('key_from');
+        if (key) keys.push(key, searchParams.get('key_to') ?? '');
+        else lists++;
+        return jsonResponse({ items: items.filter(i => !key || i.period_key === key) });
+      });
+      render(<PlanReviewPage onNavigate={vi.fn()} />);
+      const click = async (name: string | RegExp) =>
+        user.click(await screen.findByRole('button', { name }));
+      await click('每周复盘');
+      return { click, keys, writes, listCount: () => lists };
+    }
+
+    it('keeps legacy Tuesday read-only and deletes only that record', async () => {
+      const { click, keys, writes, listCount } = await openHistory();
+      await click('2027-01-04');
+      const count = keys.length;
+      await click(/2026-12-29/);
+      expect(keys).toHaveLength(count);
+      expect(screen.getByRole('button', { name: /旧版非周一记录/ })).toBeVisible();
+      const panel = within(screen.getByRole('region', { name: '旧版非周一记录' }));
+      expect(panel.getByText(/2026-12-29/)).toBeVisible();
+      expect(panel.getByText(/平稳推进/)).toBeVisible();
+      expect(panel.getByText('旧内容').tagName).toBe('STRONG');
+      await click('前一周');
+      await click('后一周');
+      expect(keys.slice(count)).toEqual(['2026-12-28', '2026-12-28', '2027-01-04', '2027-01-04']);
+      expect(keys.every(k => new Date(k).getUTCDay() === 1)).toBe(true);
+      await click(/2026-12-29/);
+      await click(/切换到所属周一/);
+      expect(await screen.findByDisplayValue('原文2026-12-28')).toBeVisible();
+      await click(/2026-12-29/);
+      const before = listCount();
+      await click('删除此旧记录');
+      await waitFor(() => expect(listCount()).toBeGreaterThan(before));
+      expect(writes).toEqual(['DELETE /api/v1/reflections/weekly/2026-12-29']);
+      expect(screen.queryByText(/2026-12-29/)).toBeNull();
+      expect(screen.getByDisplayValue('原文2026-12-28')).toBeVisible();
+    });
+
+    it.each([['0001-01-01', '前一周'], ['9999-12-27', '后一周']])(
+      'stops at %s', async (key, direction) => {
+        const { click, keys } = await openHistory();
+        await click(key);
+        expect(keys.slice(-2)).toEqual([key, key]);
+        expect(screen.getByRole('button', { name: direction })).toBeDisabled();
+        expect(screen.getByRole('button', { name: direction === '前一周' ? '后一周' : '前一周' })).toBeEnabled();
+      },
+    );
+  });
 });
