@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -74,16 +74,30 @@ export function NodeDetailDrawer({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
-    if (!nodeId) {
-      setDetail(null);
-      setError(null);
-      setWarning(null);
-      setConfirmDelete(false);
-      return;
-    }
+  const [retryTick, setRetryTick] = useState(0);
+  const activeNodeIdRef = useRef<string | null>(null);
+  const sessionRef = useRef(0);
 
+  // Reopening the same node starts a new session, even if a write is still pending.
+  useLayoutEffect(() => {
+    activeNodeIdRef.current = nodeId;
+    sessionRef.current++;
+    setDetail(null);
+    setUpdatingMastery(false);
+    setDeleting(false);
+    setError(null);
+    setWarning(null);
+    setConfirmDelete(false);
+    return () => {
+      activeNodeIdRef.current = null;
+    };
+  }, [nodeId]);
+
+  useEffect(() => {
+    if (!nodeId) return;
     let cancelled = false;
+    const session = sessionRef.current;
+    const current = () => !cancelled && activeNodeIdRef.current === nodeId && sessionRef.current === session;
     setLoading(true);
     setError(null);
     setWarning(null);
@@ -91,17 +105,17 @@ export function NodeDetailDrawer({
 
     getNodeDetail(nodeId)
       .then((res) => {
-        if (!cancelled) {
+        if (current()) {
           setDetail(res);
         }
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (current()) {
           setError(formatApiError(err));
         }
       })
       .finally(() => {
-        if (!cancelled) {
+        if (current()) {
           setLoading(false);
         }
       });
@@ -109,7 +123,7 @@ export function NodeDetailDrawer({
     return () => {
       cancelled = true;
     };
-  }, [nodeId, refreshKey]);
+  }, [nodeId, refreshKey, retryTick]);
 
   if (!nodeId) return null;
 
@@ -117,45 +131,48 @@ export function NodeDetailDrawer({
     domains.find((d) => d.id === detail?.domain_id)?.name ?? detail?.domain_id ?? '';
   const nodeLookup = new Map(allNodes.map((n) => [n.id, n]));
 
+  const captureSession = (targetId: string) => {
+    const session = sessionRef.current;
+    return () => activeNodeIdRef.current === targetId && sessionRef.current === session;
+  };
+
   const handleMasteryChange = async (status: MasteryStatus) => {
     if (!detail || updatingMastery) return;
+    const targetId = detail.id;
+    const current = captureSession(targetId);
     setUpdatingMastery(true);
     setError(null);
     try {
-      const updated = await updateNode(detail.id, { mastery_status: status });
-      setDetail((prev) => (prev ? { ...prev, ...updated } : null));
-      setWarning(updated.warning ?? null);
+      const updated = await updateNode(targetId, { mastery_status: status });
+      if (current()) {
+        setDetail((prev) => (prev?.id === targetId ? { ...prev, ...updated } : prev));
+        setWarning(updated.warning ?? null);
+      }
       onNodeUpdated();
     } catch (err) {
-      setError(formatApiError(err));
+      if (current()) setError(formatApiError(err));
     } finally {
-      setUpdatingMastery(false);
+      if (current()) setUpdatingMastery(false);
     }
   };
 
   const handleDelete = async () => {
     if (!detail || deleting) return;
+    const targetId = detail.id;
+    const current = captureSession(targetId);
     setDeleting(true);
     setError(null);
     try {
-      await deleteNode(detail.id);
-      onNodeDeleted(detail.id);
+      await deleteNode(targetId);
+      onNodeDeleted(targetId);
     } catch (err) {
-      setError(formatApiError(err));
+      if (current()) setError(formatApiError(err));
     } finally {
-      setDeleting(false);
+      if (current()) setDeleting(false);
     }
   };
 
-  const retryLoad = () => {
-    if (!nodeId) return;
-    setLoading(true);
-    setError(null);
-    getNodeDetail(nodeId)
-      .then(setDetail)
-      .catch((err) => setError(formatApiError(err)))
-      .finally(() => setLoading(false));
-  };
+  const retryLoad = () => setRetryTick((tick) => tick + 1);
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">

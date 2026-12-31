@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeTreePage } from '../pages/KnowledgeTreePage';
@@ -208,5 +208,76 @@ describe('KnowledgeTreePage', () => {
     await waitFor(() => {
       expect(screen.getByText('傅里叶变换与频谱直觉')).toBeInTheDocument();
     });
+  });
+});
+
+describe('M1-P2-005: drawer session isolation', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['PATCH', true],
+    ['PATCH', false],
+    ['DELETE', true],
+    ['DELETE', false],
+    ['retry', true],
+    ['retry', false],
+  ] as const)('ignores late %s (success=%s) after switching nodes', async (operation, success) => {
+    const pending = createDeferred<Response>();
+    const failure = () => jsonResponse({ error: { code: 'CONFLICT', message: '旧节点请求失败' } }, 409);
+    let reads = 0;
+    let treeReads = 0;
+    let started = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/tree')) {
+        treeReads++;
+        return jsonResponse(mockTreeResponse);
+      }
+      if (url === '/api/v1/nodes/' + mockNodeNumpy.id) {
+        return jsonResponse({ ...mockNodeFftDetail, ...mockNodeNumpy });
+      }
+      if (url === '/api/v1/nodes/dsp_fft') {
+        if (operation === 'retry' && reads++ === 0) return failure();
+        if (operation !== 'retry' && init?.method !== operation) return jsonResponse(mockNodeFftDetail);
+        started = true;
+        return pending.promise;
+      }
+      throw new Error(url);
+    });
+
+    const user = userEvent.setup();
+    render(<KnowledgeTreePage />);
+    await user.click(await screen.findByText(mockNodeFft.title));
+    const drawer = () => within(screen.getByRole('dialog'));
+    const button = (name: string) => drawer().getByRole('button', { name });
+    if (operation === 'retry') {
+      await user.click(await drawer().findByText('重试'));
+    } else {
+      await drawer().findByText(mockNodeFft.title);
+      if (operation === 'DELETE') await user.click(button('删除节点'));
+      await user.click(button(operation === 'DELETE' ? '确认删除' : '学习中'));
+    }
+    expect(started).toBe(true);
+    await user.click(button('关闭节点详情'));
+    await user.click(screen.getByText(mockNodeNumpy.title));
+    await drawer().findByText(mockNodeNumpy.title);
+    if (operation === 'DELETE') {
+      await user.click(button('删除节点'));
+      expect.soft(drawer().queryByText('删除中…')).toBeNull();
+    }
+    expect.soft(button('学习中').hasAttribute('disabled')).toBe(false);
+    const before = treeReads;
+    await act(async () => {
+      pending.resolve(success
+        ? jsonResponse({ ...mockNodeFftDetail, warning: '旧节点警告' })
+        : failure());
+    });
+    if (success && operation !== 'retry') expect(treeReads).toBeGreaterThan(before);
+    if (success && operation === 'DELETE') expect(screen.getByText(/已删除节点 dsp_fft/)).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeInTheDocument();
+    expect(drawer().queryByText(/旧节点请求失败|旧节点警告/)).toBeNull();
+    expect(drawer().getByText(mockNodeNumpy.title)).toBeVisible();
   });
 });
