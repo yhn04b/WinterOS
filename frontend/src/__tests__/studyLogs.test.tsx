@@ -246,3 +246,27 @@ describe('StudyLogsPage & StudyLogFormModal', () => {
     expect(await screen.findByText('暂无学习时长记录')).toBeInTheDocument();
   });
 });
+
+it('M1-P2-004: refreshes current node after delayed log deletion', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const user = userEvent.setup();
+  const deletion = createDeferred<Response>();
+  const queries: string[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    if (init?.method === 'DELETE') return deletion.promise;
+    const url = String(input);
+    if (url.startsWith('/api/v1/tree')) return jsonResponse(mockTreeResponse);
+    if (url.startsWith('/api/v1/tasks')) return jsonResponse({ items: [mockTask] });
+    queries.push(url);
+    return jsonResponse({ items: [{ ...mockStudyLog, summary: 'log ' + queries.length }], total_minutes: 10 });
+  });
+  render(<StudyLogsPage onNavigate={vi.fn()} />);
+  await user.click(await screen.findByRole('button', { name: /删除学习记录/ }));
+  await user.selectOptions(screen.getByLabelText('关联知识节点'), 'dsp_fft');
+  await screen.findByText('log 2');
+  deletion.resolve(jsonResponse({ deleted: true }));
+  await screen.findByText('log 3');
+  expect(queries[1]).toContain('node_id=dsp_fft');
+  expect(queries[2]).toBe(queries[1]);
+});

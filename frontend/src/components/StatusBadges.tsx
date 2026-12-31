@@ -41,6 +41,7 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 }
 
 interface ErrorBannerProps {
+  context?: string;
   error: FormattedApiError | string;
   onRetry?: () => void;
   onDismiss?: () => void;
@@ -48,6 +49,7 @@ interface ErrorBannerProps {
 }
 
 export function ErrorBanner({
+  context,
   error,
   onRetry,
   onDismiss,
@@ -70,6 +72,7 @@ export function ErrorBanner({
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
+            {context && <strong>{context}</strong>}
             <span className="font-medium text-rose-900">{parsed.message}</span>
             {parsed.code && (
               <code className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-mono text-rose-700">

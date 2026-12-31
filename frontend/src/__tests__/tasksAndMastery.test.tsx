@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TasksPage } from '../pages/TasksPage';
@@ -305,4 +305,48 @@ describe('TasksPage, Mastery Decoupling, Filter Sync, Touch Targets & Races', ()
     );
     expect(postCall).toBeTruthy();
   });
+});
+
+it.each(['status', 'date and node', 'delete'])('M1-P2-004: refreshes latest filters after delayed write (%s)', async (scenario) => {
+  vi.restoreAllMocks();
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const user = userEvent.setup();
+  const write = createDeferred<Response>();
+  const stale = createDeferred<Response>();
+  const queries: string[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    if (init?.method === 'PATCH' || init?.method === 'DELETE') return write.promise;
+    const url = String(input);
+    if (url.startsWith('/api/v1/tree')) return jsonResponse(mockTreeResponse);
+    queries.push(url);
+    if (scenario === 'date and node' && queries.length === 3) return stale.promise;
+    const done = url.includes('status=done');
+    return jsonResponse({ items: [{ ...mockTask, status: done ? 'done' : 'todo', title: 'query ' + queries.length }] });
+  });
+  render(<TasksPage onNavigate={vi.fn()} />);
+  await screen.findByText('query 1');
+  const status = screen.getByLabelText('按任务状态筛选');
+  await user.selectOptions(status, 'todo');
+  await screen.findByText('query 2');
+  await user.click(screen.getByRole('button', { name: scenario === 'delete' ? /删除任务/ : /标为完成/ }));
+  if (scenario === 'date and node') {
+    await user.click(screen.getByRole('button', { name: '全部日期' }));
+    await user.selectOptions(screen.getByLabelText('按关联节点筛选'), 'dsp_fft');
+    expect(queries[3]).toContain('node_id=dsp_fft');
+    expect(queries[3]).not.toContain('task_date=');
+  } else {
+    await user.selectOptions(status, 'done');
+    expect(queries[2]).toContain('status=done');
+  }
+  const count = queries.length;
+  await screen.findByText('query ' + count);
+  write.resolve(jsonResponse({ ...mockTask, status: 'done' }));
+  await waitFor(() => expect(queries).toHaveLength(count + 1));
+  expect(queries[count]).toBe(queries[count - 1]);
+  await screen.findByText('query ' + (count + 1));
+  if (scenario === 'date and node') {
+    await act(async () => stale.reject(new Error('过期筛选失败')));
+    expect(screen.queryByText(/过期筛选失败/)).toBeNull();
+    expect(screen.getByText('query 5')).toBeInTheDocument();
+  }
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   Clock3,
   Info,
@@ -39,7 +39,11 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
   const [nodes, setNodes] = useState<KnowledgeNode[]>([]);
   const [tasks, setTasks] = useState<DailyTask[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<FormattedApiError | null>(null);
+  const [loadError, setLoadError] = useState<FormattedApiError | null>(null);
+  const [actionError, setActionError] = useState<{
+    context: string;
+    error: FormattedApiError;
+  } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -47,6 +51,8 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
   const requestSeqRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
+  // A delayed write must trigger the current render's query, not its original filters.
+  const [refreshKey, refreshAfterWrite] = useReducer((key: number) => key + 1, 0);
   const loadData = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -54,7 +60,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
     const reqId = ++requestSeqRef.current;
 
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [logRes, treeRes, taskRes] = await Promise.all([
         getStudyLogs(
@@ -83,7 +89,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
       ) {
         return;
       }
-      setError(formatApiError(err));
+      setLoadError(formatApiError(err));
     } finally {
       if (reqId === requestSeqRef.current && !controller.signal.aborted) {
         setLoading(false);
@@ -96,7 +102,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
     return () => {
       abortRef.current?.abort();
     };
-  }, [loadData]);
+  }, [loadData, refreshKey]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -113,13 +119,16 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
     );
     if (!confirmed) return;
     setBusyId(log.id);
-    setError(null);
+    setActionError(null);
     try {
       await deleteStudyLog(log.id);
       showToast('已删除学习记录');
-      loadData();
+      refreshAfterWrite();
     } catch (err) {
-      setError(formatApiError(err));
+      setActionError({
+        context: `删除学习记录（${log.study_date}，${log.duration_minutes} 分钟）失败`,
+        error: formatApiError(err),
+      });
     } finally {
       setBusyId(null);
     }
@@ -297,7 +306,14 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
         )}
       </div>
 
-      {error && <ErrorBanner error={error} onRetry={loadData} />}
+      {loadError && <ErrorBanner error={loadError} onRetry={loadData} />}
+      {actionError && (
+        <ErrorBanner
+          context={actionError.context}
+          error={actionError.error}
+          onDismiss={() => setActionError(null)}
+        />
+      )}
 
       {loading && logs.length === 0 ? (
         <LoadingCard text="正在加载学习记录…" />
@@ -380,7 +396,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
         onClose={() => setModalOpen(false)}
         onSaved={(log) => {
           showToast(`已记录 ${log.duration_minutes} 分钟学习时长`);
-          loadData();
+          refreshAfterWrite();
         }}
       />
     </div>

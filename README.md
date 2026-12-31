@@ -19,7 +19,7 @@
 
 1. 在 Antigravity 主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）中讨论需求、接口、验收条件，明确前后端各自负责的文件，并写入看板和派单。
 2. 后端任务交给 Codex，前端任务交给 Antigravity 前端会话。两边可并行开发，避免同时修改共享文件。
-3. 两边分别测试，记录实际执行结果。再开全新的 Codex（gpt-6.3-astra）只读会话审查两端改动（若 Codex 审查不可用，先暂停并向用户汇报，经确认后再切换至全新的 Antigravity Claude Opus 5.5 只读会话）。前端问题交回 Antigravity，后端问题交回 Codex，修复后重新审查。
+3. 两边分别测试，记录实际执行结果。再开全新的 Codex（gpt-6.3-astra）只读会话审查两端改动（若 Codex 审查不可用，先暂停并向用户汇报，经确认后再切换至全新的 Antigravity Claude Opus 5.5 只读会话）。审查发现的前后端问题统一交由 Codex 在对应工作区按文件边界返修，修复后重新集成并由全新只读会话复审。
 
 ## 可选工具
 

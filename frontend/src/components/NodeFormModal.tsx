@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { createNode, formatApiError, updateNode } from '../api/client';
 import type { FormattedApiError } from '../api/client';
@@ -93,6 +93,7 @@ export function NodeFormModal({
   const [masteryStatus, setMasteryStatus] = useState<MasteryStatus>('not_started');
   const [estimatedMinutes, setEstimatedMinutes] = useState('60');
   const [sortOrder, setSortOrder] = useState('0');
+  const initialText = useRef({ topics: '', criteria: '', practice: '' });
   const [topicsText, setTopicsText] = useState('');
   const [criteriaText, setCriteriaText] = useState('');
   const [practiceText, setPracticeText] = useState('');
@@ -117,9 +118,15 @@ export function NodeFormModal({
       setMasteryStatus(editingNode.mastery_status);
       setEstimatedMinutes(String(editingNode.estimated_minutes));
       setSortOrder(String(editingNode.sort_order));
-      setTopicsText(editingNode.learning_topics.join('\n'));
-      setCriteriaText(editingNode.mastery_criteria.join('\n'));
-      setPracticeText(editingNode.practice_tasks.join('\n'));
+      // Joining loses entry boundaries, so compare the displayed text before parsing.
+      initialText.current = {
+        topics: editingNode.learning_topics.join('\n'),
+        criteria: editingNode.mastery_criteria.join('\n'),
+        practice: editingNode.practice_tasks.join('\n'),
+      };
+      setTopicsText(initialText.current.topics);
+      setCriteriaText(initialText.current.criteria);
+      setPracticeText(initialText.current.practice);
       setResources(
         editingNode.recommended_resources.length > 0
           ? editingNode.recommended_resources.map((r) => ({
@@ -205,9 +212,6 @@ export function NodeFormModal({
     }
 
     const cleanedResources = normalizeResources(resources);
-    const cleanedTopics = linesToArray(topicsText);
-    const cleanedCriteria = linesToArray(criteriaText);
-    const cleanedPractice = linesToArray(practiceText);
     const nextTitle = title.trim();
     const nextPlainIntro = plainIntro.trim();
     const nextWhyLearn = whyLearn.trim();
@@ -229,17 +233,20 @@ export function NodeFormModal({
       }
       if (est !== editingNode.estimated_minutes) patch.estimated_minutes = est;
       if (parsedSort !== editingNode.sort_order) patch.sort_order = parsedSort;
-      if (!stringArraysEqual(cleanedTopics, editingNode.learning_topics)) {
-        patch.learning_topics = cleanedTopics;
+      if (topicsText !== initialText.current.topics) {
+        const entries = linesToArray(topicsText);
+        if (!stringArraysEqual(entries, editingNode.learning_topics)) patch.learning_topics = entries;
       }
       if (!resourcesEqual(cleanedResources, editingNode.recommended_resources)) {
         patch.recommended_resources = cleanedResources;
       }
-      if (!stringArraysEqual(cleanedCriteria, editingNode.mastery_criteria)) {
-        patch.mastery_criteria = cleanedCriteria;
+      if (criteriaText !== initialText.current.criteria) {
+        const entries = linesToArray(criteriaText);
+        if (!stringArraysEqual(entries, editingNode.mastery_criteria)) patch.mastery_criteria = entries;
       }
-      if (!stringArraysEqual(cleanedPractice, editingNode.practice_tasks)) {
-        patch.practice_tasks = cleanedPractice;
+      if (practiceText !== initialText.current.practice) {
+        const entries = linesToArray(practiceText);
+        if (!stringArraysEqual(entries, editingNode.practice_tasks)) patch.practice_tasks = entries;
       }
       if (!sameIdSet(prerequisiteIds, editingNode.prerequisite_ids)) {
         patch.prerequisite_ids = prerequisiteIds;
@@ -273,10 +280,10 @@ export function NodeFormModal({
       mastery_status: masteryStatus,
       estimated_minutes: est,
       sort_order: parsedSort,
-      learning_topics: cleanedTopics,
+      learning_topics: linesToArray(topicsText),
       recommended_resources: cleanedResources,
-      mastery_criteria: cleanedCriteria,
-      practice_tasks: cleanedPractice,
+      mastery_criteria: linesToArray(criteriaText),
+      practice_tasks: linesToArray(practiceText),
       prerequisite_ids: prerequisiteIds,
       ...(id.trim() ? { id: id.trim() } : {}),
     };
