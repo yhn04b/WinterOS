@@ -235,3 +235,13 @@
   - 后端：临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（41 passed, 1 warning：`test_api.py` 23/23、`test_m2_step1.py` 7/7、`test_m2_step2.py` 7/7、`test_start.py` 4/4）。
   - 单源 `./scripts/start.sh`（端口 `18099`）9 项端到端冒烟全通（health v1.1/schema 2、SPA `/` `/focus` `/plan` `/papers`、`M2-S1-P2-3` 纯中文文件名兜底与早退 `422`、每周目标聚合、专注 `start`/`409`/`finish` 不改掌握且任务+目标累加/`cancel` 不记日志、复盘 CRUD、统计 14 天序列与连续天数、导出 v1.1 齐全无 `pdf_storage_key`、`SIGINT` 退出 `0` 端口释放）。
 - **下一步 / 停止条件**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 2 快速复审；通过后进入 `M2-INT`（**全新只读 Codex `gpt-6.3-astra`** 全栈工程正式复审）。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · M2 Step 2 快速复审 `FAIL` 与 `M2-FE-2-R1` 返修派单（待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step2-Review` 首轮 **`FAIL`**；`M2-FE-2-R1` **待转发（等待回执）**｜主仓库协调会话
+- **复审结果摘要**（复审目标 `de8c30e2415b61af5dfb1ab8919c6634c0ea3716`，差异基准 `51d2f467c2c1264f20466c5a41af612c9ad1b799`）：
+  - Step 1 全部 3 项 P2（`M2-S1-P2-1/2/3`）均已彻底收口；
+  - 后端（`M2-BE-2`）：**0 缺陷通过**（`pytest` 41/41 通过），无需后端返修；
+  - 前端（`M2-FE-2`）：发现 1 P1 + 2 P2 — `M2-S2-P1-1`（复盘切换日期/周期未清草稿且加载中/失败未禁用保存删除）、`M2-S2-P2-1`（仅查最近 30 条导致超限历史空白覆盖风险）、`M2-S2-P2-2`（总览领域分布 `.slice(0, 6)` 丢弃 `transformer_pretrain`/`labram_repro`）。
+- **返修派单**：`M2-FE-2-R1` 交由 **Antigravity 前端会话**（`worktrees/frontend` / `dev/frontend`，起点 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`），要求**强制先红后绿**，仅改 `frontend/**` 与 `docs/handoff/antigravity.md`，使用 `git merge --no-ff <本次main派发完整40位哈希>` 同步。
+- **下一步**：`M2-FE-2-R1` 交付集成后，重新执行全新只读 agy 快速复审；`PASS` 后再进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。**暂不合入 `main`，禁止 `git push`。**
