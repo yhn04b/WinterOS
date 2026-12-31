@@ -163,3 +163,19 @@
   - 教学内容复核（协调会话）：**`PASS`**（8 领域 / 32 节点 / 47 边 / 10 字段 / `1320/645/285` 分钟；`math_linear_algebra` 与 `eeg_channels` 纸笔必做与可选编程/绘图分离合理）。
 - **M2 留待改进（非阻断）**：将同节点关闭重开与新写入挂起按钮保护补入正式前端回归测试；部分推荐资源链接细化到具体章节/视频；处理 Starlette/httpx 弃用警告与上游工具链审计告警。
 - **停止条件**：已向用户交付 M1 四件套（测试报告、已知问题、启动方式、人工验收清单）。**未经用户人工验收与明确授权，不得将 `integration` 合入 `main`，不得推送远程，暂不启动 M2。**
+
+## 2026-12-31 · M1 合入 `main` 与 M2 Step 1 派单（`M2-BE-1` / `M2-FE-1` 待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜M1 **已完成并合入 `main`**；`M2-BE-1`、`M2-FE-1` **待转发（等待回执）**｜主仓库协调会话
+- **M1 收官与合入记录**：
+  - 用户已完成 M1 人工体验验收，并明确授权合入本地 `main`、且在 M2 将内置初始种子升级为大一 + GPT 伴学版。
+  - `main` 执行 `git merge --no-ff dec42c111a3eacbbda5218f972f483617cde3e1b`，无冲突，生成合并提交 **`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`**。未推送远程仓库。
+- **M2 规划与契约发布（依 D-009 / D-010）**：
+  - 已归档经实测验证的种子规格至 `docs/seeds/bci_freshman_gpt_v2.json`（8 领域 / 32 节点 / 47 边 / `core=18, recommended=10, advanced=4` / `1320/645/285` 分钟 / 每节点定制 `GPT 提问卡`；先前在临时库实测 `merge` 与 `replace` 均通过且保留既有掌握进度）。
+  - 已发布 `docs/API.md` **`API v1.1`**（100% 兼容 v1.0），并在 `docs/ARCHITECTURE.md`（第 8 节）冻结 `0002_m2_learning_features.sql` 5 张增量表、`uploads/pdfs/<uuid>.pdf` 存储与安全规则、前端 Markdown/KaTeX（禁用 `rehype-raw`）及 `pdfjs-dist` Canvas 预览方案。
+  - 本次文档派发提交哈希可通过 `git log -1 --format=%H main -- docs/TASKS.md` 查询。
+- **双方改动范围（零重叠）**：
+  - `M2-BE-1`（Codex，`worktrees/backend` / `dev/backend`）：`backend/**`、`docs/handoff/backend.md`
+  - `M2-FE-1`（Antigravity 前端，`worktrees/frontend` / `dev/frontend`）：`frontend/**`、`docs/handoff/antigravity.md`
+- **分支同步方式**：本条提交位于 `M1_MERGE_SHA` 之上，已包含 `dev/backend`（`0a487c5`）与 `dev/frontend`（`1b93881`），双端确认工作区干净后执行 `git merge --ff-only <M2派发完整40位哈希>`（若无法快进再改 `--no-ff`，严禁 `reset`/`rebase`/`git push`）。
+- **真实状态 / 下一步**：协调会话无法直接向 Codex 与 Antigravity 前端会话发令，当前状态为**等待用户转发并回传交付哈希**。Step 1 双方均交付后，先新开**全新只读 Antigravity（agy）会话**快速复审 Step 1，通过后再派发 Step 2（`M2-BE-2` / `M2-FE-2`）。

@@ -1,8 +1,8 @@
-# 接口契约（API v1.0 · M1 冻结版）
+# 接口契约（API v1.1 · M2 冻结版，100% 兼容 v1.0）
 
-- **状态**：已发布（M1 冻结，供 `M1-BE` 与 `M1-FE` 并行开发）
+- **状态**：已发布（M2 冻结，供 `M2-BE-1`/`M2-FE-1` 与后续 `M2-BE-2`/`M2-FE-2` 开发）
 - **维护方**：主仓库协调会话（`main`）。任何变更须经协调会话更新版本并通知双方，禁止前后端各自猜测修改。
-- **基线范围**：M1 最小可用版本（健康检查、科研知识树与节点 CRUD、DAG 依赖与前置提醒、知识树 JSON 导入导出、每日任务、学习时长记录、基础进度总览、M1 全量基础数据导出）。
+- **基线范围**：在 API v1.0（M1 全部 18 个端点，保持 100% 向后兼容）基础上，增量扩展 M2 学习功能——节点 Markdown/LaTeX 笔记、科研文献库与 PDF 上传预览（Step 1）、每周目标、专注计时、每日/每周复盘、学习统计与导出 v1.1（Step 2）。
 
 ## 1. 全局约定
 
@@ -30,7 +30,8 @@
   - `VALIDATION_ERROR`（HTTP `422`）：字段缺失、格式/范围/枚举不合法、导入校验失败
   - `CYCLE_DETECTED`（HTTP `422`）：知识树 DAG 出现自环或有向环
   - `NOT_FOUND`（HTTP `404`）：请求的资源不存在或引用的外键 ID 不存在
-  - `CONFLICT`（HTTP `409`）：ID 已存在或删除存在受限引用
+  - `CONFLICT`（HTTP `409`）：ID 已存在、删除存在受限引用或已有进行中专注会话
+  - `PAYLOAD_TOO_LARGE`（HTTP `413`）：上传文件超出体积上限（PDF 单文件 ≤ 50 MiB）
   - `INTERNAL_ERROR`（HTTP `500`）：未预期的服务端异常（不泄露敏感栈信息）
 
 ## 2. 冻结枚举
@@ -43,6 +44,11 @@
 | `resource_type` | `course` \| `doc` \| `paper` \| `video` \| `book` \| `repo` \| `article` \| `other` | 推荐资源类型 |
 | `task_status` | `todo` \| `in_progress` \| `done` | 待办 \| 进行中 \| 已完成 |
 | `import_mode` | `merge` \| `replace` | 合并导入 \| 替换导入 |
+| `reading_status` | `unread` \| `reading` \| `read` | 未读 \| 在读 \| 已读（M2） |
+| `goal_status` | `active` \| `completed` \| `archived` | 进行中 \| 已完成 \| 已归档（M2） |
+| `focus_mode` | `pomodoro` \| `stopwatch` | 番茄钟 \| 正计时（M2） |
+| `focus_status` | `running` \| `completed` \| `cancelled` | 进行中 \| 已完成 \| 已取消（M2） |
+| `reflection_period` | `daily` \| `weekly` | 每日复盘 \| 每周复盘（M2） |
 
 ### 关键业务不变量（必须同时在后端与前端遵守）
 
@@ -157,9 +163,9 @@
   ```json
   {
     "status": "ok",
-    "app_version": "0.1.0",
-    "api_version": "1.0",
-    "db_schema_version": 1,
+    "app_version": "0.2.0",
+    "api_version": "1.1",
+    "db_schema_version": 2,
     "node_count": 32,
     "task_count": 5
   }
@@ -190,6 +196,9 @@
   - `dependents`: `[{id, title, mastery_status}]`（依赖当前节点的下游节点）
   - `linked_tasks`: `DailyTask[]`（关联到该节点的任务列表，按日期倒序）
   - `recent_study_logs`: `StudyLog[]`（关联到该节点的最近 20 条学习记录，按日期/创建时间倒序）
+  - `note_md`: string（M2 新增；无笔记时为空字符串 `""`）
+  - `note_updated_at`: string \| null（M2 新增；无笔记时为 `null`）
+  - `linked_papers`: `Paper[]`（M2 新增；关联到该节点的文献列表，按更新时间倒序）
 - **错误**：`404 NOT_FOUND`
 
 #### `POST /api/v1/nodes`
@@ -275,7 +284,7 @@
   - 校验 `schema_version` 受支持（`"1.0"`）、全部节点满足 10 个核心教学字段、无重复 ID、所有 `domain_id` 与 `prerequisite_ids` 在导入后集合中存在、整图 DAG 无环。
   - 若校验失败，整体回滚并返回 `422`（`VALIDATION_ERROR` 或 `CYCLE_DETECTED`）。
   - `mode = "merge"`：存在则更新内容（`preserve_progress=true` 时保留已有 `mastery_status`/`mastery_source`/`mastery_updated_at`），不存在则新增，不删除未出现在导入包中的现有节点。
-  - `mode = "replace"`：先校验整图，再在事务内替换为导入的领域与节点；原有 `daily_tasks`/`study_logs` **不得删除**，失效的 `node_id` 置为 `null`；若 `preserve_progress=true` 则对同 ID 节点保留原有掌握状态。
+  - `mode = "replace"`：先校验整图，再在事务内替换为导入的领域与节点（须按 ID 原位更新保留节点、仅删除本次导入包中不存在的节点，确保保留节点的 `node_notes` 不被级联删除）；原有 `daily_tasks`/`study_logs`/`papers`/`weekly_goals`/`focus_sessions` **不得删除**，失效的 `node_id` 置为 `null`；若 `preserve_progress=true` 则对同 ID 节点保留原有掌握状态。
 - **响应 `200`**：
   ```json
   {
@@ -396,30 +405,249 @@
   }
   ```
 
-### 4.7 M1 基础全量数据导出
+### 4.7 基础全量数据导出（v1.1，M2 Step 2 实现）
 
 #### `GET /api/v1/export/data`
-- **响应 `200`**：下载 JSON 快照（不含 M3 完整恢复端点），响应头建议带 `Content-Disposition: attachment; filename="winter-os-export-YYYY-MM-DD.json"`：
+- **响应 `200`**：下载 JSON 快照（不含 M3 完整恢复端点与 PDF 二进制本体，仅导出文献元信息），响应头建议带 `Content-Disposition: attachment; filename="winter-os-export-YYYY-MM-DD.json"`：
   ```json
   {
-    "export_version": "1.0",
-    "db_schema_version": 1,
+    "export_version": "1.1",
+    "db_schema_version": 2,
     "exported_at": "2026-12-31T15:30:00Z",
     "domains": [],
     "nodes": [],
     "edges": [],
     "tasks": [],
-    "study_logs": []
+    "study_logs": [],
+    "node_notes": [],
+    "papers": [],
+    "weekly_goals": [],
+    "focus_sessions": [],
+    "reflections": []
+  }
+  ```
+  > 兼容说明：Step 1 尚未完成导出扩展前可维持原有字段集合，Step 2（`M2-BE-2`）须补齐上述 5 张 M2 表与 `export_version: "1.1"`。
+
+### 4.8 节点学习笔记（M2 Step 1：`M2-BE-1` / `M2-FE-1`）
+
+#### `PUT /api/v1/nodes/{node_id}/note`
+- **请求体**：`{ "content_md": "# 我的笔记\n$$E = mc^2$$" }`（允许空字符串，最大建议 200,000 字符）
+- **行为**：节点不存在返回 `404 NOT_FOUND`；存在则 upsert `node_notes` 并刷新 `updated_at`（UTC ISO-8601）。严禁修改节点 `mastery_status`。
+- **响应 `200`**：
+  ```json
+  {
+    "node_id": "dsp_fft",
+    "content_md": "# 我的笔记\n$$E = mc^2$$",
+    "updated_at": "2026-12-31T16:30:00Z"
+  }
+  ```
+
+### 4.9 科研文献与 PDF 附件（M2 Step 1：`M2-BE-1` / `M2-FE-1`）
+
+#### `Paper`（响应结构）
+```json
+{
+  "id": "p_01",
+  "title": "Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI",
+  "authors": "Wei-Bang Jiang, Li-Ming Zhao, Bao-Liang Lu",
+  "year": 2024,
+  "venue": "ICLR 2024",
+  "source_url": "https://arxiv.org/abs/2405.18765",
+  "reading_status": "reading",
+  "node_id": "labram_overview",
+  "node_title": "LaBraM 论文动机与整体框架",
+  "unmet_prerequisites": [
+    { "id": "transformer_attention", "title": "注意力机制与 Transformer 直觉", "mastery_status": "not_started" }
+  ],
+  "summary_md": "核心思路：先训练神经分词器（VQNSP），再做掩码脑电建模。",
+  "tags": ["LaBraM", "Foundation Model"],
+  "has_pdf": true,
+  "pdf_filename": "labram-2024.pdf",
+  "pdf_size_bytes": 4123456,
+  "pdf_uploaded_at": "2026-12-31T16:40:00Z",
+  "pdf_url": "/api/v1/papers/p_01/pdf",
+  "created_at": "2026-12-31T16:35:00Z",
+  "updated_at": "2026-12-31T16:40:00Z"
+}
+```
+> 当无 PDF 附件时：`has_pdf: false`，`pdf_filename` / `pdf_size_bytes` / `pdf_uploaded_at` / `pdf_url` 均为 `null`。严禁暴露服务端 `pdf_storage_key` 或绝对磁盘路径。
+
+#### `GET /api/v1/papers`
+- **查询参数（均可选）**：`reading_status`（`unread` \| `reading` \| `read`）、`node_id`、`tag`、`q`（匹配 `title`、`authors`、`venue`、`summary_md`）
+- **响应 `200`**：`{ "items": [ "...Paper[]" ] }`
+
+#### `POST /api/v1/papers`
+- **请求体**：必填 `title`；可选 `authors`（`""`）、`year`（`null` 或 `1900..2100`）、`venue`（`""`）、`source_url`（`""` 或 `http(s)://`）、`reading_status`（默认 `unread`）、`node_id`（可为 `null`；非空须存在否则 `404`）、`summary_md`（`""`）、`tags`（`[]`）。
+- **说明**：即使关联节点存在未掌握前置也**允许创建**，响应携带 `unmet_prerequisites` 供前端温和提醒。
+- **响应 `201`**：创建后的 `Paper`。
+
+#### `GET /api/v1/papers/{paper_id}`
+- **响应 `200`**：`Paper`；不存在返回 `404 NOT_FOUND`。
+
+#### `PATCH /api/v1/papers/{paper_id}`
+- **请求体**：任意部分更新字段（`title`, `authors`, `year`, `venue`, `source_url`, `reading_status`, `node_id`, `summary_md`, `tags`）。
+- **行为**：省略字段严格保留数据库当前值；显式 `node_id: null` 或 `year: null` 可清空；严禁修改关联节点 `mastery_status`。
+- **响应 `200`**：更新后的 `Paper`。
+
+#### `DELETE /api/v1/papers/{paper_id}`
+- **行为**：删除文献记录；若存在 PDF 附件，同步删除磁盘 `<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`。
+- **响应 `200`**：`{ "deleted_id": "p_01" }`
+
+#### `POST /api/v1/papers/{paper_id}/pdf`
+- **请求**：`multipart/form-data`，字段名 `file`。
+- **校验**：
+  - 文献不存在返回 `404 NOT_FOUND`。
+  - 流式读取体积超过 `52428800` 字节（50 MiB）返回 `413 PAYLOAD_TOO_LARGE`，且不留临时残余文件。
+  - 文件为空或文件头不是 `%PDF-` 魔数返回 `422 VALIDATION_ERROR`。
+- **行为**：写入 `<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`；若该文献原有旧 PDF，成功落盘更新后再删除旧文件。
+- **响应 `200`**：更新后的完整 `Paper`。
+
+#### `GET /api/v1/papers/{paper_id}/pdf`
+- **响应 `200`**：PDF 二进制流，响应头须包含：
+  - `Content-Type: application/pdf`
+  - `Content-Disposition: inline; filename="<safe_filename>.pdf"`
+  - `X-Content-Type-Options: nosniff`
+- **错误**：文献不存在或无附件返回 `404 NOT_FOUND`。
+
+#### `DELETE /api/v1/papers/{paper_id}/pdf`
+- **行为**：清空附件元数据并删除磁盘 PDF 文件；若文献本无附件仍幂等返回 `200`（文献本身不存在返回 `404`）。
+- **响应 `200`**：更新后的 `Paper`（`has_pdf: false`）。
+
+### 4.10 每周目标（M2 Step 2：`M2-BE-2` / `M2-FE-2`）
+
+#### `WeeklyGoal`（响应结构）
+```json
+{
+  "id": "wg_01",
+  "week_start": "2026-12-28",
+  "title": "看懂时域与频域并画出一次 FFT 幅值谱",
+  "target_minutes": 180,
+  "actual_minutes": 95,
+  "node_id": "dsp_fft",
+  "node_title": "傅里叶变换与频谱直觉",
+  "status": "active",
+  "note": "",
+  "sort_order": 0,
+  "created_at": "2026-12-28T08:00:00Z",
+  "updated_at": "2026-12-31T10:00:00Z"
+}
+```
+> `actual_minutes` 按该周 `[week_start, week_start + 6天]` 内的 `study_logs` 动态聚合（若绑定 `node_id` 则统计该节点在该周的累计分钟，否则统计全站该周累计分钟）。
+
+#### `GET /api/v1/weekly-goals`
+- **查询参数（均可选）**：`week_start`（`YYYY-MM-DD`）、`status`（`goal_status`）
+- **响应 `200`**：`{ "items": [ "...WeeklyGoal[]" ] }`
+
+#### `POST /api/v1/weekly-goals`
+- **请求体**：必填 `week_start`, `title`；可选 `target_minutes`（默认 `0`）、`node_id`（`null`）、`status`（默认 `active`）、`note`（`""`）、`sort_order`（`0`）。
+- **响应 `201`**：`WeeklyGoal`。
+
+#### `PATCH /api/v1/weekly-goals/{goal_id}`
+- **请求体**：部分更新字段（省略字段严格保留数据库值）。
+- **响应 `200`**：`WeeklyGoal`。
+
+#### `DELETE /api/v1/weekly-goals/{goal_id}`
+- **响应 `200`**：`{ "deleted_id": "wg_01" }`
+
+### 4.11 专注计时（M2 Step 2：`M2-BE-2` / `M2-FE-2`）
+
+#### `FocusSession`（响应结构）
+```json
+{
+  "id": "fs_01",
+  "mode": "pomodoro",
+  "planned_minutes": 25,
+  "started_at": "2026-12-31T16:00:00Z",
+  "ended_at": null,
+  "duration_minutes": null,
+  "status": "running",
+  "node_id": "dsp_fft",
+  "node_title": "傅里叶变换与频谱直觉",
+  "task_id": "t_01",
+  "task_title": "看完 3Blue1Brown 视频并写总结",
+  "study_log_id": null,
+  "note": "",
+  "created_at": "2026-12-31T16:00:00Z"
+}
+```
+
+#### `GET /api/v1/focus-sessions`
+- **查询参数（均可选）**：`status`（`focus_status`）、`date_from`、`date_to`、`limit`（默认 `50`，最大 `200`）
+- **响应 `200`**：`{ "items": [ "...FocusSession[]" ], "active_session": "...FocusSession | null" }`
+
+#### `POST /api/v1/focus-sessions/start`
+- **请求体**：必填 `mode`（`pomodoro` \| `stopwatch`）；可选 `planned_minutes`（`pomodoro` 须为 `1..180`，`stopwatch` 可为 `null`）、`node_id`、`task_id`、`note`。
+- **行为**：若已存在 `status = 'running'` 的会话，返回 `409 CONFLICT`。
+- **响应 `201`**：新创建的 `FocusSession`。
+
+#### `POST /api/v1/focus-sessions/{session_id}/finish`
+- **请求体（可选）**：`{ "study_date": "2026-12-31", "duration_minutes": 25, "summary": "..." }`（未传 `duration_minutes` 时按 `(now - started_at)` 四舍五入取整并夹逼至 `1..1440`；未传 `study_date` 取当前日期）。
+- **行为**：仅允许 `running` 状态会话结束（否则 `409 CONFLICT`）。在事务内：创建 `study_logs` 记录、若关联 `task_id` 则累加 `daily_tasks.actual_minutes`、更新会话为 `completed` 并关联 `study_log_id`。**严禁**自动修改关联节点的 `mastery_status`。
+- **响应 `200`**：`{ "session": "...FocusSession", "study_log": "...StudyLog" }`
+
+#### `POST /api/v1/focus-sessions/{session_id}/cancel`
+- **行为**：仅允许 `running` 状态会话取消（否则 `409 CONFLICT`）；更新为 `cancelled`，**不**生成 `study_logs`。
+- **响应 `200`**：更新后的 `FocusSession`。
+
+### 4.12 每日与每周复盘（M2 Step 2：`M2-BE-2` / `M2-FE-2`）
+
+#### `Reflection`（响应结构）
+```json
+{
+  "period_type": "daily",
+  "period_key": "2026-12-31",
+  "content_md": "今天搞懂了采样率，明天做 FFT 练习。",
+  "mood": "steady",
+  "updated_at": "2026-12-31T21:00:00Z"
+}
+```
+
+#### `GET /api/v1/reflections`
+- **查询参数（均可选）**：`period_type`（`daily` \| `weekly`）、`key_from`、`key_to`、`limit`（默认 `30`，最大 `100`）
+- **响应 `200`**：`{ "items": [ "...Reflection[]" ] }`
+
+#### `PUT /api/v1/reflections/{period_type}/{period_key}`
+- **请求体**：`{ "content_md": "...", "mood": "" }`
+- **校验**：`period_type` 为 `daily` 或 `weekly`，`period_key` 须为合法 `YYYY-MM-DD`。
+- **响应 `200`**：upsert 后的 `Reflection`。
+
+#### `DELETE /api/v1/reflections/{period_type}/{period_key}`
+- **响应 `200`**：`{ "deleted": true, "period_type": "daily", "period_key": "2026-12-31" }`
+
+### 4.13 学习统计分析（M2 Step 2：`M2-BE-2` / `M2-FE-2`）
+
+#### `GET /api/v1/analytics/learning`
+- **查询参数（均可选）**：`days`（整数 `1..90`，默认 `14`）、`end_date`（`YYYY-MM-DD`，默认服务端当前日期）
+- **响应 `200`**：
+  ```json
+  {
+    "days": 14,
+    "start_date": "2026-12-18",
+    "end_date": "2026-12-31",
+    "total_minutes_in_range": 420,
+    "active_days_in_range": 6,
+    "current_streak_days": 3,
+    "daily_minutes": [
+      { "date": "2026-12-18", "minutes": 0, "tasks_completed": 0 }
+    ],
+    "by_domain": [
+      { "domain_id": "dsp", "domain_name": "数字信号处理", "minutes": 180, "mastered_nodes": 1, "total_nodes": 4 }
+    ],
+    "papers_summary": { "total": 2, "unread": 1, "reading": 1, "read": 0 }
   }
   ```
 
 ## 5. 关键联调与边界测试用例清单
 
 1. **初始种子完整性**：全新空库启动后，`/api/v1/tree` 返回全部 8 个领域、每个节点 10 个教学字段完整且无环。
-2. **迁移幂等与兼容**：重复执行启动迁移不报错且 `db_schema_version == 1`，已有数据不丢失。
+2. **迁移幂等与兼容**：重复执行启动迁移不报错且 `db_schema_version == 2`，已有数据不丢失。
 3. **DAG 环检测**：自环（`A -> A`）或间接环（`A -> B -> C -> A`）均返回 `422 CYCLE_DETECTED`，数据库状态不变。
-4. **跨前置不阻断**：前置未掌握时，更新节点状态与创建任务均返回 `2xx` 且带 `unmet_prerequisites`；更新掌握状态带 `warning`。
-5. **掌握状态独立性**：创建关联任务 → 记录学习时长 → 标记任务 `done`，节点 `mastery_status` 保持不变，且 `PATCH` 任务返回 `mastery_reminder: true`。
-6. **删除节点/任务保护历史**：删除节点后关联任务与学习记录仍存在且 `node_id` 为 `null`；删除学习记录后对应任务 `actual_minutes` 正确回退（≥0）。
-7. **JSON 导入导出**：导出 → 修改/新增节点 → `merge` 导入成功且保留原掌握进度；非法 JSON 或含环导入包返回 `422` 且不破坏现有数据；`replace` 模式保留任务与学习记录。
+4. **跨前置不阻断**：前置未掌握时，更新节点状态、创建任务与关联文献均返回 `2xx` 且带 `unmet_prerequisites`；更新掌握状态带 `warning`。
+5. **掌握状态独立性**：创建关联任务 → 记录学习时长 → 标记任务 `done` → 完成专注计时，节点 `mastery_status` 均保持不变，且 `PATCH` 任务返回 `mastery_reminder: true`。
+6. **删除节点/任务保护历史**：删除节点后关联任务、学习记录、文献与专注会话仍存在且 `node_id` 为 `null`；删除学习记录后对应任务 `actual_minutes` 正确回退（≥0）。
+7. **JSON 导入导出**：导出 → 修改/新增节点 → `merge` 导入成功且保留原掌握进度；非法 JSON 或含环导入包返回 `422` 且不破坏现有数据；`replace` 模式保留任务、学习记录与同 ID 节点的 `node_notes`。
 8. **空数据态**：筛选无匹配或当天无任务时返回空数组与 0 统计，不报 404/500。
+9. **M1 → M2 无损升级**：使用 schema v1 真实结构并预置领域/节点/任务/学习记录的数据库启动 M2 后端，自动迁移至 `db_schema_version == 2`，原有业务数据与进度 100% 保留，且**不被**新内置种子覆盖。
+10. **PDF 安全校验与清理**：非 PDF 内容上传返回 `422 VALIDATION_ERROR`；>50 MiB 文件返回 `413 PAYLOAD_TOO_LARGE` 且无残留文件；合法 PDF 响应含 `Content-Type: application/pdf`、`Content-Disposition: inline`、`X-Content-Type-Options: nosniff`；替换/删除 PDF 或删除文献后磁盘旧文件被清理。
+11. **专注计时单实例与不改掌握**：已有 `running` 会话时再次 `start` 返回 `409 CONFLICT`；`finish` 自动写入 `study_logs` 并累加任务 `actual_minutes`，但绝不修改节点 `mastery_status`；`cancel` 不写入 `study_logs`。
+12. **Markdown XSS 防护**：节点笔记与文献摘要输入 `<script>alert(1)</script>` 或 `<img src=x onerror=alert(1)>` 时，前端渲染绝不产生可执行脚本或危险事件节点（禁用 `rehype-raw`）。

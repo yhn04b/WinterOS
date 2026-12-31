@@ -52,4 +52,19 @@
 3. **大环节（里程碑）收官复审与修改**：每个大环节完成后，在 `worktrees/integration` 集成，默认由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审；若发现问题，由 **Codex 在对应工作区（`worktrees/backend` 或 `worktrees/frontend`）修改至全新只读 Codex 复审通过**（修改会话与复审会话严禁复用）。
 4. **不变红线**：主仓库协调会话继续负责**教学内容审查**；若 Codex 审查不可用，须先暂停并向用户汇报，未经用户明确确认不得自动切换备选模型；严禁未经授权向远程仓库推送代码；里程碑通过后须等待用户人工体验与授权再进入下一里程碑。
 
+## D-010 · 2026-12-31 · 已确认
+
+M1 已通过用户人工体验与验收并合入本地 `main`（合并提交 `9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`，源自 `integration` `dec42c111a3eacbbda5218f972f483617cde3e1b`），正式启动 V1 / M2（完善学习功能）并确认以下技术与协作方案：
+1. **内置初始知识树升级**：将经实测验证的大一 + GPT 伴学版 BCI/EEG 知识树规格归档至 `docs/seeds/bci_freshman_gpt_v2.json`（8 领域 / 32 节点 / 47 边 / `core=18, recommended=10, advanced=4` / 每节点附定制 `GPT 提问卡`），由 `M2-BE-1` 升级为默认内置种子 `backend/app/data/bci_seed_tree.json`。遵守不覆盖原则：已有数据的数据库重启不得自动覆盖，仅新库初始化或显式调用 `POST /api/v1/tree/seed/reset` 时使用。
+2. **数据库纯增量迁移（`0002_m2_learning_features.sql`）**：新增 5 张业务表（`node_notes`、`papers`、`weekly_goals`、`focus_sessions`、`reflections`），严禁 `DROP TABLE` 或重建 M1 表，确保 M1→M2 升级零数据丢失。`export/data` 同步升级至 `export_version: "1.1"`、`db_schema_version: 2`。
+3. **PDF 存储与安全策略**：文献 PDF 上传存入 `<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`（单文件上限 50 MiB，超限返回 `413 PAYLOAD_TOO_LARGE`；校验 `%PDF-` 文件头魔数，失败返回 `422 VALIDATION_ERROR`；后端新增轻量依赖 `python-multipart`）。读取响应设置 `Content-Type: application/pdf`、`Content-Disposition: inline`、`X-Content-Type-Options: nosniff`。删除文献或替换 PDF 时同步清理磁盘旧文件。
+4. **前端渲染与轻量图表选型**：
+   - 节点 Markdown/公式笔记：`react-markdown` + `remark-math` + `rehype-katex` + `katex`，**禁用 `rehype-raw` 防止 XSS**。
+   - 文献 PDF 在线预览：`pdfjs-dist` Canvas 渲染（适配 iPad Chrome 触控缩放/翻页），并提供「新标签页打开原始 PDF」兜底按钮。
+   - 学习统计图表：纯轻量 SVG/CSS，不引入重量级图表库。
+5. **M2 两步切片（按 D-009 运转）**：
+   - 第一小步（已派发 `M2-BE-1` / `M2-FE-1`）：节点笔记 + 文献管理与 PDF + 内置种子升级 + M1 R3 遗留的 2 项非阻断抽屉竞态回归测试；交付后新开**全新只读 Antigravity（agy）会话**快速复审。
+   - 第二小步（草拟 `M2-BE-2` / `M2-FE-2`）：每周目标 + 专注计时（番茄/正计时，完成写入 `study_logs` 但**严禁**修改 `mastery_status`）+ 每日/每周复盘 + 学习统计 + 导出 v1.1；交付后同样经全新只读 agy 快速复审。
+   - 大环节收官（草拟 `M2-INT`）：在 `worktrees/integration` 集成全量 M2，由**全新只读 Codex（`gpt-6.3-astra`）会话**正式全栈复审，发现问题由 Codex 修改至全新只读 Codex `PASS`，再交用户人工验收（未经授权不合入 `main`、不推送远程、不进入 M3）。
+
 后续每项记录日期、状态、背景、选项、选择依据、影响、替代或撤销条件。

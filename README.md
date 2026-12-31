@@ -1,6 +1,6 @@
 # Winter OS
 
-当前进入 V1（M1 最小可用版本）开发阶段。Antigravity 主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）负责统筹，Codex 负责后端及默认审查（gpt-6.3-astra），Antigravity 前端会话负责前端，无需启动 Hermes 或任何调度服务。禁止未经授权向远程仓库推送代码。
+当前处于 V1 / M2（完善学习功能）开发阶段（M1 已验收合入 `main`）。Antigravity 主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）负责统筹，Codex 负责后端及大环节收官审查（gpt-6.3-astra），Antigravity 前端会话负责前端与小环节返修，无需启动 Hermes 或任何调度服务。禁止未经授权向远程仓库推送代码。
 
 ## 工作区
 

@@ -1,24 +1,29 @@
 # 任务看板
 
-**当前阶段：V1 / M1 独立工程复审 `PASS`（0 P0 / 0 P1 / 0 P2）且教学内容复核 `PASS`，已进入用户人工体验与验收阶段。等待用户验收并明确授权后再合入 `main`；暂不进入 M2。**
+**当前阶段：V1 / M1 已完成人工验收并合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2（完善学习功能）已启动，Step 1（`M2-BE-1` / `M2-FE-1`）待转发（等待回执）。**
 
-由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。每个里程碑完成后须经独立 Codex（`gpt-6.3-astra`）只读审查、修复并经用户人工体验和验收后，再进入下一里程碑。
+由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 运转：每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
 | ID | 事项 | 状态 | 责任方 | 契约 / 验收依据 |
 |---|---|---|---|---|
 | OPS-001 | 建立双客户端交接规范及工作区 | 已完成 | Codex | 四个分支与工作区可读，交接文档齐全 |
 | OPS-002 | 调整协作分工：Claude 统筹，Codex 后端及默认审查，Antigravity 前端 | 已完成 | Claude | AGENTS.md、README、交接流程与 D-002 一致 |
 | OPS-003 | 明确各角色模型分工：Neon/Opus 5.5 统筹，Codex 后端，agy 前端，默认 Codex gpt-6.3-astra / 备选 agy Opus 5.5 审查 | 已完成 | 协调会话 | AGENTS.md、README、交接流程与 D-003 一致 |
-| M1-BE | M1 后端、SQLite 迁移、BCI 初始知识树种子、一键启动脚本与测试 | 待审查 | Codex（`dev/backend`） | API v1.0，交接 `c25eb81`（实现 `6a751d6`），已合入 `8626128` |
-| M1-FE | M1 前端、知识树 DAG/列表视图、每日任务、学习记录、导入导出与测试 | 待审查 | Antigravity 前端（`dev/frontend`） | API v1.0，交接 `9c3b483`（实现 `a614282`），已合入 `8626128` |
-| M1-INT | M1 首轮集成与独立 Codex 工程审查（R0） | 首审未通过（待返修） | 协调会话 + 独立 Codex 工程审查 | 目标 R0 `1216ddd708403157798037d1af64ed93d92f9948`（原集成代码 `8626128b50b7eea7909c0e477a7180d809e70fe5`）；FAIL（P0=0, P1=3, P2=4）；首审隔离跑 `test_api.py` 20 项、前端 Vitest 12 项与构建通过，未跑 `test_start.py` 3 项及真机/私网验证，且首审未自证精确模型标识（复审时由调用方核实记录）。协调者先前冒烟记录单独保留，勿混作独立审查证据 |
-| M1-BE-R1 | M1 后端返修：PATCH 语义验证、`--dev` 端口导出、教学前置拆分 | 已解决（R1 独立复审确认） | Codex（`dev/backend`） | API v1.0；交接 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`）；当前无后端业务返修要求。R1 独立前台重跑 `pytest` 27/27 通过，后台并行曾现一次默认端口 SIGINT 等待超时风险需后续观察 |
-| M1-FE-R1 | M1 前端返修：局部 PATCH、筛选刷新、截断显示、代理、触控热区、防乱序 | 复审未通过（转 R2 返修） | Antigravity 前端（`dev/frontend`） | API v1.0；交接 `96afd422d9ca3d7394c826bce8c800a3b677147c`（实现 `e63de1829043365385a791032519bbf85cd22d0f`）；`M1-P1-001` 与 `M1-P2-004` 部分解决，转 `M1-FE-R2` |
-| M1-INT-R1 | M1 R1 重新集成、隔离回归验证与独立 Codex 只读复审 | 复审未通过（待 R2 返修） | 协调会话 + 独立 Codex 工程复审 | 目标 R1 `ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（代码 `a3b10ce9e769b64caab3e799de619936ef7744cd`）；结论 **FAIL**（5 已解决、2 部分解决，无新增独立编号；精确模型标识由调用方核实） |
-| M1-FE-R2 | M1 小范围前端 R2 返修：多行条目快照对比、写后刷新最新条件与错误提示分离 | 已解决原 7 项（R2 正式复审确认） | Codex（`worktrees/frontend` / `dev/frontend`） | API v1.0；最终交接 `42325bfbe7282761dc9680abae9014ebe80cc0db`（首轮实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055` / P2 补修实现 `44c21070b705ac83acad8bda1d5745462d342a8b`），已合入 `020d2b0f256186db5bea10bb63974b5ac729237e` |
-| M1-INT-R2 | M1 R2 重新集成、回归验证与全新只读 Codex 独立复审 | 有条件通过（新增 P2 转 R3 返修） | 协调会话 + 独立 Codex 工程复审 | 目标 R2 `1be71bf5850ebc04d17e3074f4764e501b9524ae`（代码 `020d2b0f256186db5bea10bb63974b5ac729237e`）；结论 **`CONDITIONAL PASS`**（原 7 项全关闭，P0=0、P1=0、新增 P2 1 项 `M1-P2-005`；独立测试前端 48/48 + 后端 27/27 + 6/6 双请求并发错误均通过，精确模型标识由调用方核实） |
-| M1-FE-R3 | M1 小范围前端 R3 返修：详情抽屉跨节点异步竞态（`M1-P2-005`） | 已完成（R3 正式复审确认） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009 大环节收口规则） | API v1.0；交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`（实现 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`），已合入 `c342371dc60a894cbd888cdf3ed0a7c22758f058` |
-| M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 待验收（复审 PASS） | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 `R3 = e715999f8e4cc0af5fc36b36ffb52632fa1ba525`；结论记录 `dec42c111a3eacbbda5218f972f483617cde3e1b`；**`PASS`（P0=0 / P1=0 / P2=0）**，已出具 M1 四件套待用户人工体验与授权 |
+| M1-BE | M1 后端、SQLite 迁移、BCI 初始知识树种子、一键启动脚本与测试 | 已完成（已合入 `main` `9b5791f`） | Codex（`dev/backend`） | API v1.0，交接 `c25eb81`（实现 `6a751d6`），经 R3 复审 PASS 后合入 `main` |
+| M1-FE | M1 前端、知识树 DAG/列表视图、每日任务、学习记录、导入导出与测试 | 已完成（已合入 `main` `9b5791f`） | Antigravity 前端（`dev/frontend`） | API v1.0，交接 `9c3b483`（实现 `a614282`），经 R3 复审 PASS 后合入 `main` |
+| M1-INT | M1 首轮集成与独立 Codex 工程审查（R0） | 已完成（R0 FAIL，后续已在 R3 闭环） | 协调会话 + 独立 Codex 工程审查 | 目标 R0 `1216ddd708403157798037d1af64ed93d92f9948`；全部 7 项缺陷已闭环 |
+| M1-BE-R1 | M1 后端返修：PATCH 语义验证、`--dev` 端口导出、教学前置拆分 | 已完成（已合入 `main` `9b5791f`） | Codex（`dev/backend`） | API v1.0；交接 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`） |
+| M1-FE-R1 | M1 前端返修：局部 PATCH、筛选刷新、截断显示、代理、触控热区、防乱序 | 已完成（已合入 `main` `9b5791f`） | Antigravity 前端（`dev/frontend`） | API v1.0；交接 `96afd422d9ca3d7394c826bce8c800a3b677147c`（实现 `e63de1829043365385a791032519bbf85cd22d0f`） |
+| M1-INT-R1 | M1 R1 重新集成、隔离回归验证与独立 Codex 只读复审 | 已完成（R1 FAIL，后续已在 R3 闭环） | 协调会话 + 独立 Codex 工程复审 | 目标 R1 `ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09` |
+| M1-FE-R2 | M1 小范围前端 R2 返修：多行条目快照对比、写后刷新最新条件与错误提示分离 | 已完成（已合入 `main` `9b5791f`） | Codex（`worktrees/frontend` / `dev/frontend`） | API v1.0；最终交接 `42325bfbe7282761dc9680abae9014ebe80cc0db` |
+| M1-INT-R2 | M1 R2 重新集成、回归验证与全新只读 Codex 独立复审 | 已完成（R2 CONDITIONAL PASS，新增 P2 已在 R3 闭环） | 协调会话 + 独立 Codex 工程复审 | 目标 R2 `1be71bf5850ebc04d17e3074f4764e501b9524ae` |
+| M1-FE-R3 | M1 小范围前端 R3 返修：详情抽屉跨节点异步竞态（`M1-P2-005`） | 已完成（已合入 `main` `9b5791f`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009 大环节收口规则） | API v1.0；交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`（实现 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`） |
+| M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 已完成（已合入 `main` `9b5791f`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 `R3 = e715999f8e4cc0af5fc36b36ffb52632fa1ba525`；结论 `dec42c111a3eacbbda5218f972f483617cde3e1b`（`PASS`）；用户已验收 |
+| M2-BE-1 | M2 Step 1 后端：`0002` 增量迁移、升级内置大一 GPT 种子、节点笔记 API、文献与 PDF API | 待转发（等待回执） | Codex（`worktrees/backend` / `dev/backend`） | API v1.1（Step 1）；须保护 M1 既有数据不被种子覆盖 |
+| M2-FE-1 | M2 Step 1 前端：Markdown+KaTeX 节点笔记、文献库与 PDF.js 预览、2 项抽屉回归补测 | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 1）；禁用 `rehype-raw`，保留相对路径 `/api/v1` |
+| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计与导出 v1.1 | 草拟 | Codex（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；待 Step 1 快速复审通过后派发 |
+| M2-FE-2 | M2 Step 2 前端：每周目标、专注计时器、每日/每周复盘、轻量 SVG 统计图与导出 | 草拟 | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；待 Step 1 快速复审通过后派发 |
+| M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | API v1.1 全量；通过后交用户人工验收再入 M3 |
 
 ---
 
@@ -190,6 +195,77 @@
 - `M1-FE-R3` 交付并回执后，由主仓库协调会话在干净的 `worktrees/integration` `--no-ff` 合入生成 `R3`（保留 `R2 = 1be71bf5850ebc04d17e3074f4764e501b9524ae` 为祖先），执行全栈隔离回归与单源/代理冒烟。
 - 将 `R3` 交给**全新只读 Codex（`gpt-6.3-astra`）会话**正式复审 `git diff 1be71bf5850ebc04d17e3074f4764e501b9524ae..<R3>`（严禁复用返修会话；若 Codex 不可用，暂停并汇报，未经用户确认不得切换模型）。
 - **停止条件**：复审 PASS 后提交 M1 四件套（测试报告、已知问题、启动方式、人工验收清单），等待用户人工体验和授权后再合入 `main` 并进入 M2。
+
+---
+
+## M2 Step 1 派单详情（API v1.1 · D-009）
+
+> 契约版本：[API.md](API.md)（v1.1，100% 兼容 v1.0）｜ 架构规范：[ARCHITECTURE.md](ARCHITECTURE.md)（第 8 节）｜ 决策依据：[DECISIONS.md](DECISIONS.md)（D-010）
+> 种子规格：[docs/seeds/bci_freshman_gpt_v2.json](seeds/bci_freshman_gpt_v2.json)（已通过结构校验与临时库 merge/replace 实测）
+> 最新派发基线查询命令：`git log -1 --format=%H main -- docs/TASKS.md`
+> 同步方式：双端先确认各自工作区干净，执行 `git merge --ff-only <M2派发完整40位哈希>`（若因本地提交无法快进则使用 `--no-ff`；严禁 `reset`、`rebase` 或 `git push`）。
+
+### `M2-BE-1` · 增量迁移、种子升级、节点笔记与文献/PDF（Codex · `worktrees/backend` · 分支 `dev/backend`）
+
+- **当前状态**：待转发（等待回执）
+- **允许改动路径**：`backend/**`、`docs/handoff/backend.md`
+- **禁止改动路径**：`frontend/**`、`scripts/**`、`docs/`（除 `docs/handoff/backend.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **契约与任务清单**：
+  1. **增量数据库迁移 `backend/migrations/0002_m2_learning_features.sql`**：按 [ARCHITECTURE.md](ARCHITECTURE.md) 第 8 节新建 5 张表（`node_notes`、`papers`、`weekly_goals`、`focus_sessions`、`reflections`）及索引，**严禁** `DROP TABLE` 或重建 M1 既有表；升级后 `db_schema_version == 2`。
+  2. **升级内置初始知识树种子**：将 `docs/seeds/bci_freshman_gpt_v2.json` 完整同步为 `backend/app/data/bci_seed_tree.json`。遵守不覆盖原则：仅空库初始化或显式调用 `POST /api/v1/tree/seed/reset` 时使用；**M1 已有数据升级到 schema v2 时不得自动覆盖用户节点与进度**。
+  3. **确保 `tree/import` `replace` 模式保护 `node_notes` 与 M2 关联**：`replace` 须按 ID 原位更新保留节点、仅删除导入包中不存在的节点；失效的 `papers.node_id` / `weekly_goals.node_id` / `focus_sessions.node_id` 置为 `null`（不删历史记录）。
+  4. **健康检查与节点详情扩展**：`GET /api/v1/health` 更新为 `app_version: "0.2.0"`、`api_version: "1.1"`、`db_schema_version: 2`；`GET /api/v1/nodes/{node_id}` 增加 `note_md`、`note_updated_at`、`linked_papers`。
+  5. **依赖与端点实现**：
+     - 在 `backend/requirements.txt` 添加 `python-multipart`。
+     - 实现 4.8 `PUT /api/v1/nodes/{node_id}/note`（upsert，严禁修改 `mastery_status`）。
+     - 实现 4.9 文献 CRUD 与 PDF 附件：`GET/POST /api/v1/papers`、`GET/PATCH/DELETE /api/v1/papers/{paper_id}`、`POST/GET/DELETE /api/v1/papers/{paper_id}/pdf`。
+     - PDF 安全硬要求：落盘 `<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`（禁止暴露存储键/绝对路径）；流式限制 ≤ 50 MiB（超限 `413 PAYLOAD_TOO_LARGE` 且无残留文件）；校验 `%PDF-` 魔数（失败 `422 VALIDATION_ERROR`）；响应头含 `Content-Type: application/pdf`、`Content-Disposition: inline`、`X-Content-Type-Options: nosniff`；替换/删除 PDF 或删除文献同步清理磁盘旧文件。
+  6. **Step 1 边界**：本小步无需实现 Step 2 的 `weekly-goals` / `focus-sessions` / `reflections` / `analytics` 路由与 `export/data` v1.1 扩展（勿写空桩接口）。
+- **测试要求**：使用独立临时 `WINTER_DATA_DIR` 运行 `pytest`（覆盖 `test_api.py`、`test_start.py` 及新增 M2 Step 1 测试），必须验证：
+  - M1 schema v1 已有数据无损迁移到 schema v2 且不被新种子覆盖；
+  - 新空库自动加载大一 GPT 版 8/32/47 种子（含每节点 `GPT 提问卡`）；
+  - 节点笔记读写及 `replace` 导入保留同 ID 节点笔记；
+  - 文献 CRUD、跨前置不阻断、删节点保留文献（`node_id = null`）；
+  - 非 PDF 拒收 `422`、>50 MiB 拒收 `413` 无残余、合法 PDF 响应头检查、替换与删除清理磁盘文件；
+  - 全量操作不自动改变 `mastery_status`。
+- **交付回执**：先提交实现与测试，再追加 `docs/handoff/backend.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、收集/通过/失败/跳过数、未验证项与风险。禁止 `git push`。
+
+### `M2-FE-1` · 节点笔记、文献库与 PDF.js 预览 + 抽屉回归补测（Antigravity 前端 · `worktrees/frontend` · 分支 `dev/frontend`）
+
+- **当前状态**：待转发（等待回执）
+- **允许改动路径**：`frontend/**`、`docs/handoff/antigravity.md`
+- **禁止改动路径**：`backend/**`、`scripts/**`、`docs/`（除 `docs/handoff/antigravity.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **契约与任务清单**：
+  1. **API 类型与客户端封装**：按 [API.md](API.md) v1.1 扩展 `frontend/src/api/types.ts` 与 `client.ts`（节点详情附加字段、笔记 PUT、文献 CRUD 与 PDF 上传/删除/预览 URL），严格使用相对路径 `/api/v1/...`，禁止硬编码主机/IP。
+  2. **节点 Markdown + KaTeX 笔记**（`NodeDetailDrawer.tsx` 内独立笔记区/标签页）：
+     - 引入 `react-markdown` + `remark-math` + `rehype-katex` + `katex`（**严禁启用 `rehype-raw` 防止 XSS**）。
+     - 支持编辑/预览切换（或桌面分栏）、保存提示、未保存离开提醒、加载/错误态与 `PUT /api/v1/nodes/{node_id}/note` 会话代次保护（切节点不串稿）。
+     - 同步展示 `linked_papers` 列表，点击可跳转文献库查看对应文献。
+  3. **新页面：科研文献库（`PapersPage`）**：
+     - 接入顶部/侧栏导航，支持按 `reading_status`、关联知识节点、`tag`、`q` 搜索筛选。
+     - 文献新增/编辑（最小差量 PATCH，保持显式清空 `node_id: null` / `year: null`）/删除；关联未掌握前置节点时温和提示不阻断；严禁自动修改节点 `mastery_status`。
+     - PDF 上传（前端友好提示 50 MiB 上限与 `.pdf` 格式，并完整展示后端 `413` / `422` `error.message`）、删除 PDF、替换为新 PDF。
+     - PDF 在线预览：使用 `pdfjs-dist` Canvas 渲染（本地 worker 打包，禁止依赖外网 CDN；支持翻页与缩放，适配 iPad Chrome 触控热区 ≥ `44×44px`），并提供**「新标签页打开原始 PDF」**兜底按钮。
+  4. **补齐 M1 R3 两项非阻断抽屉回归测试**（写入 `frontend/src/__tests__/knowledgeTree.test.tsx`）：
+     - 同一节点关闭后重新打开时，旧会话延迟 PATCH 成功/失败与 DELETE 失败响应不污染新会话状态；
+     - 跨节点切换且新节点写请求仍挂起时，旧请求返回不提前解除新节点的按钮禁用态。
+  5. **Step 1 边界**：本小步不开发 Step 2 的每周目标、专注计时、复盘、统计图页面。
+- **测试与验证要求**：
+  - 在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build` 及运行时源码硬编码主机扫描（零匹配）。
+  - Vitest 须覆盖：笔记编辑保存/预览与 KaTeX 渲染、XSS 注入（`<script>` 与 `<img onerror>`）不产生可执行脚本/危险属性、切节点不串笔记、文献筛选/CRUD/未掌握前置提醒、PDF 上传报错（`413`/`422`）与预览降级兜底入口、空数据态，以及上述 2 项 M1 R3 回归补测。
+- **交付回执**：先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险。禁止 `git push`。
+
+### `M2-Step1-Review`（草拟）
+
+- `M2-BE-1` 与 `M2-FE-1` 均交付并回执后，按 [DECISIONS.md](DECISIONS.md) D-009 新开**全新独立 Antigravity（agy）只读会话**快速复审 Step 1（不得复用前端开发或协调会话）。通过后再派发 `M2-BE-2` / `M2-FE-2`。
+
+---
+
+## M2 Step 2 与收官（草拟）
+
+- `M2-BE-2`：每周目标、专注计时（单运行会话 + 完成写入 `study_logs` 不改 `mastery_status`）、每日/每周复盘、学习统计 API、导出 v1.1（补齐 5 张新表）。
+- `M2-FE-2`：每周目标管理、专注计时器（番茄/正计时）、每日/每周复盘、轻量 SVG/CSS 学习统计图、导出 v1.1 提示更新。
+- `M2-INT`：在 `worktrees/integration` 全量集成，交**全新只读 Codex（`gpt-6.3-astra`）会话**正式全栈复审；发现问题由 Codex 在对应工作区修改至全新只读 Codex `PASS`，再出具 M2 四件套待用户人工验收与授权。
 
 ---
 

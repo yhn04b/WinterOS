@@ -172,3 +172,88 @@ Winter-OS/
 
 - **扩展方式**：后续 EEG 实验室与 AI Agent 集成采用新增 `backend/app/routers/<domain>.py`、`services/<domain>.py` 与新迁移 `0002_*.sql` 接入；M1 不写无用的空桩接口。
 - **隐私与安全**：单用户本地/Tailscale 私有网使用，默认仅绑定 `127.0.0.1`（避免误暴露公网）；所有 SQL 一律参数化防注入；导入 JSON 严格做类型、长度与体积限制。
+
+## 8. M2 增量架构与数据模型（`0002_m2_learning_features.sql`）
+
+M2 在完整保留 M1 五张业务表及数据的前提下，通过纯增量迁移脚本 `backend/migrations/0002_m2_learning_features.sql` 将数据库版本升至 `2`（关联决策 [DECISIONS.md](DECISIONS.md) D-010）。**严禁**在迁移中 `DROP TABLE` 或重建任何 M1 表。
+
+### 新增数据表
+
+1. **`node_notes`**（节点 Markdown 学习笔记，一节点一份）
+   - `node_id TEXT PRIMARY KEY REFERENCES knowledge_nodes(id) ON DELETE CASCADE`
+   - `content_md TEXT NOT NULL DEFAULT ''`
+   - `updated_at TEXT NOT NULL`
+   - > 注：`POST /api/v1/tree/import`（`replace` 模式）必须按 ID 原位更新保留节点、仅删除本次导入包中不存在的节点，确保已保留节点 ID 的笔记不会因先删后插而被级联清除。
+
+2. **`papers`**（科研文献库与可选 PDF 附件元信息）
+   - `id TEXT PRIMARY KEY`
+   - `title TEXT NOT NULL`
+   - `authors TEXT NOT NULL DEFAULT ''`
+   - `year INTEGER`（可选，允许 `NULL`；非空时范围 `1900..2100`）
+   - `venue TEXT NOT NULL DEFAULT ''`
+   - `source_url TEXT NOT NULL DEFAULT ''`（仅允许 `http://`、`https://` 或 `""`）
+   - `reading_status TEXT NOT NULL DEFAULT 'unread' CHECK (reading_status IN ('unread', 'reading', 'read'))`
+   - `node_id TEXT REFERENCES knowledge_nodes(id) ON DELETE SET NULL`（删除节点时保留文献记录）
+   - `summary_md TEXT NOT NULL DEFAULT ''`
+   - `tags_json TEXT NOT NULL DEFAULT '[]'`（JSON 字符串数组）
+   - `pdf_filename TEXT`（用户原始安全展示文件名，无附件为 `NULL`）
+   - `pdf_storage_key TEXT`（磁盘相对 UUID 文件名 `<uuid>.pdf`，无附件为 `NULL`）
+   - `pdf_size_bytes INTEGER`（无附件为 `NULL`）
+   - `pdf_uploaded_at TEXT`（无附件为 `NULL`）
+   - `created_at TEXT NOT NULL`
+   - `updated_at TEXT NOT NULL`
+   - 索引：`CREATE INDEX papers_node ON papers(node_id);`、`CREATE INDEX papers_status ON papers(reading_status);`
+
+3. **`weekly_goals`**（每周目标）
+   - `id TEXT PRIMARY KEY`
+   - `week_start TEXT NOT NULL`（周一日期 `YYYY-MM-DD`）
+   - `title TEXT NOT NULL`
+   - `target_minutes INTEGER NOT NULL DEFAULT 0 CHECK (target_minutes >= 0)`
+   - `node_id TEXT REFERENCES knowledge_nodes(id) ON DELETE SET NULL`
+   - `status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed', 'archived'))`
+   - `note TEXT NOT NULL DEFAULT ''`
+   - `sort_order INTEGER NOT NULL DEFAULT 0`
+   - `created_at TEXT NOT NULL`
+   - `updated_at TEXT NOT NULL`
+   - 索引：`CREATE INDEX weekly_goals_week ON weekly_goals(week_start, status);`
+
+4. **`focus_sessions`**（专注计时：番茄钟 / 正计时）
+   - `id TEXT PRIMARY KEY`
+   - `mode TEXT NOT NULL CHECK (mode IN ('pomodoro', 'stopwatch'))`
+   - `planned_minutes INTEGER`（番茄钟必填 `1..180`，正计时可为 `NULL`）
+   - `started_at TEXT NOT NULL`（UTC ISO-8601）
+   - `ended_at TEXT`
+   - `duration_minutes INTEGER`（结束写入，整数 `1..1440`）
+   - `status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'completed', 'cancelled'))`
+   - `node_id TEXT REFERENCES knowledge_nodes(id) ON DELETE SET NULL`
+   - `task_id TEXT REFERENCES daily_tasks(id) ON DELETE SET NULL`
+   - `study_log_id TEXT REFERENCES study_logs(id) ON DELETE SET NULL`
+   - `note TEXT NOT NULL DEFAULT ''`
+   - `created_at TEXT NOT NULL`
+   - 索引：`CREATE UNIQUE INDEX focus_single_running ON focus_sessions(status) WHERE status = 'running';`（数据库层保证同一时刻最多 1 个进行中专注会话）、`CREATE INDEX focus_started ON focus_sessions(started_at);`
+
+5. **`reflections`**（每日 / 每周复盘，按周期键唯一）
+   - `period_type TEXT NOT NULL CHECK (period_type IN ('daily', 'weekly'))`
+   - `period_key TEXT NOT NULL`（`daily`: `YYYY-MM-DD`；`weekly`: 周一日期 `YYYY-MM-DD`）
+   - `content_md TEXT NOT NULL DEFAULT ''`
+   - `mood TEXT NOT NULL DEFAULT ''`
+   - `updated_at TEXT NOT NULL`
+   - `PRIMARY KEY (period_type, period_key)`
+
+### PDF 文件存储与安全边界
+
+- **存储路径**：`<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`，严禁使用用户原始文件名作为磁盘路径，杜绝路径穿越。
+- **校验与依赖**：后端 `backend/requirements.txt` 新增轻量依赖 `python-multipart`；上传流式限制最大 **50 MiB（`52428800` 字节）**，超限立即返回 `413 PAYLOAD_TOO_LARGE` 且不保留半截文件；校验文件头魔数必须以 `b"%PDF-"` 开头，不合法返回 `422 VALIDATION_ERROR`。
+- **响应头安全**：`GET /api/v1/papers/{paper_id}/pdf` 固定返回 `Content-Type: application/pdf`、`Content-Disposition: inline`（仅使用安全净化后的 filename 或 `<paper_id>.pdf`）、`X-Content-Type-Options: nosniff`。
+- **文件生命周期**：替换 PDF、调用 `DELETE /api/v1/papers/{paper_id}/pdf` 或 `DELETE /api/v1/papers/{paper_id}` 时，同步删除磁盘旧文件（仅操作 `uploads/pdfs/` 内校验过的 `<uuid>.pdf`）。
+
+### 前端 M2 组件与安全选型
+
+- **Markdown + LaTeX 数学公式**：使用 `react-markdown` + `remark-math` + `rehype-katex` + `katex`，**严禁启用 `rehype-raw`**，确保用户输入 `<script>` / `onerror` 等原生 HTML 不会被执行。
+- **PDF 预览**：使用 `pdfjs-dist` 在 Canvas 中渲染（适配 iPad Chrome 触控与翻页缩放，Worker 走本地 Vite 静态打包不依赖公网 CDN），同时提供「新标签页打开原始 PDF」兜底入口。
+- **统计可视化**：M2 每日学习柱状图、按领域时长分布等采用纯轻量 SVG/CSS，不引入重量级图表库。
+
+### 内置知识树种子升级策略
+
+- M2 将 `docs/seeds/bci_freshman_gpt_v2.json` 同步为 `backend/app/data/bci_seed_tree.json`。
+- 仍严格遵守第 3 节原则：仅首次空库初始化或用户显式调用 `POST /api/v1/tree/seed/reset` 时写入；已有业务数据的数据库启动升级至 schema v2 时**绝不**自动覆盖已有节点与学习进度。
