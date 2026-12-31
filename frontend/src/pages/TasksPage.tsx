@@ -54,7 +54,11 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
   const [tasks, setTasks] = useState<DailyTask[]>([]);
   const [nodes, setNodes] = useState<KnowledgeNode[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<FormattedApiError | null>(null);
+  const [loadError, setLoadError] = useState<FormattedApiError | null>(null);
+  const [actionError, setActionError] = useState<{
+    context: string;
+    error: FormattedApiError;
+  } | null>(null);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
 
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -81,7 +85,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
     const reqId = ++requestSeqRef.current;
 
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [taskRes, treeRes] = await Promise.all([
         getTasks(
@@ -105,7 +109,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
       ) {
         return;
       }
-      setError(formatApiError(err));
+      setLoadError(formatApiError(err));
     } finally {
       if (reqId === requestSeqRef.current && !controller.signal.aborted) {
         setLoading(false);
@@ -131,7 +135,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
   const handleStatusChange = async (task: DailyTask, nextStatus: TaskStatus) => {
     if (busyTaskId === task.id) return;
     setBusyTaskId(task.id);
-    setError(null);
+    setActionError(null);
     try {
       const updated = await updateTask(task.id, { status: nextStatus });
       const activeFilters = filtersRef.current;
@@ -161,7 +165,10 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
       onRefreshHealth?.();
       refreshAfterWrite();
     } catch (err) {
-      setError(formatApiError(err));
+      setActionError({
+        context: `将任务「${task.title}」标为${nextStatus === 'done' ? '完成' : TASK_STATUS_META[nextStatus].label}失败`,
+        error: formatApiError(err),
+      });
     } finally {
       setBusyTaskId(null);
     }
@@ -173,7 +180,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
     );
     if (!confirmed) return;
     setBusyTaskId(task.id);
-    setError(null);
+    setActionError(null);
     try {
       await deleteTask(task.id);
       refreshAfterWrite();
@@ -181,7 +188,10 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
       showToast('已删除任务，关联学习记录已保留');
       onRefreshHealth?.();
     } catch (err) {
-      setError(formatApiError(err));
+      setActionError({
+        context: `删除任务「${task.title}」失败`,
+        error: formatApiError(err),
+      });
     } finally {
       setBusyTaskId(null);
     }
@@ -355,7 +365,14 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
         </p>
       </div>
 
-      {error && <ErrorBanner error={error} onRetry={loadData} />}
+      {loadError && <ErrorBanner error={loadError} onRetry={loadData} />}
+      {actionError && (
+        <ErrorBanner
+          context={actionError.context}
+          error={actionError.error}
+          onDismiss={() => setActionError(null)}
+        />
+      )}
 
       {loading && tasks.length === 0 ? (
         <LoadingCard text="正在加载任务列表…" />
