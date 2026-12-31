@@ -63,3 +63,25 @@ export function calcPercent(part: number, total: number): number {
   if (!total || total <= 0 || !Number.isFinite(part)) return 0;
   return Math.min(100, Math.max(0, Math.round((part / total) * 100)));
 }
+
+export const MAX_PDF_SIZE_BYTES = 52428800; // 50 MiB
+
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes < 0) {
+    return '未知大小';
+  }
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
+}
+
+export function isSafeHttpUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}

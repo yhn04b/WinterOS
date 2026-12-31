@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Activity,
+  BookMarked,
   BookOpenCheck,
   CalendarCheck2,
   Clock3,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { HealthResponse } from '../api/types';
 
-export type AppRoute = 'dashboard' | 'tree' | 'tasks' | 'logs' | 'data';
+export type AppRoute = 'dashboard' | 'tree' | 'papers' | 'tasks' | 'logs' | 'data';
 
 interface NavItem {
   id: AppRoute;
@@ -23,6 +24,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: '今日总览', shortLabel: '总览', icon: LayoutDashboard },
   { id: 'tree', label: '科研知识树', shortLabel: '知识树', icon: Network },
+  { id: 'papers', label: '科研文献', shortLabel: '文献', icon: BookMarked },
   { id: 'tasks', label: '每日任务', shortLabel: '任务', icon: CalendarCheck2 },
   { id: 'logs', label: '学习记录', shortLabel: '记录', icon: Clock3 },
   { id: 'data', label: '数据管理', shortLabel: '数据', icon: Database },
@@ -162,7 +164,7 @@ export function Layout({
 
           <nav
             aria-label="移动端主导航"
-            className="grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5"
+            className="grid grid-cols-3 gap-1 border-t border-slate-100 px-2 py-1.5 sm:grid-cols-6"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;

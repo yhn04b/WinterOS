@@ -1,11 +1,13 @@
 import type {
   ApiErrorPayload,
   CreateNodePayload,
+  CreatePaperPayload,
   CreateStudyLogPayload,
   CreateTaskPayload,
   DailyTask,
   DailyTaskListResponse,
   DeleteNodeResponse,
+  DeletePaperResponse,
   DeleteStudyLogResponse,
   DeleteTaskResponse,
   FullExportData,
@@ -14,6 +16,10 @@ import type {
   KnowledgeNode,
   KnowledgeNodeDetail,
   KnowledgeNodePatchResponse,
+  NodeNoteResponse,
+  Paper,
+  PaperFilterParams,
+  PaperListResponse,
   ProgressOverview,
   StudyLog,
   StudyLogFilterParams,
@@ -25,6 +31,7 @@ import type {
   TreeImportResponse,
   TreeResponse,
   UpdateNodePayload,
+  UpdatePaperPayload,
   UpdateTaskPayload,
   UpdateTaskResponse,
 } from './types';
@@ -358,4 +365,107 @@ export async function exportFullData(): Promise<{
   );
   const data = (await res.json()) as FullExportData;
   return { data, filename };
+}
+
+// 8. Node Markdown Notes (API v1.1)
+export function updateNodeNote(
+  nodeId: string,
+  contentMd: string,
+): Promise<NodeNoteResponse> {
+  return requestJson<NodeNoteResponse>(
+    `/nodes/${encodeURIComponent(nodeId)}/note`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ content_md: contentMd }),
+    },
+  );
+}
+
+// 9. Research Papers & PDF Attachments (API v1.1)
+export function getPapers(
+  params: PaperFilterParams = {},
+  options?: RequestOptions,
+): Promise<PaperListResponse> {
+  const qs = buildQuery({
+    reading_status: params.reading_status,
+    node_id: params.node_id,
+    tag: params.tag?.trim(),
+    q: params.q?.trim(),
+  });
+  return requestJson<PaperListResponse>(`/papers${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+export function getPaper(
+  paperId: string,
+  options?: RequestOptions,
+): Promise<Paper> {
+  return requestJson<Paper>(`/papers/${encodeURIComponent(paperId)}`, {
+    signal: options?.signal,
+  });
+}
+
+export function createPaper(payload: CreatePaperPayload): Promise<Paper> {
+  return requestJson<Paper>('/papers', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updatePaper(
+  paperId: string,
+  payload: UpdatePaperPayload,
+): Promise<Paper> {
+  return requestJson<Paper>(`/papers/${encodeURIComponent(paperId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deletePaper(paperId: string): Promise<DeletePaperResponse> {
+  return requestJson<DeletePaperResponse>(
+    `/papers/${encodeURIComponent(paperId)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+export function getPaperPdfUrl(paperId: string): string {
+  return `${API_BASE}/papers/${encodeURIComponent(paperId)}/pdf`;
+}
+
+export async function uploadPaperPdf(paperId: string, file: File): Promise<Paper> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/papers/${encodeURIComponent(paperId)}/pdf`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: formData,
+    });
+  } catch (err) {
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      err instanceof Error
+        ? `无法连接后端服务：${err.message}`
+        : '无法连接后端服务，请确认后端已启动',
+    );
+  }
+
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+
+  return (await res.json()) as Paper;
+}
+
+export function deletePaperPdf(paperId: string): Promise<Paper> {
+  return requestJson<Paper>(`/papers/${encodeURIComponent(paperId)}/pdf`, {
+    method: 'DELETE',
+  });
 }

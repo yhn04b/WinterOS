@@ -2,21 +2,33 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BookMarked,
   BookOpen,
   CalendarPlus,
   CheckCircle2,
   Clock3,
+  Columns2,
   Compass,
   Cpu,
   ExternalLink,
+  Eye,
+  FileText,
   HelpCircle,
   Layers,
+  NotebookPen,
   Pencil,
+  Save,
   Trash2,
   Wrench,
   X,
 } from 'lucide-react';
-import { deleteNode, formatApiError, getNodeDetail, updateNode } from '../api/client';
+import {
+  deleteNode,
+  formatApiError,
+  getNodeDetail,
+  updateNode,
+  updateNodeNote,
+} from '../api/client';
 import type { FormattedApiError } from '../api/client';
 import type {
   Domain,
@@ -31,11 +43,13 @@ import {
   RESOURCE_TYPE_LABELS,
 } from '../constants/labels';
 import { formatIsoDateTime, formatMinutes } from '../utils/format';
+import { MarkdownRenderer } from './MarkdownRenderer';
 import {
   ErrorBanner,
   LoadingCard,
   MasteryBadge,
   PriorityBadge,
+  ReadingStatusBadge,
   TaskStatusBadge,
 } from './StatusBadges';
 
@@ -51,7 +65,13 @@ interface NodeDetailDrawerProps {
   onEditNode: (node: KnowledgeNodeDetail) => void;
   onCreateTaskForNode: (node: KnowledgeNodeDetail) => void;
   onLogStudyForNode: (node: KnowledgeNodeDetail) => void;
+  onOpenPaper?: (paperId: string) => void;
+  onNavigateToPapers?: () => void;
 }
+
+type NoteViewMode = 'edit' | 'preview' | 'split';
+
+type NoteSaveStatus = 'idle' | 'saved' | 'error';
 
 export function NodeDetailDrawer({
   nodeId,
@@ -65,6 +85,8 @@ export function NodeDetailDrawer({
   onEditNode,
   onCreateTaskForNode,
   onLogStudyForNode,
+  onOpenPaper,
+  onNavigateToPapers,
 }: NodeDetailDrawerProps) {
   const [detail, setDetail] = useState<KnowledgeNodeDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -74,9 +96,26 @@ export function NodeDetailDrawer({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  // Markdown + LaTeX note state (isolated per drawer session)
+  const [noteDraft, setNoteDraft] = useState('');
+  const [savedNoteMd, setSavedNoteMd] = useState('');
+  const [noteUpdatedAt, setNoteUpdatedAt] = useState<string | null>(null);
+  const [noteViewMode, setNoteViewMode] = useState<NoteViewMode>('edit');
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteSaveStatus, setNoteSaveStatus] = useState<NoteSaveStatus>('idle');
+  const [noteError, setNoteError] = useState<FormattedApiError | null>(null);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<(() => void) | null>(
+    null,
+  );
+
   const [retryTick, setRetryTick] = useState(0);
   const activeNodeIdRef = useRef<string | null>(null);
   const sessionRef = useRef(0);
+  const noteInitializedSessionRef = useRef(-1);
+  const noteDraftRef = useRef('');
+  const savedNoteMdRef = useRef('');
+  noteDraftRef.current = noteDraft;
+  savedNoteMdRef.current = savedNoteMd;
 
   // Reopening the same node starts a new session, even if a write is still pending.
   useLayoutEffect(() => {
@@ -88,6 +127,14 @@ export function NodeDetailDrawer({
     setError(null);
     setWarning(null);
     setConfirmDelete(false);
+    setNoteDraft('');
+    setSavedNoteMd('');
+    setNoteUpdatedAt(null);
+    setNoteViewMode('edit');
+    setNoteSaving(false);
+    setNoteSaveStatus('idle');
+    setNoteError(null);
+    setPendingLeaveAction(null);
     return () => {
       activeNodeIdRef.current = null;
     };
@@ -106,7 +153,24 @@ export function NodeDetailDrawer({
     getNodeDetail(nodeId)
       .then((res) => {
         if (current()) {
+          const incomingNote = res.note_md ?? '';
+          const incomingUpdatedAt = res.note_updated_at ?? null;
           setDetail(res);
+          const isInitialForSession = noteInitializedSessionRef.current !== session;
+          if (isInitialForSession) {
+            noteInitializedSessionRef.current = session;
+            setNoteDraft(incomingNote);
+            setSavedNoteMd(incomingNote);
+            setNoteUpdatedAt(incomingUpdatedAt);
+            setNoteViewMode(incomingNote.trim() ? 'preview' : 'edit');
+          } else {
+            const hasLocalUnsaved = noteDraftRef.current !== savedNoteMdRef.current;
+            if (!hasLocalUnsaved) {
+              setNoteDraft(incomingNote);
+              setSavedNoteMd(incomingNote);
+              setNoteUpdatedAt(incomingUpdatedAt);
+            }
+          }
         }
       })
       .catch((err) => {
@@ -125,15 +189,74 @@ export function NodeDetailDrawer({
     };
   }, [nodeId, refreshKey, retryTick]);
 
+  const isNoteDirty = Boolean(detail && noteDraft !== savedNoteMd);
+
+  useEffect(() => {
+    if (!nodeId || !isNoteDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [nodeId, isNoteDirty]);
+
   if (!nodeId) return null;
 
   const domainName =
     domains.find((d) => d.id === detail?.domain_id)?.name ?? detail?.domain_id ?? '';
   const nodeLookup = new Map(allNodes.map((n) => [n.id, n]));
+  const linkedPapers = detail?.linked_papers ?? [];
 
   const captureSession = (targetId: string) => {
     const session = sessionRef.current;
     return () => activeNodeIdRef.current === targetId && sessionRef.current === session;
+  };
+
+  const requestLeave = (action: () => void) => {
+    if (isNoteDirty) {
+      setPendingLeaveAction(() => action);
+      return;
+    }
+    action();
+  };
+
+  const handleSaveNote = async () => {
+    if (!detail || noteSaving) return;
+    const targetId = detail.id;
+    const current = captureSession(targetId);
+    const submittedContent = noteDraft;
+    setNoteSaving(true);
+    setNoteError(null);
+    setNoteSaveStatus('idle');
+    try {
+      const updated = await updateNodeNote(targetId, submittedContent);
+      if (current()) {
+        setSavedNoteMd(updated.content_md);
+        setNoteUpdatedAt(updated.updated_at);
+        setDetail((prev) =>
+          prev?.id === targetId
+            ? {
+                ...prev,
+                note_md: updated.content_md,
+                note_updated_at: updated.updated_at,
+              }
+            : prev,
+        );
+        if (noteDraftRef.current === submittedContent) {
+          setNoteDraft(updated.content_md);
+          setNoteSaveStatus('saved');
+          setPendingLeaveAction(null);
+        }
+      }
+    } catch (err) {
+      if (current()) {
+        setNoteError(formatApiError(err));
+        setNoteSaveStatus('error');
+      }
+    } finally {
+      if (current()) setNoteSaving(false);
+    }
   };
 
   const handleMasteryChange = async (status: MasteryStatus) => {
@@ -179,7 +302,7 @@ export function NodeDetailDrawer({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
-        onClick={onClose}
+        onClick={() => requestLeave(onClose)}
         aria-hidden="true"
       />
 
@@ -188,7 +311,9 @@ export function NodeDetailDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="知识节点详情"
-        className="relative z-10 flex h-full w-full max-w-[560px] flex-col bg-white shadow-2xl"
+        className={`relative z-10 flex h-full w-full flex-col bg-white shadow-2xl transition-[max-width] ${
+          noteViewMode === 'split' ? 'max-w-[560px] lg:max-w-[820px]' : 'max-w-[560px]'
+        }`}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
@@ -220,13 +345,49 @@ export function NodeDetailDrawer({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => requestLeave(onClose)}
             aria-label="关闭节点详情"
             className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {/* Unsaved Note Leave Confirmation */}
+        {pendingLeaveAction && (
+          <div
+            role="alertdialog"
+            aria-label="未保存笔记提醒"
+            className="border-b border-amber-300 bg-amber-50 px-5 py-3 text-xs text-amber-950"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>当前笔记有未保存修改，确定离开吗？</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingLeaveAction(null)}
+                  className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  继续编辑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const action = pendingLeaveAction;
+                    setPendingLeaveAction(null);
+                    action();
+                  }}
+                  className="min-h-[44px] rounded-xl bg-amber-600 px-3 font-semibold text-white hover:bg-amber-700"
+                >
+                  放弃修改并离开
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Scrollable Body */}
         <div className="winter-scroll flex-1 space-y-5 overflow-y-auto px-5 py-5">
@@ -256,7 +417,7 @@ export function NodeDetailDrawer({
                           <button
                             key={prereq.id}
                             type="button"
-                            onClick={() => onSelectNode(prereq.id)}
+                            onClick={() => requestLeave(() => onSelectNode(prereq.id))}
                             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 shadow-sm hover:bg-amber-100"
                           >
                             <span>{prereq.title}</span>
@@ -438,7 +599,7 @@ export function NodeDetailDrawer({
                               <button
                                 key={pid}
                                 type="button"
-                                onClick={() => onSelectNode(pid)}
+                                onClick={() => requestLeave(() => onSelectNode(pid))}
                                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-medium ${
                                   isUnmet
                                     ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
@@ -466,7 +627,7 @@ export function NodeDetailDrawer({
                             <button
                               key={dep.id}
                               type="button"
-                              onClick={() => onSelectNode(dep.id)}
+                              onClick={() => requestLeave(() => onSelectNode(dep.id))}
                               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50"
                             >
                               <span>{dep.title}</span>
@@ -580,8 +741,208 @@ export function NodeDetailDrawer({
                 </div>
               </section>
 
-              {/* Linked Tasks & Recent Study Logs */}
+              {/* Markdown + LaTeX Node Note Section */}
+              <section
+                aria-label="学习笔记"
+                className="rounded-2xl border border-slate-200 bg-white p-4"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <NotebookPen className="h-4 w-4 text-sky-600" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      学习笔记（Markdown + LaTeX）
+                    </h3>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="笔记显示模式"
+                    className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setNoteViewMode('edit')}
+                      aria-pressed={noteViewMode === 'edit'}
+                      className={`inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                        noteViewMode === 'edit'
+                          ? 'bg-white text-sky-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      编辑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNoteViewMode('preview')}
+                      aria-pressed={noteViewMode === 'preview'}
+                      className={`inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                        noteViewMode === 'preview'
+                          ? 'bg-white text-sky-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      预览
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNoteViewMode('split')}
+                      aria-pressed={noteViewMode === 'split'}
+                      className={`hidden min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:inline-flex ${
+                        noteViewMode === 'split'
+                          ? 'bg-white text-sky-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Columns2 className="h-3.5 w-3.5" />
+                      分栏
+                    </button>
+                  </div>
+                </div>
+
+                {noteError && (
+                  <ErrorBanner
+                    context="保存笔记失败"
+                    error={noteError}
+                    onDismiss={() => setNoteError(null)}
+                    className="mb-3"
+                  />
+                )}
+
+                <div
+                  className={
+                    noteViewMode === 'split'
+                      ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+                      : 'space-y-3'
+                  }
+                >
+                  {(noteViewMode === 'edit' || noteViewMode === 'split') && (
+                    <div>
+                      <label htmlFor="node-note-editor" className="sr-only">
+                        节点学习笔记 Markdown 内容
+                      </label>
+                      <textarea
+                        id="node-note-editor"
+                        rows={noteViewMode === 'split' ? 10 : 7}
+                        value={noteDraft}
+                        onChange={(e) => {
+                          setNoteDraft(e.target.value);
+                          if (noteSaveStatus === 'saved') {
+                            setNoteSaveStatus('idle');
+                          }
+                        }}
+                        placeholder={'支持 Markdown 与 LaTeX 公式（例如行内 $E=mc^2$ 或块级 $$\\sum_{i=1}^n x_i$$）'}
+                        className="w-full resize-y rounded-xl border border-slate-300 bg-slate-50/50 p-3 font-mono text-xs leading-relaxed text-slate-800 focus:bg-white"
+                      />
+                    </div>
+                  )}
+
+                  {(noteViewMode === 'preview' || noteViewMode === 'split') && (
+                    <div
+                      data-testid="node-note-preview"
+                      className="min-h-[140px] rounded-xl border border-slate-200 bg-slate-50/60 p-3"
+                    >
+                      <MarkdownRenderer
+                        content={noteDraft}
+                        emptyText="暂无笔记内容，切换到「编辑」开始记录心得与公式。"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-slate-500">
+                    {noteSaving ? (
+                      <span className="font-medium text-sky-700">正在保存笔记…</span>
+                    ) : isNoteDirty ? (
+                      <span className="font-medium text-amber-700">有未保存修改</span>
+                    ) : noteSaveStatus === 'saved' ? (
+                      <span className="font-medium text-emerald-700">
+                        笔记已保存
+                        {noteUpdatedAt ? ` · ${formatIsoDateTime(noteUpdatedAt)}` : ''}
+                      </span>
+                    ) : noteUpdatedAt ? (
+                      <span>最近更新：{formatIsoDateTime(noteUpdatedAt)}</span>
+                    ) : (
+                      <span>保存笔记不会自动修改节点掌握状态</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveNote}
+                    disabled={!isNoteDirty || noteSaving}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-600 px-4 text-xs font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    {noteSaving ? '保存中…' : '保存笔记'}
+                  </button>
+                </div>
+              </section>
+
+              {/* Linked Papers, Tasks & Recent Study Logs */}
               <section className="space-y-4 border-t border-slate-100 pt-4">
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                      <BookMarked className="h-4 w-4 text-indigo-600" />
+                      关联科研文献（{linkedPapers.length}）
+                    </h3>
+                    {onNavigateToPapers && (
+                      <button
+                        type="button"
+                        onClick={() => requestLeave(onNavigateToPapers)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-sky-700 hover:bg-sky-50"
+                      >
+                        前往文献库
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {linkedPapers.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      暂无关联科研文献，可在「科研文献」页面新增并绑定本节点。
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {linkedPapers.map((paper) => (
+                        <button
+                          key={paper.id}
+                          type="button"
+                          onClick={() =>
+                            requestLeave(() =>
+                              onOpenPaper
+                                ? onOpenPaper(paper.id)
+                                : onNavigateToPapers?.(),
+                            )
+                          }
+                          className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs transition-colors hover:border-sky-300 hover:bg-sky-50"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-slate-800">{paper.title}</p>
+                            <p className="mt-0.5 truncate text-slate-500">
+                              {[paper.authors, paper.year, paper.venue]
+                                .filter(Boolean)
+                                .join(' · ') || '未填写作者/年份'}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {paper.has_pdf && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">
+                                <FileText className="h-3 w-3" />
+                                PDF
+                              </span>
+                            )}
+                            <ReadingStatusBadge status={paper.reading_status} />
+                            <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div>
                   <h3 className="mb-2 text-sm font-bold text-slate-900">
                     关联任务（{detail.linked_tasks.length}）
