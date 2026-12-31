@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1-R3 已完成重新集成与全栈隔离回归，待全新只读 Codex（`gpt-6.3-astra`）大环节正式复审。暂停 M2，不得提前合入 main。**
+**当前阶段：V1 / M1 独立工程复审 `PASS`（0 P0 / 0 P1 / 0 P2）且教学内容复核 `PASS`，已进入用户人工体验与验收阶段。等待用户验收并明确授权后再合入 `main`；暂不进入 M2。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。每个里程碑完成后须经独立 Codex（`gpt-6.3-astra`）只读审查、修复并经用户人工体验和验收后，再进入下一里程碑。
 
@@ -17,8 +17,8 @@
 | M1-INT-R1 | M1 R1 重新集成、隔离回归验证与独立 Codex 只读复审 | 复审未通过（待 R2 返修） | 协调会话 + 独立 Codex 工程复审 | 目标 R1 `ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（代码 `a3b10ce9e769b64caab3e799de619936ef7744cd`）；结论 **FAIL**（5 已解决、2 部分解决，无新增独立编号；精确模型标识由调用方核实） |
 | M1-FE-R2 | M1 小范围前端 R2 返修：多行条目快照对比、写后刷新最新条件与错误提示分离 | 已解决原 7 项（R2 正式复审确认） | Codex（`worktrees/frontend` / `dev/frontend`） | API v1.0；最终交接 `42325bfbe7282761dc9680abae9014ebe80cc0db`（首轮实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055` / P2 补修实现 `44c21070b705ac83acad8bda1d5745462d342a8b`），已合入 `020d2b0f256186db5bea10bb63974b5ac729237e` |
 | M1-INT-R2 | M1 R2 重新集成、回归验证与全新只读 Codex 独立复审 | 有条件通过（新增 P2 转 R3 返修） | 协调会话 + 独立 Codex 工程复审 | 目标 R2 `1be71bf5850ebc04d17e3074f4764e501b9524ae`（代码 `020d2b0f256186db5bea10bb63974b5ac729237e`）；结论 **`CONDITIONAL PASS`**（原 7 项全关闭，P0=0、P1=0、新增 P2 1 项 `M1-P2-005`；独立测试前端 48/48 + 后端 27/27 + 6/6 双请求并发错误均通过，精确模型标识由调用方核实） |
-| M1-FE-R3 | M1 小范围前端 R3 返修：详情抽屉跨节点异步竞态（`M1-P2-005`） | 待正式复审 | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009 大环节收口规则） | API v1.0；交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`（实现 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`），已合入 `c342371dc60a894cbd888cdf3ed0a7c22758f058` |
-| M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 待全新只读 Codex 正式复审 | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 R3 `e715999f8e4cc0af5fc36b36ffb52632fa1ba525`（代码 `c342371dc60a894cbd888cdf3ed0a7c22758f058`）；禁止提前合入 `main`、暂停 M2 |
+| M1-FE-R3 | M1 小范围前端 R3 返修：详情抽屉跨节点异步竞态（`M1-P2-005`） | 已完成（R3 正式复审确认） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009 大环节收口规则） | API v1.0；交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`（实现 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`），已合入 `c342371dc60a894cbd888cdf3ed0a7c22758f058` |
+| M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 待验收（复审 PASS） | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 `R3 = e715999f8e4cc0af5fc36b36ffb52632fa1ba525`；结论记录 `dec42c111a3eacbbda5218f972f483617cde3e1b`；**`PASS`（P0=0 / P1=0 / P2=0）**，已出具 M1 四件套待用户人工体验与授权 |
 
 ---
 
@@ -89,7 +89,7 @@
 | M1-P2-002 | P2 | 前端 | `TasksPage.tsx:241,249,452,481,500,510,521,535,547,556` | 已解决（R1 独立复审确认） | 核心操作声明最小 `44×44`，组件断言通过，真机待验 |
 | M1-P2-003 | P2 | 协调者定方案 / 后端改 | `backend/app/data/bci_seed_tree.json:215-216,487-488` | 已解决（R1 独立复审确认；教学复核 PASS） | 纸笔必做与编程选做分开，明确工具前置；种子测试在 R0 失败、R1 通过 |
 | M1-P2-004 | P2 | 前端（R2 返修由 Codex 完成） | `TasksPage.tsx:79-125,166-195,368-375`、`StudyLogsPage.tsx:55-105,126-134,309-316`、`KnowledgeTreePage.tsx:99-177,448-510` | 已解决（R2 正式复审确认） | 最新筛选重查、逆序响应防护和读写错误分离均通过原范围复核，独立双请求并发错误 6/6 全通过 |
-| M1-P2-005 | P2 | 前端（大环节收口由 Codex 在 `dev/frontend` 修复，依 D-009） | `NodeDetailDrawer.tsx`、`KnowledgeTreePage.tsx`、`knowledgeTree.test.tsx`（`1b93881`） | 已返修，待 R3 正式复审 | 已引入节点身份与会话代次保护并按 `deletedId` 条件关闭抽屉，6 项回归先红后绿（全量 54/54 通过），待全新只读 Codex 正式复审确认 |
+| M1-P2-005 | P2 | 前端（大环节收口由 Codex 在 `dev/frontend` 修复，依 D-009） | `NodeDetailDrawer.tsx:77`、`KnowledgeTreePage.tsx:440`、`knowledgeTree.test.tsx:214` | 已解决（R3 正式复审确认） | R2→R3 新增 6 项在 R2 全败/R3 全过；独立补测同节点重开 6/6 与跨节点新写入挂起 6/6 全过；移除会话代次反向验证 3 项失败确认保护生效；非阻断建议 M2 补入正式回归集 |
 
 > 重复学习记录说明：同一内容两次 `POST /api/v1/study-logs` 返回 `201` 属预期（两次真实学习），不按内容去重；前端须核查提交中禁用按钮防重复点击，弱网响应丢失重复提交纳入人工验收核对。
 

@@ -150,3 +150,16 @@
   - 后端：`backend/.venv/bin/pytest -v backend/tests --tb=short` 退出码 `0`（`test_api.py` 23/23、`test_start.py` 4/4，1 条弃用警告）。
   - 真实联调：单源 `./scripts/start.sh`（`18096`）A1–A5 通过；真实 `--dev`（`WINTER_PORT=18097`）Vite 代理转发 `health`/`tasks` 均 200，`SIGINT` 释放双端口。
 - **停止条件**：交由全新只读 Codex（`gpt-6.3-astra`）正式复审 `git diff 1be71bf5850ebc04d17e3074f4764e501b9524ae..e715999f8e4cc0af5fc36b36ffb52632fa1ba525`（严禁复用返修会话）；不可用须暂停汇报不自动换模型。PASS 后出具 M1 四件套等待用户人工体验与授权后再合入 `main`，**暂停 M2，禁止 git push**。
+
+## 2026-12-31 · M1-INT-R3 复审 PASS · 交付 M1 四件套（待用户人工验收与授权）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜**待验收（工程复审 `PASS` + 教学复核 `PASS`）**｜主仓库协调会话
+- **最终关键哈希**：
+  - `integration` 复审代码版本 `R3`：`e715999f8e4cc0af5fc36b36ffb52632fa1ba525`（合并 `c342371dc60a894cbd888cdf3ed0a7c22758f058`）
+  - `integration` 复审结论记录提交：`dec42c111a3eacbbda5218f972f483617cde3e1b`（`docs/handoff/review.md`）
+  - `dev/backend`：`0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`｜`dev/frontend`：`1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`
+- **双轨审查结果**：
+  - 独立工程复审（R3）：**`PASS`**（P0=0、P1=0、P2=0；原 7 项 + 新增 `M1-P2-005` 共 8 项全部关闭；精确模型标识由调用方核实）。
+  - 教学内容复核（协调会话）：**`PASS`**（8 领域 / 32 节点 / 47 边 / 10 字段 / `1320/645/285` 分钟；`math_linear_algebra` 与 `eeg_channels` 纸笔必做与可选编程/绘图分离合理）。
+- **M2 留待改进（非阻断）**：将同节点关闭重开与新写入挂起按钮保护补入正式前端回归测试；部分推荐资源链接细化到具体章节/视频；处理 Starlette/httpx 弃用警告与上游工具链审计告警。
+- **停止条件**：已向用户交付 M1 四件套（测试报告、已知问题、启动方式、人工验收清单）。**未经用户人工验收与明确授权，不得将 `integration` 合入 `main`，不得推送远程，暂不启动 M2。**
