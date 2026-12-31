@@ -190,3 +190,19 @@
   - 小环节快速复审：每步完成后新开**全新只读 Antigravity（agy）会话**（严禁复用前端/后端开发或协调会话）。
   - 大环节收官复审与修复：维持不变，由**全新只读 Codex（`gpt-6.3-astra`）会话**全栈工程复审，发现问题由 Codex 在对应工作区修改至通过。
 - **同步提示**：双端请以本次 `D-011` 更新后的最新 `main` 提交哈希（`git log -1 --format=%H main -- docs/TASKS.md`）为准执行 `git merge --ff-only`。严禁 `git push`。
+
+## 2026-12-31 · M2 Step 1 已集成至 `integration`（`M2-Step1-Review` 待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-BE-1`、`M2-FE-1` **待快速复审**；`M2-Step1-Review` **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - `main` 派发基线：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`
+  - `M2-BE-1`（`dev/backend`）：交接 `de927347c32316facfb64bb894c9e9b526273379`（实现 `64ad2b08fda9406a646a6852cc82657cb01e6061`）
+  - `M2-FE-1`（`dev/frontend`）：交接 `e4670f459fae6bbf94a2e38f38653f7c159b4a0f`（实现 `a2f0c7ab348a751db947a337303ab0bbbde73b09`）
+  - `integration` 代码合并：`a9946eacfd0b3e1fbae053532dd46537f667a773`（零冲突、零越界）
+  - `integration` 复审目标（记录于 `docs/handoff/review.md`）：`dc80409b45876ca0e2da250360a07d2a6241f22b`
+- **教学种子复核与协调者验证摘要**（注：与独立快速复审证据分开）：
+  - 教学内容复核：**`PASS`**（`bci_seed_tree.json` 与 `docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致）。
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（10 文件 / 67 passed；本地打包 `pdf.worker.min`；12 条上游 npm 审计告警及 chunk > 500 kB 提示留待后续评估）。
+  - 后端：隔离临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（34 passed, 1 warning：`test_api.py` 23/23、`test_m2_step1.py` 7/7、`test_start.py` 4/4）。
+  - 单源 `./scripts/start.sh`（端口 `18098`）10 项端到端冒烟全通（health v1.1/schema 2、SPA `/` 与 `/papers`、8/32/47+`GPT 提问卡`、笔记读写不改掌握、文献跨前置不阻断、非 PDF `422`、合法 PDF `200` 不暴露存储键、GET PDF 安全头、删除文献清磁盘、`SIGINT` 退出 0 端口释放）。
+- **下一步 / 停止条件**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 1 快速复审并回传结论；**通过前不派发 Step 2，不合入 `main`，禁止 `git push`**。
