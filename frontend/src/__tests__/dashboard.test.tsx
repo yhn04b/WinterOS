@@ -111,4 +111,50 @@ describe('DashboardPage', () => {
     await user.click(screen.getByRole('button', { name: '30天' }));
     expect(await screen.findByText('最近 30 天暂无学习时长记录')).toBeInTheDocument();
   });
+
+  it('M2-S2-P2-2: renders all 8 domains in duration distribution including transformer_pretrain and labram_repro', async () => {
+    const eightDomains = [
+      { domain_id: 'python_sci', domain_name: 'Python 进阶与科学计算', minutes: 0, mastered_nodes: 0, total_nodes: 4 },
+      { domain_id: 'math_foundations', domain_name: '数学基础与直觉', minutes: 0, mastered_nodes: 0, total_nodes: 4 },
+      { domain_id: 'dsp', domain_name: '数字信号处理', minutes: 0, mastered_nodes: 0, total_nodes: 4 },
+      { domain_id: 'eeg_bci', domain_name: 'EEG 与脑机接口基础', minutes: 0, mastered_nodes: 0, total_nodes: 4 },
+      { domain_id: 'ml_dl', domain_name: '机器学习与深度学习', minutes: 0, mastered_nodes: 0, total_nodes: 4 },
+      { domain_id: 'pytorch', domain_name: 'PyTorch 工程基础', minutes: 0, mastered_nodes: 0, total_nodes: 4 },
+      { domain_id: 'transformer_pretrain', domain_name: 'Transformer 与自监督预训练', minutes: 120, mastered_nodes: 1, total_nodes: 4 },
+      { domain_id: 'labram_repro', domain_name: 'LaBraM 论文阅读及科研复现基础', minutes: 45, mastered_nodes: 0, total_nodes: 4 },
+    ];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/progress/overview')) {
+        return jsonResponse({ ...mockOverview, by_domain: [] });
+      }
+      if (url.startsWith('/api/v1/tasks')) return jsonResponse({ items: [] });
+      if (url.startsWith('/api/v1/tree')) return jsonResponse(mockTreeResponse);
+      if (url.startsWith('/api/v1/focus-sessions')) {
+        return jsonResponse({ items: [], active_session: null });
+      }
+      if (url.startsWith('/api/v1/analytics/learning')) {
+        return jsonResponse({
+          ...mockLearningAnalytics,
+          total_minutes_in_range: 165,
+          by_domain: eightDomains,
+        });
+      }
+      return jsonResponse({});
+    });
+
+    const onNavigate = vi.fn();
+    const user = userEvent.setup();
+    render(<DashboardPage onNavigate={onNavigate} />);
+
+    expect(await screen.findByText('Transformer 与自监督预训练')).toBeInTheDocument();
+    expect(screen.getByText('120m')).toBeInTheDocument();
+    const labramBtn = screen.getByRole('button', { name: /LaBraM 论文阅读及科研复现基础/ });
+    expect(labramBtn).toBeInTheDocument();
+    expect(screen.getByText('45m')).toBeInTheDocument();
+
+    await user.click(labramBtn);
+    expect(onNavigate).toHaveBeenCalledWith('tree', { domain: 'labram_repro' });
+  });
 });

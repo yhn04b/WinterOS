@@ -173,10 +173,20 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     };
   }, [loadGoals, goalsRefreshKey]);
 
-  // Reset reflection session on periodType / periodKey switch
+  // Clear previous period list immediately when switching daily <-> weekly
+  useLayoutEffect(() => {
+    setReflectionsList([]);
+  }, [periodType]);
+
+  // Reset reflection session and draft immediately on periodType / periodKey switch
   useLayoutEffect(() => {
     activePeriodRef.current = `${periodType}:${periodKey}`;
     reflSessionRef.current++;
+    setContentDraft('');
+    setSavedContent('');
+    setMoodDraft('');
+    setSavedMood('');
+    setReflUpdatedAt(null);
     setReflError(null);
     setReflSavedNotice(null);
     setReflSaving(false);
@@ -194,10 +204,21 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     setReflLoading(true);
     setReflLoadError(null);
     try {
-      const res = await getReflections(
-        { period_type: periodType, limit: 30 },
-        { signal: controller.signal },
-      );
+      const [listRes, exactRes] = await Promise.all([
+        getReflections(
+          { period_type: periodType, limit: 30 },
+          { signal: controller.signal },
+        ),
+        getReflections(
+          {
+            period_type: periodType,
+            key_from: periodKey,
+            key_to: periodKey,
+            limit: 1,
+          },
+          { signal: controller.signal },
+        ),
+      ]);
       if (
         seq !== reflSeqRef.current ||
         controller.signal.aborted ||
@@ -206,10 +227,14 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
       ) {
         return;
       }
-      setReflectionsList(res.items);
-      const current = res.items.find(
-        (r) => r.period_type === periodType && r.period_key === periodKey,
-      );
+      setReflectionsList(listRes.items);
+      const current =
+        exactRes.items.find(
+          (r) => r.period_type === periodType && r.period_key === periodKey,
+        ) ??
+        listRes.items.find(
+          (r) => r.period_type === periodType && r.period_key === periodKey,
+        );
       const nextContent = current?.content_md ?? '';
       const nextMood = current?.mood ?? '';
       setContentDraft(nextContent);
@@ -300,7 +325,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
 
   // Reflection save & delete
   const handleSaveReflection = async () => {
-    if (reflSaving) return;
+    if (reflSaving || reflLoading || reflLoadError) return;
     const targetType = periodType;
     const targetKey = periodKey;
     const capturedSession = reflSessionRef.current;
@@ -352,6 +377,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
   };
 
   const handleDeleteReflection = async () => {
+    if (reflSaving || reflLoading || reflLoadError) return;
     if (!reflUpdatedAt && !savedContent && !savedMood) return;
     if (!window.confirm(`确认删除 ${periodKey} 的复盘记录？`)) return;
     const capturedSession = reflSessionRef.current;
@@ -749,8 +775,9 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             <select
               aria-label="复盘状态心情"
               value={moodDraft}
+              disabled={reflLoading || Boolean(reflLoadError)}
               onChange={(e) => setMoodDraft(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium disabled:opacity-50"
             >
               {REFLECTION_MOOD_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -856,7 +883,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
 
         {reflLoading ? (
           <LoadingCard text="正在加载复盘记录…" />
-        ) : (
+        ) : reflLoadError ? null : (
           <div
             className={
               reflViewMode === 'split'
@@ -917,20 +944,24 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(reflUpdatedAt || savedContent || savedMood) && (
-              <button
-                type="button"
-                disabled={reflSaving}
-                onClick={handleDeleteReflection}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-              >
-                <Trash2 className="h-4 w-4" />
-                删除复盘
-              </button>
-            )}
+            {!reflLoading &&
+              !reflLoadError &&
+              (reflUpdatedAt || savedContent || savedMood) && (
+                <button
+                  type="button"
+                  disabled={reflSaving || reflLoading || Boolean(reflLoadError)}
+                  onClick={handleDeleteReflection}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  删除复盘
+                </button>
+              )}
             <button
               type="button"
-              disabled={!isReflDirty || reflSaving}
+              disabled={
+                !isReflDirty || reflSaving || reflLoading || Boolean(reflLoadError)
+              }
               onClick={handleSaveReflection}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >

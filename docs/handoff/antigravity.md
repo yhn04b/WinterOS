@@ -318,3 +318,50 @@ rg -n -i 'https?://|wss?://|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]' src -g '!
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，待 `M2-BE-2` 回执并集成至 `worktrees/integration` 后，按 D-009 / D-011 新开全新独立只读 Antigravity（agy）会话执行 Step 2 快速复审，通过后进入 `M2-INT`。
+
+## 2026-12-31 · M2-FE-2-R1 · Step 2 前端小范围返修，待复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M2-FE-2-R1`｜待 Step 2 独立只读 agy 快速复审｜Antigravity 前端（`dev/frontend`）
+- **起点与基线同步**：从 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65` 执行 `git merge --no-ff e627d4fb083ea547468dfeee1614ea4e73dfc55b --no-edit`，合并提交 `0995486ceea7ccf27255eee3da94327e2ca8fa54`｜契约版本 `API v1.1`
+- **实现与测试提交**：`9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`
+- **改动边界**：严格仅修改 `frontend/src/pages/PlanReviewPage.tsx`、`frontend/src/pages/DashboardPage.tsx`、`frontend/src/__tests__/planReview.test.tsx`、`frontend/src/__tests__/dashboard.test.tsx` 与 `docs/handoff/antigravity.md`；未执行 `git push` / `reset` / `rebase`。
+
+### 缺陷修复摘要
+
+| 缺陷编号 | 级别 | 修复文件 | 修复内容 |
+|---|---|---|---|
+| `M2-S2-P1-1` | P1 | `frontend/src/pages/PlanReviewPage.tsx`、`src/__tests__/planReview.test.tsx` | `useLayoutEffect([periodType, periodKey])` 同步清空 `contentDraft`/`savedContent`/`moodDraft`/`savedMood`/`reflUpdatedAt`；新增 `useLayoutEffect([periodType])` 清空 `reflectionsList`；`reflLoading \|\| Boolean(reflLoadError)` 时禁用保存/删除/心情选择并在入口守卫拦截，`reflLoadError` 时隐藏编辑与预览区、仅保留错误与重试入口。 |
+| `M2-S2-P2-1` | P2 | `frontend/src/pages/PlanReviewPage.tsx`、`src/__tests__/planReview.test.tsx` | `loadReflections` 使用 `Promise.all` 并行发送近期列表查询（`limit: 30`）与精确查询（`key_from=periodKey&key_to=periodKey&limit=1`），优先采用精确命中项填充编辑区，保留 `seq` + `capturedSession` + `activePeriodRef` + `AbortController` 保护。 |
+| `M2-S2-P2-2` | P2 | `frontend/src/pages/DashboardPage.tsx`、`src/__tests__/dashboard.test.tsx` | 移除 `domainAnalytics.slice(0, 6)`，改为完整渲染全部 8 个领域，确保 `transformer_pretrain` 与 `labram_repro` 始终可见并可点击跳转。 |
+
+### 先红后绿证据与验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| 红测（仅新增测试，未改实现） | `npm run test -- planReview dashboard` | `1` | `Test Files 2 failed (2)`｜`Tests 4 failed \| 5 passed (9)`｜0 skipped（4 项新增回归全部按预期失败） |
+| 绿测（修复后定向复跑） | `npm run test -- planReview dashboard` | `0` | `Test Files 2 passed (2)`｜`Tests 9 passed (9)`｜0 failed｜0 skipped |
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 全量测试 | `npm run test` | `0` | `Test Files 13 passed (13)`｜`Tests 78 passed (78)`｜0 failed｜0 skipped（耗时 3.02s） |
+| 生产构建 | `npm run build` | `0` | 通过（`index-hUg_3W-b.js` 790.25 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB） |
+| 运行时源码硬编码主机/CDN 扫描 | `grep -rnEi 'localhost\|([0-9]{1,3}\.){3}[0-9]{1,3}\|\[::1\]\|https?://\|wss?://\|cdn\.' --exclude-dir=__tests__ --exclude-dir=test src` | `1`（零匹配） | 通过（0 匹配） |
+| `rehype-raw` 禁用检查 | `grep -rn "rehype-raw" package.json src` | `1`（零匹配） | 通过（0 匹配） |
+
+- **红测失败摘要**：
+  1. `DashboardPage > M2-S2-P2-2`: `Unable to find an element with the text: Transformer 与自监督预训练`（因 `slice(0, 6)` 截断）；
+  2. `PlanReviewPage > M2-S2-P1-1 (slow weekly)`: `expect(element).toBeDisabled()` 失败，「保存复盘」按钮在挂起期间仍可点击；
+  3. `PlanReviewPage > M2-S2-P1-1 (load failure)`: `expected <textarea> to be null`，失败后仍显示旧编辑区；
+  4. `PlanReviewPage > M2-S2-P2-1`: `Expected the element to have value: 超过30天的历史复盘内容 / Received: ""`。
+- **绿测说明**：首次绿测中 `weeklyPromise` 因并行两次 `fetch` 共用同一 `Response` 流导致第二次 `.json()` 无法读取（mock 测试代码修正为 `weeklyPromise.then((r) => r.clone())` 后全量 78/78 通过）。
+
+### 未验证项与风险
+
+1. 本次验证仍基于 mock `fetch`，真实后端联调与复盘精确查询接口响应待集成环境复核。
+2. 真机 iPad Chrome 触控、2×4 顶部导航与 8 个领域横向分布条视觉排版待人工验收。
+3. 生产构建 `index`/`pdf` chunk 体积提醒沿用上轮说明，不影响运行。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话** 集成至 `worktrees/integration`，安排全新独立只读 Antigravity（agy）会话复审 `M2-FE-2-R1`，通过后进入 `M2-INT` Codex 全栈工程复审。
