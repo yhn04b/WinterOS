@@ -202,8 +202,10 @@
 #### `PATCH /api/v1/nodes/{node_id}`
 - **请求体**：任意部分更新字段（可更新 10 个教学字段、`domain_id`、`priority`、`prerequisite_ids`、`mastery_status`、`sort_order`）。
 - **行为**：
-  - 若更新 `mastery_status`，后端固定写入 `mastery_source = "manual"` 与当前 UTC `mastery_updated_at`。
-  - 即使 `unmet_prerequisites` 非空也**允许更新**；响应中返回最新 `KnowledgeNode`，若本次涉及 `mastery_status` 变更为 `in_progress`/`mastered` 且仍有未掌握前置，附带字段 `"warning": "当前节点存在未掌握的前置知识，建议留意补全（不限制继续学习）"`（否则为 `null`）。
+  - **省略字段严格保留数据库当前值**；客户端编辑表单须仅提交相对初始值发生变化的字段，避免旧表单回传未修改字段覆盖其他设备的更新。同一字段并发写冲突（需乐观锁/版本控制）暂不纳入 v1.0，记为 M1 已知限制。
+  - 若请求中**省略** `mastery_status`，则原 `mastery_status`、`mastery_source` 与 `mastery_updated_at` **必须保持不变**（例如仅修改 `title` 时 `mastery_updated_at` 不变）。
+  - 若请求中**显式提交** `mastery_status`（即便值与当前值相同），视为用户主动手动确认/更新，后端固定写入 `mastery_source = "manual"` 并刷新当前 UTC `mastery_updated_at`。
+  - 即使 `unmet_prerequisites` 非空也**允许更新**；响应中返回最新 `KnowledgeNode`，若本次 `mastery_status` **实际变更**为 `in_progress`/`mastered` 且仍有未掌握前置，附带字段 `"warning": "当前节点存在未掌握的前置知识，建议留意补全（不限制继续学习）"`（否则为 `null`）。
   - 更新 `prerequisite_ids` 若成环，返回 `422 CYCLE_DETECTED`。
 - **响应 `200`**：更新后的 `KnowledgeNode` + `warning: string | null`。
 
@@ -327,6 +329,7 @@
 #### `PATCH /api/v1/tasks/{task_id}`
 - **请求体**：任意部分更新字段（`title`, `task_date`, `status`, `node_id`, `planned_minutes`, `actual_minutes`, `note`, `sort_order`）。
 - **行为**：
+  - **省略字段严格保留数据库当前值**；客户端编辑表单仅提交相对初始值实际变化的字段（保留显式清空 `node_id: null`、显式 `0` 值与主动状态变更）。
   - `status` 变为 `done` 时自动设 `completed_at` 为当前 UTC 时间；从 `done` 改回其他状态时置 `completed_at = null`。
   - **严禁**修改关联节点的 `mastery_status`。
 - **响应 `200`**：更新后的 `DailyTask` + 附加字段 `mastery_reminder`（boolean：当本次操作将任务改为 `done` 且关联了非 `mastered` 的知识节点时为 `true`，否则为 `false`）。
@@ -354,11 +357,11 @@
 
 #### `GET /api/v1/study-logs`
 - **查询参数（均可选）**：`date_from`, `date_to`, `node_id`, `task_id`, `limit`（默认 `50`，最大 `200`）
-- **响应 `200`**：`{ "items": [ "...StudyLog[]" ], "total_minutes": 45 }`（`total_minutes` 为当前筛选条件下总分钟数）。
+- **响应 `200`**：`{ "items": [ "...StudyLog[]" ], "total_minutes": 45 }`（`items` 受 `limit` 截断，`total_minutes` 为当前筛选条件下**全部**匹配记录的总分钟数；客户端须明确区分“当前显示条数”与“全部匹配累计分钟”，不得把 `len(items)` 标成总条数，也不得在达到 `limit` 时断言必有更多记录）。
 
 #### `POST /api/v1/study-logs`
 - **请求体**：必填 `study_date`, `duration_minutes`（整数 `1..1440`）；可选 `node_id`, `task_id`, `summary`。
-- **行为**：校验 `node_id`/`task_id`（若提供且不存在返回 `404`）；若提供了 `task_id`，将该任务的 `actual_minutes` 增加 `duration_minutes`；**严禁**修改节点 `mastery_status`。
+- **行为**：校验 `node_id`/`task_id`（若提供且不存在返回 `404`）；若提供了 `task_id`，将该任务的 `actual_minutes` 增加 `duration_minutes`；**严禁**修改节点 `mastery_status`。同一内容的两次学习记录在业务上可代表两次真实学习，后端不按内容去重（两次合法请求均返回 `201`）；前端需在提交中禁用提交按钮防止连点。
 - **响应 `201`**：创建后的 `StudyLog`。
 
 #### `DELETE /api/v1/study-logs/{log_id}`
