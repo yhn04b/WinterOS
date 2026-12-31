@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { createTask, formatApiError, updateTask } from '../api/client';
 import type { FormattedApiError } from '../api/client';
-import type { DailyTask, KnowledgeNode, TaskStatus, UpdateTaskResponse } from '../api/types';
+import type {
+  DailyTask,
+  KnowledgeNode,
+  TaskStatus,
+  UpdateTaskPayload,
+  UpdateTaskResponse,
+} from '../api/types';
 import { TASK_STATUS_META, TASK_STATUS_ORDER } from '../constants/labels';
 import { getTodayDateString } from '../utils/format';
 import { ErrorBanner } from './StatusBadges';
@@ -74,33 +80,66 @@ export function TaskFormModal({
       setError({ message: '请填写任务标题' });
       return;
     }
-    const planned = Math.max(0, Number(plannedMinutes) || 0);
-    const actual = Math.max(0, Number(actualMinutes) || 0);
+    const trimmedPlanned = plannedMinutes.trim();
+    const planned = trimmedPlanned === '' ? 0 : Number(trimmedPlanned);
+    if (!Number.isInteger(planned) || planned < 0) {
+      setError({ message: '计划时长必须为不小于 0 的整数（分钟）' });
+      return;
+    }
+
+    const trimmedActual = actualMinutes.trim();
+    const actual = trimmedActual === '' ? 0 : Number(trimmedActual);
+    if (isEdit && (!Number.isInteger(actual) || actual < 0)) {
+      setError({ message: '实际时长必须为不小于 0 的整数（分钟）' });
+      return;
+    }
+
+    const nextTitle = title.trim();
+    const nextNodeId = nodeId || null;
+    const nextNote = note.trim();
+
+    if (isEdit && editingTask) {
+      const patch: UpdateTaskPayload = {};
+
+      if (nextTitle !== editingTask.title) patch.title = nextTitle;
+      if (taskDate !== editingTask.task_date) patch.task_date = taskDate;
+      if (status !== editingTask.status) patch.status = status;
+      if (nextNodeId !== (editingTask.node_id ?? null)) {
+        patch.node_id = nextNodeId;
+      }
+      if (planned !== editingTask.planned_minutes) patch.planned_minutes = planned;
+      if (actual !== editingTask.actual_minutes) patch.actual_minutes = actual;
+      if (nextNote !== (editingTask.note ?? '').trim()) patch.note = nextNote;
+
+      if (Object.keys(patch).length === 0) {
+        onClose();
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const res = await updateTask(editingTask.id, patch);
+        onSaved(res, true);
+        onClose();
+      } catch (err) {
+        setError(formatApiError(err));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     setSubmitting(true);
     try {
-      if (isEdit && editingTask) {
-        const res = await updateTask(editingTask.id, {
-          title: title.trim(),
-          task_date: taskDate,
-          status,
-          node_id: nodeId || null,
-          planned_minutes: planned,
-          actual_minutes: actual,
-          note: note.trim(),
-        });
-        onSaved(res, true);
-      } else {
-        const res = await createTask({
-          title: title.trim(),
-          task_date: taskDate,
-          status,
-          node_id: nodeId || null,
-          planned_minutes: planned,
-          note: note.trim(),
-        });
-        onSaved(res, false);
-      }
+      const res = await createTask({
+        title: nextTitle,
+        task_date: taskDate,
+        status,
+        node_id: nextNodeId,
+        planned_minutes: planned,
+        note: nextNote,
+      });
+      onSaved(res, false);
       onClose();
     } catch (err) {
       setError(formatApiError(err));
@@ -140,10 +179,14 @@ export function TaskFormModal({
           {error && <ErrorBanner error={error} />}
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="task-title"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               任务标题 *
             </label>
             <input
+              id="task-title"
               type="text"
               required
               value={title}
@@ -155,10 +198,14 @@ export function TaskFormModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="task-date"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 日期 *
               </label>
               <input
+                id="task-date"
                 type="date"
                 required
                 value={taskDate}
@@ -167,10 +214,14 @@ export function TaskFormModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="task-status"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 状态
               </label>
               <select
+                id="task-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TaskStatus)}
                 className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
@@ -185,10 +236,14 @@ export function TaskFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="task-node-id"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               关联知识节点（可选）
             </label>
             <select
+              id="task-node-id"
               value={nodeId}
               onChange={(e) => setNodeId(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
@@ -214,10 +269,14 @@ export function TaskFormModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="task-planned-minutes"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 计划时长（分钟）
               </label>
               <input
+                id="task-planned-minutes"
                 type="number"
                 min={0}
                 value={plannedMinutes}
@@ -227,10 +286,14 @@ export function TaskFormModal({
             </div>
             {isEdit && (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label
+                  htmlFor="task-actual-minutes"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
                   实际时长（分钟）
                 </label>
                 <input
+                  id="task-actual-minutes"
                   type="number"
                   min={0}
                   value={actualMinutes}
@@ -242,10 +305,14 @@ export function TaskFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="task-note"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               备注
             </label>
             <textarea
+              id="task-note"
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}

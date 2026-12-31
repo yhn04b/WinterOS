@@ -10,6 +10,7 @@ import type {
   Priority,
   ResourceItem,
   ResourceType,
+  UpdateNodePayload,
 } from '../api/types';
 import {
   MASTERY_META,
@@ -35,6 +36,41 @@ function linesToArray(text: string): string[] {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+}
+
+function stringArraysEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((val, idx) => val === b[idx]);
+}
+
+function sameIdSet(a: string[], b: string[]): boolean {
+  const sa = Array.from(new Set(a)).sort();
+  const sb = Array.from(new Set(b)).sort();
+  return stringArraysEqual(sa, sb);
+}
+
+function normalizeResources(items: ResourceItem[]): ResourceItem[] {
+  return items
+    .filter((r) => r.title.trim())
+    .map((r) => ({
+      type: r.type,
+      title: r.title.trim(),
+      url: r.url.trim(),
+      note: (r.note ?? '').trim(),
+    }));
+}
+
+function resourcesEqual(a: ResourceItem[], b: ResourceItem[]): boolean {
+  const na = normalizeResources(a);
+  const nb = normalizeResources(b);
+  if (na.length !== nb.length) return false;
+  return na.every(
+    (item, idx) =>
+      item.type === nb[idx].type &&
+      item.title === nb[idx].title &&
+      item.url === nb[idx].url &&
+      (item.note ?? '') === (nb[idx].note ?? ''),
+  );
 }
 
 export function NodeFormModal({
@@ -161,44 +197,94 @@ export function NodeFormModal({
       return;
     }
 
-    const cleanedResources: ResourceItem[] = resources
-      .filter((r) => r.title.trim())
-      .map((r) => ({
-        type: r.type,
-        title: r.title.trim(),
-        url: r.url.trim(),
-        note: (r.note ?? '').trim(),
-      }));
+    const trimmedSort = sortOrder.trim();
+    const parsedSort = trimmedSort === '' ? 0 : Number(trimmedSort);
+    if (!Number.isInteger(parsedSort)) {
+      setError({ message: '排序权重必须为整数' });
+      return;
+    }
 
-    const payload = {
+    const cleanedResources = normalizeResources(resources);
+    const cleanedTopics = linesToArray(topicsText);
+    const cleanedCriteria = linesToArray(criteriaText);
+    const cleanedPractice = linesToArray(practiceText);
+    const nextTitle = title.trim();
+    const nextPlainIntro = plainIntro.trim();
+    const nextWhyLearn = whyLearn.trim();
+    const nextBciConnection = bciConnection.trim();
+
+    if (isEdit && editingNode) {
+      const patch: UpdateNodePayload = {};
+
+      if (domainId !== editingNode.domain_id) patch.domain_id = domainId;
+      if (nextTitle !== editingNode.title) patch.title = nextTitle;
+      if (nextPlainIntro !== editingNode.plain_intro) patch.plain_intro = nextPlainIntro;
+      if (nextWhyLearn !== editingNode.why_learn) patch.why_learn = nextWhyLearn;
+      if (nextBciConnection !== editingNode.bci_connection) {
+        patch.bci_connection = nextBciConnection;
+      }
+      if (priority !== editingNode.priority) patch.priority = priority;
+      if (masteryStatus !== editingNode.mastery_status) {
+        patch.mastery_status = masteryStatus;
+      }
+      if (est !== editingNode.estimated_minutes) patch.estimated_minutes = est;
+      if (parsedSort !== editingNode.sort_order) patch.sort_order = parsedSort;
+      if (!stringArraysEqual(cleanedTopics, editingNode.learning_topics)) {
+        patch.learning_topics = cleanedTopics;
+      }
+      if (!resourcesEqual(cleanedResources, editingNode.recommended_resources)) {
+        patch.recommended_resources = cleanedResources;
+      }
+      if (!stringArraysEqual(cleanedCriteria, editingNode.mastery_criteria)) {
+        patch.mastery_criteria = cleanedCriteria;
+      }
+      if (!stringArraysEqual(cleanedPractice, editingNode.practice_tasks)) {
+        patch.practice_tasks = cleanedPractice;
+      }
+      if (!sameIdSet(prerequisiteIds, editingNode.prerequisite_ids)) {
+        patch.prerequisite_ids = prerequisiteIds;
+      }
+
+      if (Object.keys(patch).length === 0) {
+        onClose();
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const updated = await updateNode(editingNode.id, patch);
+        onSaved(updated);
+        onClose();
+      } catch (err) {
+        setError(formatApiError(err));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    const createPayload = {
       domain_id: domainId,
-      title: title.trim(),
-      plain_intro: plainIntro.trim(),
-      why_learn: whyLearn.trim(),
-      bci_connection: bciConnection.trim(),
+      title: nextTitle,
+      plain_intro: nextPlainIntro,
+      why_learn: nextWhyLearn,
+      bci_connection: nextBciConnection,
       priority,
       mastery_status: masteryStatus,
       estimated_minutes: est,
-      sort_order: Number(sortOrder) || 0,
-      learning_topics: linesToArray(topicsText),
+      sort_order: parsedSort,
+      learning_topics: cleanedTopics,
       recommended_resources: cleanedResources,
-      mastery_criteria: linesToArray(criteriaText),
-      practice_tasks: linesToArray(practiceText),
+      mastery_criteria: cleanedCriteria,
+      practice_tasks: cleanedPractice,
       prerequisite_ids: prerequisiteIds,
+      ...(id.trim() ? { id: id.trim() } : {}),
     };
 
     setSubmitting(true);
     try {
-      if (isEdit && editingNode) {
-        const updated = await updateNode(editingNode.id, payload);
-        onSaved(updated);
-      } else {
-        const created = await createNode({
-          ...payload,
-          ...(id.trim() ? { id: id.trim() } : {}),
-        });
-        onSaved(created);
-      }
+      const created = await createNode(createPayload);
+      onSaved(created);
       onClose();
     } catch (err) {
       setError(formatApiError(err));
@@ -242,10 +328,14 @@ export function NodeFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="node-domain-id"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 所属领域 *
               </label>
               <select
+                id="node-domain-id"
                 value={domainId}
                 onChange={(e) => setDomainId(e.target.value)}
                 required
@@ -276,10 +366,14 @@ export function NodeFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="node-title"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               1. 知识名称 *
             </label>
             <input
+              id="node-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -291,10 +385,14 @@ export function NodeFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="node-priority"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 优先级 *
               </label>
               <select
+                id="node-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as Priority)}
                 className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
@@ -307,10 +405,14 @@ export function NodeFormModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="node-mastery-status"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 掌握状态
               </label>
               <select
+                id="node-mastery-status"
                 value={masteryStatus}
                 onChange={(e) => setMasteryStatus(e.target.value as MasteryStatus)}
                 className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
@@ -323,10 +425,14 @@ export function NodeFormModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor="node-estimated-minutes"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
                 10. 预计时间（分钟）*
               </label>
               <input
+                id="node-estimated-minutes"
                 type="number"
                 min={1}
                 value={estimatedMinutes}
@@ -338,10 +444,14 @@ export function NodeFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="node-plain-intro"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               2. 通俗易懂的概念介绍 *
             </label>
             <textarea
+              id="node-plain-intro"
               rows={2}
               value={plainIntro}
               onChange={(e) => setPlainIntro(e.target.value)}
@@ -351,10 +461,14 @@ export function NodeFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="node-why-learn"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               3. 为什么需要学习 *
             </label>
             <textarea
+              id="node-why-learn"
               rows={2}
               value={whyLearn}
               onChange={(e) => setWhyLearn(e.target.value)}
@@ -364,10 +478,14 @@ export function NodeFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="node-bci-connection"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               4. 与 BCI/EEG 科研的具体联系 *
             </label>
             <textarea
+              id="node-bci-connection"
               rows={2}
               value={bciConnection}
               onChange={(e) => setBciConnection(e.target.value)}
@@ -518,10 +636,14 @@ export function NodeFormModal({
           </div>
 
           <div className="max-w-[180px]">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="node-sort-order"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               排序权重（sort_order）
             </label>
             <input
+              id="node-sort-order"
               type="number"
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}

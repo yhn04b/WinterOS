@@ -2,7 +2,29 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeTreePage } from '../pages/KnowledgeTreePage';
-import { jsonResponse, mockNodeFftDetail, mockTreeResponse } from './fixtures';
+import {
+  jsonResponse,
+  mockNodeFft,
+  mockNodeFftDetail,
+  mockNodeNumpy,
+  mockTreeResponse,
+} from './fixtures';
+
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
+}
+
+function createDeferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
 
 describe('KnowledgeTreePage', () => {
   beforeEach(() => {
@@ -34,31 +56,26 @@ describe('KnowledgeTreePage', () => {
     const user = userEvent.setup();
     render(<KnowledgeTreePage />);
 
-    // Wait for list view nodes
     expect(await screen.findByText('傅里叶变换与频谱直觉')).toBeInTheDocument();
     expect(screen.getByText('NumPy 数组与向量化')).toBeInTheDocument();
 
-    // Switch to Graph view and verify node button exists
     await user.click(screen.getByRole('button', { name: /图谱视图/ }));
     expect(screen.getByRole('button', { name: /放大图谱/ })).toBeInTheDocument();
 
-    // Click node to open detail drawer
     await user.click(screen.getByRole('button', { name: /傅里叶变换与频谱直觉/ }));
 
     const dialog = await screen.findByRole('dialog', { name: '知识节点详情' });
-    // Verify all 10 teaching fields are rendered inside drawer
-    expect(within(dialog).getByText('傅里叶变换与频谱直觉')).toBeInTheDocument(); // 1 title
-    expect(within(dialog).getByText(/把起伏的时间波形拆解成不同快慢频率成分的配方/)).toBeInTheDocument(); // 2 plain_intro
-    expect(within(dialog).getByText(/EEG 原始波形肉眼难辨/)).toBeInTheDocument(); // 3 why_learn
-    expect(within(dialog).getByText(/用来观察 alpha\(8-13Hz\)/)).toBeInTheDocument(); // 4 bci_connection
-    expect(within(dialog).getAllByText(/向量、矩阵与点积直觉/).length).toBeGreaterThanOrEqual(1); // 5 prerequisite_ids
-    expect(within(dialog).getByText('功率谱密度 PSD')).toBeInTheDocument(); // 6 learning_topics
-    expect(within(dialog).getByText('3Blue1Brown：形象理解傅里叶变换')).toBeInTheDocument(); // 7 recommended_resources
-    expect(within(dialog).getByText(/能解释采样率 Fs 为什么决定了可见的最高频率/)).toBeInTheDocument(); // 8 mastery_criteria
-    expect(within(dialog).getByText(/合成 10Hz\+30Hz 正弦波并画出 FFT 幅值谱/)).toBeInTheDocument(); // 9 practice_tasks
-    expect(within(dialog).getByText(/预计 2 小时/)).toBeInTheDocument(); // 10 estimated_minutes
+    expect(within(dialog).getByText('傅里叶变换与频谱直觉')).toBeInTheDocument();
+    expect(within(dialog).getByText(/把起伏的时间波形拆解成不同快慢频率成分的配方/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/EEG 原始波形肉眼难辨/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/用来观察 alpha\(8-13Hz\)/)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/向量、矩阵与点积直觉/).length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByText('功率谱密度 PSD')).toBeInTheDocument();
+    expect(within(dialog).getByText('3Blue1Brown：形象理解傅里叶变换')).toBeInTheDocument();
+    expect(within(dialog).getByText(/能解释采样率 Fs 为什么决定了可见的最高频率/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/合成 10Hz\+30Hz 正弦波并画出 FFT 幅值谱/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/预计 2 小时/)).toBeInTheDocument();
 
-    // Unmet prerequisite reminder is shown AND action buttons remain enabled
     expect(within(dialog).getByText(/温和提醒：有 1 个前置知识尚未掌握/)).toBeInTheDocument();
     const masteryBtn = within(dialog).getByRole('button', { name: '学习中' });
     const createTaskBtn = within(dialog).getByRole('button', { name: /创建今日任务/ });
@@ -67,15 +84,104 @@ describe('KnowledgeTreePage', () => {
     expect(createTaskBtn).not.toBeDisabled();
     expect(logStudyBtn).not.toBeDisabled();
 
-    // Changing mastery status succeeds despite unmet prerequisite and shows backend warning
     await user.click(masteryBtn);
     expect(
       await within(dialog).findByText(/当前节点存在未掌握的前置知识，建议留意补全/),
     ).toBeInTheDocument();
 
-    // Ensure all requests used relative /api/v1 URLs
     const calledUrls = fetchMock.mock.calls.map((c) => String(c[0]));
     expect(calledUrls.every((u) => u.startsWith('/api/v1/'))).toBe(true);
+  });
+
+  it('M1-P2-004: ignores stale filtered and full-catalog out-of-order responses and errors', async () => {
+    const dspReq = createDeferred<Response>();
+    const pythonReq = createDeferred<Response>();
+    const staleCatalogReq = createDeferred<Response>();
+    const latestCatalogReq = createDeferred<Response>();
+
+    let catalogCallCount = 0;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/v1/tree?domain=dsp') return dspReq.promise;
+      if (url === '/api/v1/tree?domain=python_sci') return pythonReq.promise;
+      if (url.includes('priority=core')) {
+        return jsonResponse({
+          ...mockTreeResponse,
+          nodes: [{ ...mockNodeNumpy, title: '最新筛选节点' }],
+          edges: [],
+        });
+      }
+      if (url === '/api/v1/tree') {
+        catalogCallCount += 1;
+        if (catalogCallCount === 1) return jsonResponse(mockTreeResponse);
+        if (catalogCallCount === 2) return staleCatalogReq.promise;
+        return latestCatalogReq.promise;
+      }
+      return jsonResponse({});
+    });
+
+    const user = userEvent.setup();
+    render(<KnowledgeTreePage />);
+    expect(await screen.findByText('傅里叶变换与频谱直觉')).toBeInTheDocument();
+
+    const domainSelect = screen.getByLabelText('按领域筛选');
+
+    // Step 1: dsp resolves and starts stale full-catalog request (#2)
+    await user.selectOptions(domainSelect, 'dsp');
+    dspReq.resolve(
+      jsonResponse({
+        ...mockTreeResponse,
+        nodes: [{ ...mockNodeFft, title: '旧 DSP 节点' }],
+        edges: [],
+      }),
+    );
+    expect(await screen.findByText('旧 DSP 节点')).toBeInTheDocument();
+
+    // Step 2: switch to python_sci (will resolve AFTER newer request & fail late)
+    await user.selectOptions(domainSelect, 'python_sci');
+    // Step 3: switch to dsp again with a fresh request — use priority filter so we keep domain distinct
+    await user.selectOptions(screen.getByLabelText('按优先级筛选'), 'core');
+
+    // Newest filtered request finishes first
+    const latestFiltered = await waitFor(() => {
+      const calls = vi.mocked(globalThis.fetch).mock.calls.filter(([u]) =>
+        String(u).includes('priority=core'),
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      return calls.length;
+    });
+    expect(latestFiltered).toBeGreaterThan(0);
+
+    // Wait until latest catalog call (#3) is issued, then resolve it
+    await waitFor(() => expect(catalogCallCount).toBeGreaterThanOrEqual(3));
+    latestCatalogReq.resolve(
+      jsonResponse({
+        ...mockTreeResponse,
+        nodes: [{ ...mockNodeNumpy, id: 'latest_cat', title: '最新目录节点' }],
+        edges: [],
+      }),
+    );
+
+    // Stale filtered request fails late and stale catalog (#2) resolves late
+    pythonReq.reject(new Error('旧领域请求失败'));
+    staleCatalogReq.resolve(
+      jsonResponse({
+        ...mockTreeResponse,
+        nodes: [{ ...mockNodeFft, id: 'stale_cat', title: '过期目录节点' }],
+        edges: [],
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText(/旧领域请求失败/)).not.toBeInTheDocument();
+    });
+
+    // Open New Node modal to confirm prerequisite selector uses latest catalog, not stale catalog
+    await user.click(screen.getByRole('button', { name: /新增节点/ }));
+    const formDialog = await screen.findByRole('dialog', { name: '新增知识节点' });
+    expect(await within(formDialog).findByText('最新目录节点')).toBeInTheDocument();
+    expect(within(formDialog).queryByText('过期目录节点')).not.toBeInTheDocument();
   });
 
   it('shows empty state when filtered tree has no matching nodes and allows clearing filters', async () => {

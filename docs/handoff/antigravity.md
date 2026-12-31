@@ -81,3 +81,47 @@
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，等待 `M1-BE` 交付后在 `integration` 工作区执行 `M1-INT` 合入、端到端联调与独立 Codex（`gpt-6.3-astra`）只读审查。
+
+## 2026-12-31 · M1-FE-R1 · 待重新集成与复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M1-FE-R1`｜待重新集成与复审｜Antigravity 前端（`dev/frontend`）
+- **起点与同步**：原起点 `9c3b48307900c8b3dc89a85aedcbb96dc2052c6d`；通过 `git merge --no-ff 27ec43efa6a28fc7af0a2b179e066dec76baa3cf` 同步 R1 派单与契约澄清（D-007），合并提交 `5e45946250750c848fc69c7f6b327c4fc498de9d`。
+- **契约版本**：`API v1.0`（含 D-007 语义澄清；严格使用相对路径 `/api/v1`）。
+- **实现提交**：`e63de1829043365385a791032519bbf85cd22d0f`
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `git push` / `reset` / `rebase`。
+
+### 缺陷修复与改动路径
+
+| 编号 / 事项 | 改动文件 | 修复说明 |
+|---|---|---|
+| `M1-P1-001`（主责） | `frontend/src/components/NodeFormModal.tsx`、`frontend/src/components/TaskFormModal.tsx`、`frontend/src/__tests__/formPatchDiff.test.tsx` | 编辑态 `PATCH` 仅提交相对初始值实际变更的字段（保留显式清空 `node_id: null`、显式 `0` 值与主动状态变更，未修改任何字段时直接关闭不发空请求）；创建态保持完整 `POST`；补齐表单 `id`/`htmlFor` 绑定并断言真实请求体不含未修改字段。 |
+| `M1-P1-002` | `frontend/src/pages/TasksPage.tsx`、`frontend/src/__tests__/tasksAndMastery.test.tsx` | 任务状态变更后按最新筛选条件同步过滤本地状态并重新调用 `loadData()` 刷新列表、计数与空状态，保留 `mastery_reminder` 且严禁自动修改节点掌握状态；筛选下空态区分文案并提供「清除筛选」；PATCH 失败时保持原任务与按钮可用、不弹出 `mastery_reminder`。 |
+| `M1-P1-003` | `frontend/src/pages/StudyLogsPage.tsx`、`frontend/src/__tests__/studyLogs.test.tsx` | 明确区分「当前显示 X 条」与「全部筛选结果累计时长」（统计全部匹配记录，不受列表上限影响）；达到 `limit=100` 时显示中性提示「列表最多显示最近 100 条记录……请缩小日期范围或添加筛选条件」，不断言必有更多记录。回归覆盖 `0 / 1 / 99 / 100 / 101 / 200` 条及缩小筛选条件后提示消失。 |
+| `M1-P2-001`（主责） | `frontend/vite.config.ts`、`frontend/src/__tests__/viteConfig.test.ts` | Vite `/api` 代理目标改为 `` `http://127.0.0.1:${process.env.WINTER_PORT || '8000'}` ``；业务源码保持相对路径 `/api/v1`。单测验证默认 `8000` 与自定义端口 `8123`。 |
+| `M1-P2-002` | `frontend/src/pages/TasksPage.tsx`、`frontend/src/__tests__/tasksAndMastery.test.tsx` | 任务卡片内关联节点、未掌握前置跳转、标为完成/改回待办/开始进行、记时长、编辑、删除及掌握提醒操作按钮统一设置为至少 `44×44` CSS px（`min-h-[44px] min-w-[44px]`）。 |
+| `M1-P2-004` | `frontend/src/api/client.ts`、`frontend/src/pages/KnowledgeTreePage.tsx`、`frontend/src/pages/TasksPage.tsx`、`frontend/src/pages/StudyLogsPage.tsx`、`frontend/src/__tests__/{knowledgeTree,tasksAndMastery,studyLogs}.test.tsx` | `api/client.ts` 支持透传 `AbortSignal` 与 `isAbortError`；三页均加入 `AbortController` + 单调请求序号（`KnowledgeTreePage` 对筛选列表请求与完整目录请求分别独立防乱序）；可控延迟逆序成功/失败测试验证旧请求不覆盖新列表、目录、错误或加载状态。 |
+| 防连点核查 | `frontend/src/components/StudyLogFormModal.tsx`、`frontend/src/__tests__/studyLogs.test.tsx` | 已有 `disabled={submitting}`，补强 `submittingRef` 同步防抖锁避免极短时间内二次触发表单提交；延迟 Promise 连点测试断言仅发送 1 次 `POST /api/v1/study-logs`。 |
+
+### 验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 单元与交互测试 | `npm run test` | `0` | `Test Files 7 passed (7)`｜`Tests 36 passed (36)`｜0 failed｜0 skipped（耗时 1.50s） |
+| 生产构建 | `npm run build` | `0` | 通过（`dist/index.html` 0.50 kB、`dist/assets/index-CK975aYX.css` 30.77 kB、`dist/assets/index-B9OGWzdm.js` 283.66 kB） |
+| 硬编码主机扫描（运行时源码） | `grep -rnE "localhost\|127\.0\.0\.1\|0\.0\.0\.0\|http://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" --exclude-dir=__tests__ src` | `0` | 通过（`NO_HARDCODED_HOST_IN_RUNTIME_SRC`，仅 `src/__tests__/viteConfig.test.ts` 断言代理配置含 `127.0.0.1`） |
+| 视口触控热区实测（无头 Chrome） | `python3 <scratch>/measure_touch_targets.py`（基于 `frontend/dist` 与本地 mock `/api/v1/*`） | `0` | 在 `768×1024`、`820×1180`、`1024×768` 三个视口均无横向溢出（`scrollWidth === innerWidth`），任务卡全部按钮实测尺寸：关联节点 `166×44`、未掌握前置 `146×44`、标为完成 `98×44`、开始进行 `74×44`、记时长 `80×44`、编辑 `44×44`、删除 `44×44`（单位：CSS px） |
+
+### 未验证项与风险
+
+1. **真实后端端到端联调待 `M1-INT-R1`**：尚未与 `M1-BE-R1` 真实服务（含 `scripts/start.sh --dev` 自定义 `WINTER_PORT` 联调与双客户端交叉 PATCH 读写）完成联合验证。
+2. **真机与私网验证**：768/820/1024px 测量基于桌面无头 Google Chrome，真机 iPad Chrome 触控手感、软键盘遮挡与 Tailscale Serve HTTPS 访问仍需人工验收。
+3. **已知契约限制**：按 D-007，同一字段并发写冲突（需乐观锁/版本控制）暂不纳入 v1.0，记为 M1 已知限制；弱网响应丢失导致的重复提交学习记录纳入人工验收核对。
+4. **遗留依赖提示**：`npm install` 既有上游开发依赖审计告警未变更（未执行破坏性 `npm audit fix --force`）。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，待 `M1-BE-R1` 回执后在 `integration` 工作区执行 `M1-INT-R1` 重新集成、隔离回归验证与独立 Codex（`gpt-6.3-astra`）只读复审。

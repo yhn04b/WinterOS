@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { createStudyLog, formatApiError } from '../api/client';
 import type { FormattedApiError } from '../api/client';
@@ -35,11 +35,14 @@ export function StudyLogFormModal({
   const [taskId, setTaskId] = useState('');
   const [summary, setSummary] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState<FormattedApiError | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    submittingRef.current = false;
+    setSubmitting(false);
     setStudyDate(defaultDate || getTodayDateString());
     setDurationMinutes('45');
     setNodeId(defaultNodeId ?? '');
@@ -51,6 +54,7 @@ export function StudyLogFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
 
     const duration = Number(durationMinutes);
@@ -59,6 +63,7 @@ export function StudyLogFormModal({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const log = await createStudyLog({
@@ -73,6 +78,7 @@ export function StudyLogFormModal({
     } catch (err) {
       setError(formatApiError(err));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GitFork,
   List,
@@ -6,7 +6,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import { formatApiError, getTasks, getTree } from '../api/client';
+import { formatApiError, getTasks, getTree, isAbortError } from '../api/client';
 import type { FormattedApiError } from '../api/client';
 import type {
   DailyTask,
@@ -73,6 +73,11 @@ export function KnowledgeTreePage({
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const treeRequestSeqRef = useRef(0);
+  const treeAbortRef = useRef<AbortController | null>(null);
+  const catalogRequestSeqRef = useRef(0);
+  const catalogAbortRef = useRef<AbortController | null>(null);
+
   useEffect(() => {
     setDomainFilter(initialDomain || '');
   }, [initialDomain]);
@@ -91,36 +96,82 @@ export function KnowledgeTreePage({
   }, [searchQuery]);
 
   const loadTree = useCallback(async () => {
+    treeAbortRef.current?.abort();
+    catalogAbortRef.current?.abort();
+
+    const treeController = new AbortController();
+    treeAbortRef.current = treeController;
+    const treeReqId = ++treeRequestSeqRef.current;
+
+    const hasFilter = Boolean(
+      domainFilter || priorityFilter || masteryFilter || debouncedQuery.trim(),
+    );
+
+    const catalogReqId = ++catalogRequestSeqRef.current;
+    let catalogController: AbortController | null = null;
+
     setLoading(true);
     setError(null);
     try {
-      const hasFilter = Boolean(
-        domainFilter || priorityFilter || masteryFilter || debouncedQuery.trim(),
+      const filtered = await getTree(
+        {
+          domain: domainFilter || undefined,
+          priority: priorityFilter || undefined,
+          mastery_status: masteryFilter || undefined,
+          q: debouncedQuery.trim() || undefined,
+        },
+        { signal: treeController.signal },
       );
-      const filtered = await getTree({
-        domain: domainFilter || undefined,
-        priority: priorityFilter || undefined,
-        mastery_status: masteryFilter || undefined,
-        q: debouncedQuery.trim() || undefined,
-      });
+      if (treeReqId !== treeRequestSeqRef.current || treeController.signal.aborted) {
+        return;
+      }
       setTreeData(filtered);
+
       if (!hasFilter) {
-        setAllNodesCatalog(filtered.nodes);
+        if (catalogReqId === catalogRequestSeqRef.current) {
+          setAllNodesCatalog(filtered.nodes);
+        }
       } else {
         // Keep full catalog up to date for prerequisite & modal selectors
-        getTree()
-          .then((full) => setAllNodesCatalog(full.nodes))
+        catalogController = new AbortController();
+        catalogAbortRef.current = catalogController;
+        const activeCatalogController = catalogController;
+        getTree({}, { signal: activeCatalogController.signal })
+          .then((full) => {
+            if (
+              catalogReqId === catalogRequestSeqRef.current &&
+              !activeCatalogController.signal.aborted
+            ) {
+              setAllNodesCatalog(full.nodes);
+            }
+          })
           .catch(() => undefined);
       }
     } catch (err) {
+      if (
+        isAbortError(err) ||
+        treeController.signal.aborted ||
+        treeReqId !== treeRequestSeqRef.current
+      ) {
+        return;
+      }
       setError(formatApiError(err));
     } finally {
-      setLoading(false);
+      if (
+        treeReqId === treeRequestSeqRef.current &&
+        !treeController.signal.aborted
+      ) {
+        setLoading(false);
+      }
     }
   }, [domainFilter, priorityFilter, masteryFilter, debouncedQuery]);
 
   useEffect(() => {
     loadTree();
+    return () => {
+      treeAbortRef.current?.abort();
+      catalogAbortRef.current?.abort();
+    };
   }, [loadTree]);
 
   const showToast = (msg: string) => {
