@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from contextlib import ExitStack
@@ -10,7 +11,7 @@ from anyio import to_thread
 from fastapi import UploadFile
 
 from .. import config
-from ..db import now
+from ..db import now, transaction
 from .common import fail, references, require, save, unmet
 
 MAX_PDF_BYTES = 52_428_800  # 50 MiB
@@ -173,12 +174,42 @@ def patch_paper(db, paper_id: str, body) -> dict:
     return get_paper(db, paper_id)
 
 
-def delete_paper(db, paper_id: str) -> dict:
-    row = require(db, "papers", paper_id)
-    old_key = row["pdf_storage_key"]
-    db.execute("DELETE FROM papers WHERE id=?", (paper_id,))
-    remove_pdf_file(old_key)
+def _cleanup_pdf(key: str | None):
+    if key:
+        try:
+            remove_pdf_file(key)
+        except Exception:
+            logging.getLogger(__name__).warning("PDF 文件清理失败", exc_info=True)
+
+
+def delete_paper(paper_id: str) -> dict:
+    with transaction(write=True) as db:
+        row = require(db, "papers", paper_id)
+        db.execute("DELETE FROM papers WHERE id=?", (paper_id,))
+    _cleanup_pdf(row["pdf_storage_key"])
     return {"deleted_id": paper_id}
+
+
+def _check_paper(paper_id: str):
+    with transaction() as db:
+        require(db, "papers", paper_id)
+
+
+def _commit_pdf(paper_id: str, filename: str | None, new_key: str, total: int):
+    with transaction(write=True) as db:
+        row = require(db, "papers", paper_id)
+        old_key = row["pdf_storage_key"]
+        stamp = now()
+        row.update(
+            pdf_filename=sanitize_display_filename(filename, paper_id),
+            pdf_storage_key=new_key,
+            pdf_size_bytes=total,
+            pdf_uploaded_at=stamp,
+            updated_at=stamp,
+        )
+        save(db, "papers", row)
+        result = get_paper(db, paper_id)
+    return result, old_key
 
 
 def _open_temp(folder: Path, path: Path):
@@ -186,9 +217,7 @@ def _open_temp(folder: Path, path: Path):
     return path.open("wb")
 
 
-async def save_paper_pdf(db, paper_id: str, upload: UploadFile) -> dict:
-    row = require(db, "papers", paper_id)
-    old_key = row["pdf_storage_key"]
+async def save_paper_pdf(paper_id: str, upload: UploadFile) -> dict:
     new_key = f"{uuid4().hex}.pdf"
     folder = pdf_dir()
     final_path = (folder / new_key).resolve()
@@ -198,6 +227,7 @@ async def save_paper_pdf(db, paper_id: str, upload: UploadFile) -> dict:
     total = 0
     head = bytearray()
     try:
+        await to_thread.run_sync(_check_paper, paper_id)
         with ExitStack() as stack:
             while chunk := await upload.read(CHUNK_SIZE):
                 total += len(chunk)
@@ -228,24 +258,21 @@ async def save_paper_pdf(db, paper_id: str, upload: UploadFile) -> dict:
         await to_thread.run_sync(os.replace, tmp_path, final_path)
         tmp_path = None
         written_final = True
-        stamp = now()
-        row.update(
-            pdf_filename=sanitize_display_filename(upload.filename, paper_id),
-            pdf_storage_key=new_key,
-            pdf_size_bytes=total,
-            pdf_uploaded_at=stamp,
-            updated_at=stamp,
+        result, old_key = await to_thread.run_sync(
+            _commit_pdf, paper_id, upload.filename, new_key, total
         )
-        save(db, "papers", row)
-        if old_key and old_key != new_key:
-            remove_pdf_file(old_key)
-        return get_paper(db, paper_id)
     except BaseException:
         if tmp_path is not None:
-            tmp_path.unlink(missing_ok=True)
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                logging.getLogger(__name__).warning("PDF 临时文件清理失败", exc_info=True)
         if written_final:
-            final_path.unlink(missing_ok=True)
+            _cleanup_pdf(new_key)
         raise
+    else:
+        await to_thread.run_sync(_cleanup_pdf, old_key)
+        return result
     finally:
         await upload.close()
 
@@ -262,22 +289,24 @@ def get_paper_pdf(db, paper_id: str) -> tuple[Path, str]:
     return path, disp
 
 
-def delete_paper_pdf(db, paper_id: str) -> dict:
-    row = require(db, "papers", paper_id)
-    old_key = row["pdf_storage_key"]
-    if (
-        old_key
-        or row["pdf_filename"]
-        or row["pdf_size_bytes"] is not None
-        or row["pdf_uploaded_at"]
-    ):
-        row.update(
-            pdf_filename=None,
-            pdf_storage_key=None,
-            pdf_size_bytes=None,
-            pdf_uploaded_at=None,
-            updated_at=now(),
-        )
-        save(db, "papers", row)
-        remove_pdf_file(old_key)
-    return get_paper(db, paper_id)
+def delete_paper_pdf(paper_id: str) -> dict:
+    with transaction(write=True) as db:
+        row = require(db, "papers", paper_id)
+        old_key = row["pdf_storage_key"]
+        if (
+            old_key
+            or row["pdf_filename"]
+            or row["pdf_size_bytes"] is not None
+            or row["pdf_uploaded_at"]
+        ):
+            row.update(
+                pdf_filename=None,
+                pdf_storage_key=None,
+                pdf_size_bytes=None,
+                pdf_uploaded_at=None,
+                updated_at=now(),
+            )
+            save(db, "papers", row)
+        result = get_paper(db, paper_id)
+    _cleanup_pdf(old_key)
+    return result

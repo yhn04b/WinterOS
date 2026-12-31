@@ -1,7 +1,10 @@
 import asyncio
 import json
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
@@ -146,8 +149,8 @@ def test_p2_3_streaming_magic_fail_fast_no_residuals(client, tmp_path):
             self.closed = True
 
     first_bad = FakeUpload([b"NOTPDF" + b"x" * 1024, b"should-not-be-read"])
-    with db.transaction(True) as conn, pytest.raises(Exception) as exc_info:
-        asyncio.run(papers_service.save_paper_pdf(conn, pid, first_bad))
+    with pytest.raises(Exception) as exc_info:
+        asyncio.run(papers_service.save_paper_pdf(pid, first_bad))
     assert exc_info.value.status_code == 422
     assert exc_info.value.detail["code"] == "VALIDATION_ERROR"
     assert first_bad.reads == 1
@@ -156,8 +159,8 @@ def test_p2_3_streaming_magic_fail_fast_no_residuals(client, tmp_path):
 
     # Split invalid magic across chunk 1 (<5 bytes, creates temp file) and chunk 2: must unlink temp file.
     split_bad = FakeUpload([b"%P", b"XDF-1.4", b"never-read"])
-    with db.transaction(True) as conn, pytest.raises(Exception) as exc_info2:
-        asyncio.run(papers_service.save_paper_pdf(conn, pid, split_bad))
+    with pytest.raises(Exception) as exc_info2:
+        asyncio.run(papers_service.save_paper_pdf(pid, split_bad))
     assert exc_info2.value.status_code == 422
     assert exc_info2.value.detail["code"] == "VALIDATION_ERROR"
     assert split_bad.reads == 2
@@ -638,3 +641,148 @@ def test_export_data_v1_1_complete_and_no_storage_leaks(client, tmp_path):
     assert data["weekly_goals"][0]["actual_minutes"] == 25
     assert data["focus_sessions"][0]["id"] == sess["id"]
     assert data["reflections"][0]["content_md"] == "导出复盘"
+
+
+def upload_pdf(client, url, data=b"%PDF-new"):
+    return client.post(url, files={"file": ("test.pdf", data, "application/pdf")})
+
+
+def change_pdf(client, url, action):
+    if action == "replace":
+        return upload_pdf(client, url)
+    return client.delete(url if action == "detach" else url.removesuffix("/pdf"))
+
+
+@pytest.mark.parametrize("action", ["replace", "detach", "delete", "response"])
+def test_r1_rollback(client, tmp_path, monkeypatch, action):
+    url = f"{API}/papers/{make_paper(client)['id']}/pdf"
+    check(upload_pdf(client, url, b"%PDF-original"))
+    before = upload_files(tmp_path)
+    connect = sqlite3.connect
+    injected = Event()
+
+    def reject_commit(*args, **kwargs):
+        conn = connect(*args, **kwargs)
+
+        def authorize(op, name, *unused):
+            if (
+                op == sqlite3.SQLITE_TRANSACTION
+                and name == "COMMIT"
+                and conn.total_changes
+            ):
+                injected.set()
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        conn.set_authorizer(authorize)
+        return conn
+
+    def broken_response(*args):
+        injected.set()
+        raise RuntimeError("response failed")
+
+    with monkeypatch.context() as patch:
+        if action == "response":
+            patch.setattr(papers_service, "get_paper", broken_response)
+            action = "replace"
+        else:
+            patch.setattr(sqlite3, "connect", reject_commit)
+        response = change_pdf(
+            TestClient(app, raise_server_exceptions=False), url, action
+        )
+        assert injected.is_set() and response.status_code == 500
+    assert client.get(url).content == b"%PDF-original"
+    assert upload_files(tmp_path) == before
+
+
+@pytest.mark.parametrize("action", ["replace", "detach", "delete"])
+def test_r1_cleanup(client, monkeypatch, caplog, action):
+    url = f"{API}/papers/{make_paper(client)['id']}/pdf"
+    check(upload_pdf(client, url, b"%PDF-old"))
+
+    def denied(key):
+        raise PermissionError("cleanup denied")
+
+    monkeypatch.setattr(papers_service, "remove_pdf_file", denied)
+    check(change_pdf(client, url, action))
+    assert any(record.levelname == "WARNING" for record in caplog.records)
+    if action == "replace":
+        assert client.get(url).content == b"%PDF-new"
+    else:
+        error(client.get(url), "NOT_FOUND", 404)
+
+
+def test_r1_slow_disk(client, monkeypatch):
+    url = f"{API}/papers/{make_paper(client)['id']}/pdf"
+    started, resume = Event(), Event()
+    original = papers_service._open_temp
+
+    def slow_open(folder, path):
+        stream = original(folder, path)
+        write = stream.write
+
+        def slow_write(chunk):
+            started.set()
+            assert resume.wait(10)
+            return write(chunk)
+
+        stream.write = slow_write
+        return stream
+
+    monkeypatch.setattr(papers_service, "_open_temp", slow_open)
+    with ThreadPoolExecutor(2) as pool:
+        upload = pool.submit(upload_pdf, client, url)
+        try:
+            assert started.wait(3)
+            save = pool.submit(
+                TestClient(app).put,
+                f"{API}/reflections/daily/{DAY}",
+                json={"content_md": "并发保存"},
+            )
+            check(save.result(timeout=3))
+        finally:
+            resume.set()
+        check(upload.result())
+
+
+@pytest.mark.parametrize("day", ["2026-12-29", "9999-12-27"])
+@pytest.mark.parametrize("method", ["post", "patch", "get"])
+def test_r1_goal(client, method, day):
+    url = API + "/weekly-goals"
+    valid = {"week_start": "9999-12-20", "title": "goal"}
+    goal = check(client.post(url, json=valid), 201)
+    if method == "post":
+        error(client.post(url, json=dict(valid, week_start=day)))
+    elif method == "patch":
+        url += "/" + goal["id"]
+        check(client.patch(url, json={"week_start": WEEK_START}))
+        error(client.patch(url, json={"week_start": day}))
+    else:
+        check(client.get(url, params={"week_start": WEEK_START}))
+        error(client.get(url, params={"week_start": day}))
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_r1_weekly(client, method):
+    url = API + "/reflections/weekly/"
+    body = {"content_md": "复盘"}
+    check(client.put(url + WEEK_START, json=body))
+    check(client.delete(url + WEEK_START))
+    error(
+        client.request(
+            method, url + "2026-12-29", json=body if method == "PUT" else None
+        )
+    )
+
+
+@pytest.mark.parametrize("days,logged", [(14, False), (1, False), (1, True)])
+def test_r1_min_date(client, days, logged):
+    if logged:
+        make_log(client, study_date="0001-01-01")
+    response = client.get(
+        API + "/analytics/learning", params={"end_date": "0001-01-01", "days": days}
+    )
+    if days == 14:
+        error(response)
+    else:
+        assert check(response)["current_streak_days"] == int(logged)

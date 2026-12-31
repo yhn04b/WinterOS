@@ -194,3 +194,24 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 - [ ] 验证每日/每周复盘读写与删除；查看 `/api/v1/analytics/learning` 当天无打卡时连续天数保留；下载 `/api/v1/export/data` 确认 `export_version: "1.1"` 且无 `pdf_storage_key` 或路径泄露。
 
 请协调会话在 `M2-FE-2` 交付后集成并安排全新独立 Antigravity（agy）只读会话对 Step 2 执行快速复审，再进入 `M2-INT` 全量 Codex 工程复审。
+
+## M2-BE-R1 后端返修交付
+
+- dev/backend 从 1737ed118a43e76e1f904cfaaeaed70574138132 合入 main 派发 a68d2c201b9e57ed043e011b2aa38e654366b0c4，合并提交 01f97363fbce9a64641cb3017eec55f16cbbc7ca。
+- 实现与测试 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`。
+- M2-INT-P1-001 / P2-001：短读预检后在事务外流式校验和落盘，短写事务重读文献、更新并组装响应。失败清新文件，替换及两种删除提交后再清旧文件，清理异常记警告。
+- M2-INT-P2-003 / P2-004：目标查询、创建及修改校验周一和完整周范围，周复盘写删校验周一。统计拒绝下溢，连续天数到最小日期终止。
+
+### 开发自测
+
+仓库根目录使用 backend/.venv/bin 优先的 PATH、PYTHONPATH 指向仓库根目录，独立临时 WINTER_DATA_DIR，前台执行。
+
+- 修复前 `pytest -v backend/tests/test_m2_step2.py -k r1 --tb=short` 退出 1，收集 26，选中 19，通过 0，失败 19，跳过 0，未选 7。原件不可下载 4，清理异常 3，并发保存超时 1，目标和周复盘校验 8，统计溢出 3。将慢盘阻塞点细化至 write 后在合并基线临时副本复跑同样 19 失败。
+- 修复后 `pytest -v backend/tests --tb=short` 退出 0，收集 60，通过 60，失败 0，跳过 0，含 test_start.py 4 项，5.46 秒。既有 Starlette TestClient/httpx 弃用警告 1 条。
+- `ruff check backend/app backend/tests` 修正导入排序后通过，与 `pip check`、`git diff --check` 均退出 0。
+
+### 风险和验收
+
+清理失败或进程崩溃可能遗留孤立文件。用 SQLite 授权回调拒绝 COMMIT、模拟写入阻塞与权限失败，未做真实断电、磁盘故障、多进程压测或前端联调。由协调会话集成后安排全新只读 Codex 复审。
+
+交接时 shell 误执行启动脚本，产生被忽略的 frontend/node_modules 和 frontend/dist，未改动受跟踪的前端文件。8000 端口被占用，启动退出。后端可在空闲端口运行 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8011`。人工核验替换与删除后下载结果、上传期间保存每日复盘、周二拒绝与周一通过，以及最小日期统计 1 天成功和 14 天拒绝。
