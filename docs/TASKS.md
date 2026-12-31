@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 `M2-INT-R3` 复审为 **`CONDITIONAL PASS`**（P0=0 / P1=0 / P2=2，后端已全部清零）；因 Codex 额度耗尽，经用户明确授权启用备选路径：派发 **`M2-FE-R4`**（Antigravity 前端，待转发），完成后由**全新只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4`。**
+**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 **`M2-FE-R4`** 已集成至 `integration`（`8fea9979601209bb98e1250fdaaa58754e7261f6`），进入 **`M2-INT-R4` 全新只读 Antigravity Claude Opus 5.5 正式复审**（待转发，用户明确授权备选审查模型）。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -34,8 +34,8 @@
 | M2-BE-R3 | M2 后端 R3：`M2-INT-P2-006`（`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件） | 待正式复审（已集成至 `integration` `174a943fc30991b8ef8006702069e76f2fd621e8`） | Codex（`worktrees/backend` / `dev/backend`） | 提交 `add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（2 文件） |
 | M2-FE-R3 | M2 前端 R3：`M2-INT-P2-007`（`historySeqRef` 防旧周复盘删除后过期历史快照回流） | 待正式复审（已集成至 `integration` `174a943fc30991b8ef8006702069e76f2fd621e8`） | Codex（`worktrees/frontend` / `dev/frontend`） | 提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`（2 文件） |
 | M2-INT-R3 | M2 R3 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 有条件通过（`CONDITIONAL PASS`：0 P0 / 0 P1 / 2 P2，后端全清零，转 `M2-FE-R4`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `174a943fc30991b8ef8006702069e76f2fd621e8`；原 8 项全部闭环 |
-| M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；强制先红后绿；起点 `5da5b3085480cd0a8d5f46818d44aa65e46610fb` |
-| M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 草拟 | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 待 `M2-FE-R4` 交付后集成复审；PASS 后出具 M2 四件套 |
+| M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待正式复审（已集成至 `integration` `8fea9979601209bb98e1250fdaaa58754e7261f6`） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
+| M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待转发（等待回执） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；差异对比 R3 目标 `174a943fc30991b8ef8006702069e76f2fd621e8` |
 
 ---
 
@@ -381,8 +381,8 @@
 | M2-INT-P2-005 | P2 | 前端（Codex） | `useRecordBusy.ts`、`PapersPage.tsx`、`PlanReviewPage.tsx` | 已解决（`M2-INT-R1` 复审确认） |
 | M2-INT-P2-006 | P2 | 后端（Codex） | `services/papers.py:199-304`、`test_m2_step2.py` | 已解决（`M2-INT-R3` 复审确认） |
 | M2-INT-P2-007 | P2 | 前端（Codex） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R3` 复审确认） |
-| M2-INT-P2-008 | P2 | 前端（agy） | `PlanReviewPage.tsx:417-448` | 待返修（`M2-FE-R4`） |
-| M2-INT-P2-009 | P2 | 前端（agy） | `PlanReviewPage.tsx:337-387` | 待返修（`M2-FE-R4`） |
+| M2-INT-P2-008 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 待 `M2-INT-R4` 复审确认（`e5d9de5`） |
+| M2-INT-P2-009 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 待 `M2-INT-R4` 复审确认（`e5d9de5`） |
 
 ### `M2-BE-R1` · 后端收官返修（Codex · `worktrees/backend` · 分支 `dev/backend`）
 
@@ -485,9 +485,10 @@
     2. **`M2-INT-P2-009`**：新建并保存普通周复盘期间切周（确认放弃修改并切换），延迟 PUT 与切周前历史快照，PUT 成功后释放旧快照，断言当前编辑器保持目标周次且历史列表包含新保存记录。
 - **验证与回执**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描、`git diff --check`。先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；严禁 `git push`。
 
-### `M2-INT-R4`（草拟）
+### `M2-INT-R4`（待转发（等待回执））
 
-- `M2-FE-R4` 交付回执后集成至 `worktrees/integration`，交**全新只读 Antigravity Claude Opus 5.5 会话**正式复审（严禁复用开发或协调会话）；`PASS` 后立即出具 M2 四件套待用户人工验收与授权。
+- **当前状态**：待转发（等待回执）—— **复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`**（集成代码 `0c9495433093b16631757f234398c50dda75feae`），差异对比 R3 目标 `174a943fc30991b8ef8006702069e76f2fd621e8`（业务改动仅 `PlanReviewPage.tsx` 与 `planReview.test.tsx`）。
+- 交由**全新只读 Antigravity Claude Opus 5.5 会话**正式复审（用户因 Codex 额度耗尽明确授权的备选审查模型；严禁复用前端开发会话或协调会话）；`PASS` 后立即出具 M2 四件套待用户人工验收与授权。
 
 ---
 
