@@ -293,3 +293,22 @@
   - 运行时源码安全扫描：`frontend/src` 零硬编码主机/IP/CDN、零 `rehype-raw`/`dangerouslySetInnerHTML`；`backend/app` 未向 `format_paper` 或导出响应泄露 `pdf_storage_key`。
 - **证据边界**：未启动真实浏览器或 iPad Chrome / Tailscale Serve 实机端到端触控与视觉回归。
 - **停止条件**：派发前端小范围返修 **`M2-FE-2-R1`**（强制先红后绿），修复重新集成并经全新只读 agy 复审 `PASS` 后，方可进入 **`M2-INT`**（全新只读 Codex `gpt-6.3-astra` 全栈正式复审）。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · M2 Step 2 R1 集成记录（`M2-FE-2-R1`，待独立只读 agy 快速复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step2-Review` R1 **待全新独立只读 Antigravity（agy）快速复审**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - Step 2 首审结论基准（`integration`）：`714270a23a2bf556ebec5ec53464186f80a5e587`
+  - `M2-FE-2-R1` 派发基线（`main`）：`e627d4fb083ea547468dfeee1614ea4e73dfc55b`
+  - `M2-FE-2-R1`（`dev/frontend`）：交接 `8204dab224857edb9ec539b60e2881b779d64380`（实现 `9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`，派发合并 `0995486ceea7ccf27255eee3da94327e2ca8fa54`）
+  - `integration` 代码合并提交：`cd9c615f60daf67b10bffe5871b2a61d231d2795`（无冲突、零后端改动；业务改动仅 `PlanReviewPage.tsx`、`DashboardPage.tsx`、`planReview.test.tsx`、`dashboard.test.tsx`）
+- **复审差异范围命令**：
+  ```bash
+  git diff 714270a23a2bf556ebec5ec53464186f80a5e587..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**不得替代独立复审证据**）：
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）— `tsc --noEmit` 0 错误、Vitest **13 files / 78 tests passed**（0 失败 / 0 跳过）、构建成功（`index-hUg_3W-b.js` 790.25 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB）。
+  2. **后端回归测试**（临时 `WINTER_DATA_DIR`）：`pytest -v backend/tests --tb=short`（退出码 `0`，**41 passed, 1 warning**）。
+  3. **真实单源 `./scripts/start.sh` 靶向冒烟**（端口 `18100`，临时目录）：4/4 通过 — `health` v1.1/schema 2 与 SPA `/` `/plan` `/focus` `/papers` 均 `200`；31 条每日复盘下 `limit=30` 不含 `2026-11-01` 而精确查询 `key_from=2026-11-01&key_to=2026-11-01&limit=1` 命中返回；`labram_repro` 30 分钟在 `analytics` 全部 8 领域中完整返回；`SIGINT` 退出 `0` 释放端口 `18100`。
+- **未验证项与证据边界**：真机 iPad Chrome 触控与 2×4 导航、8 领域分布条真实视觉排版、真实浏览器端到端操作与 Tailscale Serve HTTPS；独立只读 agy R1 复审与后续 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）正式复审尚未执行。
+- **下一步及接收人**：交由**全新独立只读 Antigravity（agy）会话**复审 `M2-FE-2-R1`（重点核验 `M2-S2-P1-1`、`M2-S2-P2-1`、`M2-S2-P2-2` 彻底关闭与无回归），`PASS` 后即进入 **`M2-INT`** 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。
