@@ -12,9 +12,6 @@ class Dispatch(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.j = Path(tmp.name)
-        profile = self.j / ".hermes/profiles/winter-fe"
-        profile.mkdir(parents=True)
-        (profile / "SOUL.md").touch()
         self.cli = self.j / ".gemini/bin/agy"
         self.cli.parent.mkdir(parents=True)
         self.home = patch.object(worker, "HOME", self.j)
