@@ -17,7 +17,7 @@ git show dev/backend:docs/handoff/backend.md
 git show integration:docs/handoff/review.md
 ```
 
-main 上的 Claude 协调会话先提交需求、契约、看板和派单说明，向双方提供任务 ID 与派发提交。确认任务已派发且目录干净后，在各自工作区用 `git merge --ff-only <派发提交>` 同步。若已有分叉、暂存内容、文件冲突或契约不一致，先报告协调者。不要强推、重置或清除他人的文件。
+main 上的协调会话（Gemini Neon 或 Claude Opus 5.5）先提交需求、契约、看板和派单说明，向双方提供任务 ID 与派发提交。确认任务已派发且目录干净后，在各自工作区用 `git merge --ff-only <派发提交>` 同步。若已有分叉、暂存内容、文件冲突或契约不一致，先报告协调者。不要强推、重置或清除他人的文件。
 
 ## 2. 并行交付
 
@@ -32,6 +32,6 @@ main 上的 Claude 协调会话先提交需求、契约、看板和派单说明�
 
 ## 3. 集成和审查
 
-协调者在干净的 integration 工作区同步任务基线，按提交号合入双方已交付的变更，记录基线和集成提交。默认由全新 Codex 会话在该目录只读检查 `git diff <基线>..<集成提交>`，同时核对需求、测试和接口；Codex 额度不足或用户指定时，改用全新的 Antigravity Claude 只读会话。集成人员把结论写入 review.md。前端问题交回 Antigravity，后端问题交回 Codex，修复后重新集成并独立复审。
+协调者在干净的 integration 工作区同步任务基线，按提交号合入双方已交付的变更，记录基线和集成提交。默认由全新 Codex（gpt-6.3-astra）会话在该目录只读检查 `git diff <基线>..<集成提交>`，同时核对需求、测试和接口；Codex 额度不足或用户指定时，改用全新的 Antigravity Claude Opus 5.5 只读会话。集成人员把结论写入 review.md。前端问题交回 Antigravity，后端问题交回 Codex，修复后重新集成并独立复审。
 
 验收通过且用户授权后，由协调者将 integration 合入 main，更新看板。保留合并历史，下一轮前在各工作区检查能否快进到新基线。不要把未验收的集成分支当成稳定版。

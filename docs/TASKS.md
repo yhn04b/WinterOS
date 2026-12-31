@@ -2,12 +2,13 @@
 
 **当前阶段为筹备。尚无已派发的业务任务，前后端均待命。**
 
-由 Claude 协调会话在 main 维护。准备阶段完成后，须经用户明确要求才可派发业务任务。
+由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 main 维护。准备阶段完成后，须经用户明确要求才可派发业务任务。
 
 | ID | 事项 | 状态 | 责任方 | 验收依据 |
 |---|---|---|---|---|
 | OPS-001 | 建立双客户端交接规范及工作区 | 已完成 | Codex | 四个分支与工作区可读，交接文档齐全 |
 | OPS-002 | 调整协作分工：Claude 统筹，Codex 后端及默认审查，Antigravity 前端 | 已完成 | Claude | AGENTS.md、README、交接流程与 D-002 一致 |
+| OPS-003 | 明确各角色模型分工：Neon/Opus 5.5 统筹，Codex 后端，agy 前端，默认 Codex gpt-6.3-astra / 备选 agy Opus 5.5 审查 | 已完成 | 协调会话 | AGENTS.md、README、交接流程与 D-003 一致 |
 
 ## 派发模板
 

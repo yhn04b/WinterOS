@@ -1,6 +1,6 @@
 # 主仓库派单
 
-由 Claude 协调会话在 main 维护。
+由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 main 维护。
 
 当前无业务记录。按任务 ID 追加，保留历史。
 
