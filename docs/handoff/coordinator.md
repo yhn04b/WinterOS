@@ -206,3 +206,16 @@
   - 后端：隔离临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（34 passed, 1 warning：`test_api.py` 23/23、`test_m2_step1.py` 7/7、`test_start.py` 4/4）。
   - 单源 `./scripts/start.sh`（端口 `18098`）10 项端到端冒烟全通（health v1.1/schema 2、SPA `/` 与 `/papers`、8/32/47+`GPT 提问卡`、笔记读写不改掌握、文献跨前置不阻断、非 PDF `422`、合法 PDF `200` 不暴露存储键、GET PDF 安全头、删除文献清磁盘、`SIGINT` 退出 0 端口释放）。
 - **下一步 / 停止条件**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 1 快速复审并回传结论；**通过前不派发 Step 2，不合入 `main`，禁止 `git push`**。
+
+## 2026-12-31 · M2 Step 1 快速复审 `PASS` 与 M2 Step 2 派单（`M2-BE-2` / `M2-FE-2` 待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step1-Review` **`PASS`**；`M2-BE-2`、`M2-FE-2` **待转发（等待回执）**｜主仓库协调会话
+- **Step 1 独立只读 agy 快速复审结论**：
+  - 复审目标：`dc80409b45876ca0e2da250360a07d2a6241f22b`（基线 `fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`）
+  - 裁定：**`PASS`**（P0=0，P1=0，P2=3 非阻断加固项：`M2-S1-P2-1`、`M2-S1-P2-2`、`M2-S1-P2-3`，统一并入 Step 2 顺带收口）。已写入 `integration:docs/handoff/review.md`。
+- **契约补充（保持 API v1.1）**：在 `docs/API.md` 4.7 明确导出 `papers` 严禁含 `pdf_storage_key` 或绝对路径；在 4.13 明确 `daily_minutes`、`tasks_completed`、`current_streak_days` 计算口径。
+- **Step 2 派单与分支同步**：
+  - `M2-BE-2`（Antigravity 后端，`worktrees/backend` / `dev/backend`）：`backend/**`、`docs/handoff/backend.md`
+  - `M2-FE-2`（Antigravity 前端，`worktrees/frontend` / `dev/frontend`）：`frontend/**`、`docs/handoff/antigravity.md`
+  - 因双方分支已有 Step 1 提交，请确认工作区干净后执行 `git merge --no-ff <本次main派发完整40位哈希>`（零冲突，严禁 `reset`/`rebase`/`git push`）。
+- **下一步**：等待用户将 `M2-BE-2` 与 `M2-FE-2` 分别转发给对应的 Antigravity 独立开发会话并回传交付哈希；Step 2 交付后先执行全新只读 agy 快速复审，通过后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。

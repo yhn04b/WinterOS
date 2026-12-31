@@ -426,7 +426,7 @@
     "reflections": []
   }
   ```
-  > 兼容说明：Step 1 尚未完成导出扩展前可维持原有字段集合，Step 2（`M2-BE-2`）须补齐上述 5 张 M2 表与 `export_version: "1.1"`。
+  > 兼容说明：Step 1 尚未完成导出扩展前可维持原有字段集合，Step 2（`M2-BE-2`）须补齐上述 5 张 M2 表与 `export_version: "1.1"`。其中 `papers` 仅导出安全元信息，**严禁**包含 `pdf_storage_key` 或服务端绝对路径。
 
 ### 4.8 节点学习笔记（M2 Step 1：`M2-BE-1` / `M2-FE-1`）
 
@@ -636,6 +636,10 @@
     "papers_summary": { "total": 2, "unread": 1, "reading": 1, "read": 0 }
   }
   ```
+- **口径说明**：
+  - `daily_minutes` 固定返回 `[end_date - (days - 1), end_date]` 共 `days` 条升序记录，无学习或任务记录的日期补 `0`。
+  - `tasks_completed` 统计 `task_date == date` 且 `status == 'done'` 的任务数。
+  - `current_streak_days` 计算规则：若 `end_date` 当天累计学习分钟 `> 0`，则从 `end_date` 向前连续统计分钟数 `> 0` 的天数；若当天为 `0`，则从 `end_date - 1` 向前统计（方便当天尚未打卡时保留既有连续学习天数）。
 
 ## 5. 关键联调与边界测试用例清单
 
