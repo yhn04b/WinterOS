@@ -7,12 +7,25 @@ from ..db import now
 from .common import fail, references, require, save
 
 
+def _validate_monday(value: str):
+    if calendar_date.fromisoformat(value).weekday() != 0:
+        fail("每周起始日期须为周一")
+
+
+def _validate_goal_week(value: str):
+    _validate_monday(value)
+    if calendar_date.fromisoformat(value) > calendar_date.max - timedelta(days=6):
+        fail("目标周的结束日期超出范围")
+
+
 def list_weekly_goals(
     db,
     week_start: str | None = None,
     status: str | None = None,
     key: str | None = None,
 ) -> list[dict]:
+    if week_start is not None:
+        _validate_goal_week(week_start)
     refs = references(db)
     rows = db.execute(
         """SELECT * FROM weekly_goals
@@ -47,6 +60,7 @@ def list_weekly_goals(
 
 
 def create_weekly_goal(db, body) -> dict:
+    _validate_goal_week(body.week_start)
     if body.node_id is not None:
         require(db, "knowledge_nodes", body.node_id)
     goal_id = uuid4().hex
@@ -57,6 +71,8 @@ def create_weekly_goal(db, body) -> dict:
 
 
 def patch_weekly_goal(db, goal_id: str, body) -> dict:
+    if body.week_start is not None:
+        _validate_goal_week(body.week_start)
     row = require(db, "weekly_goals", goal_id)
     changes = body.model_dump(exclude_unset=True)
     if "node_id" in changes and changes["node_id"] is not None:
@@ -243,6 +259,8 @@ def list_reflections(
 
 
 def upsert_reflection(db, period_type: str, period_key: str, body) -> dict:
+    if period_type == "weekly":
+        _validate_monday(period_key)
     stamp = now()
     db.execute(
         """INSERT INTO reflections (period_type, period_key, content_md, mood, updated_at)
@@ -263,6 +281,8 @@ def upsert_reflection(db, period_type: str, period_key: str, body) -> dict:
 
 
 def delete_reflection(db, period_type: str, period_key: str) -> dict:
+    if period_type == "weekly":
+        _validate_monday(period_key)
     existing = db.execute(
         "SELECT 1 FROM reflections WHERE period_type=? AND period_key=?",
         (period_type, period_key),
@@ -285,6 +305,8 @@ def delete_reflection(db, period_type: str, period_key: str) -> dict:
 def learning_analytics(db, days: int = 14, end_date: str | None = None) -> dict:
     end_str = end_date or calendar_date.today().isoformat()
     end_dt = calendar_date.fromisoformat(end_str)
+    if days > end_dt.toordinal():
+        fail("统计起始日期超出范围")
     start_dt = end_dt - timedelta(days=days - 1)
     start_str = start_dt.isoformat()
 
@@ -324,10 +346,14 @@ def learning_analytics(db, days: int = 14, end_date: str | None = None) -> dict:
             (end_str,),
         )
     }
-    cursor = end_dt if end_str in active_dates else end_dt - timedelta(days=1)
+    cursor = end_dt
+    if end_str not in active_dates and cursor > calendar_date.min:
+        cursor -= timedelta(days=1)
     streak = 0
     while cursor.isoformat() in active_dates:
         streak += 1
+        if cursor == calendar_date.min:
+            break
         cursor -= timedelta(days=1)
 
     domain_mins = dict(

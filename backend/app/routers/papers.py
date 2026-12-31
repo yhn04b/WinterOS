@@ -37,13 +37,13 @@ def patch_paper(db: DB, paper_id: str, body: PaperPatch):
 
 
 @router.delete("/papers/{paper_id}")
-def delete_paper(db: DB, paper_id: str):
-    return papers.delete_paper(db, paper_id)
+def delete_paper(paper_id: str):
+    return papers.delete_paper(paper_id)
 
 
 @router.post("/papers/{paper_id}/pdf")
-async def upload_pdf(db: DB, paper_id: str, file: Annotated[UploadFile, File()]):
-    return await papers.save_paper_pdf(db, paper_id, file)
+async def upload_pdf(paper_id: str, file: Annotated[UploadFile, File()]):
+    return await papers.save_paper_pdf(paper_id, file)
 
 
 @router.get("/papers/{paper_id}/pdf")
@@ -60,5 +60,5 @@ def download_pdf(db: DB, paper_id: str):
 
 
 @router.delete("/papers/{paper_id}/pdf")
-def delete_pdf(db: DB, paper_id: str):
-    return papers.delete_paper_pdf(db, paper_id)
+def delete_pdf(paper_id: str):
+    return papers.delete_paper_pdf(paper_id)
