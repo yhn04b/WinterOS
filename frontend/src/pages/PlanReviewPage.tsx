@@ -116,6 +116,8 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     null,
   );
 
+  // History can refresh independently while the Monday editor is still loading.
+  const historySeqRef = useRef(0);
   const reflSessionRef = useRef(0);
   const activePeriodRef = useRef(`${periodType}:${periodKey}`);
   const reflSeqRef = useRef(0);
@@ -205,6 +207,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     const controller = new AbortController();
     reflAbortRef.current = controller;
     const seq = ++reflSeqRef.current;
+    const historySeq = ++historySeqRef.current;
     const capturedSession = reflSessionRef.current;
     const capturedKey = `${periodType}:${periodKey}`;
 
@@ -234,7 +237,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
       ) {
         return;
       }
-      setReflectionsList(listRes.items);
+      if (historySeq === historySeqRef.current) setReflectionsList(listRes.items);
       const current =
         exactRes.items.find(
           (r) => r.period_type === periodType && r.period_key === periodKey,
@@ -365,6 +368,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
           setReflSavedNotice(`已保存 ${targetKey} 复盘`);
           setPendingSwitchAction(null);
         }
+        historySeqRef.current++;
         setReflectionsList((prev) => {
           const rest = prev.filter(
             (r) => !(r.period_type === saved.period_type && r.period_key === saved.period_key),
@@ -394,9 +398,12 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
       setReflectionsList(prev => prev.filter(item => item.period_key !== key));
       // Refresh only history so a Monday draft survives legacy cleanup.
       const session = reflSessionRef.current;
+      const historySeq = ++historySeqRef.current;
       try {
         const list = await getReflections({ period_type: 'weekly', limit: 30 });
-        if (session === reflSessionRef.current) setReflectionsList(list.items);
+        if (session === reflSessionRef.current && historySeq === historySeqRef.current) {
+          setReflectionsList(list.items);
+        }
       } catch {
         showToast('旧记录已删除，历史列表刷新失败');
       }
