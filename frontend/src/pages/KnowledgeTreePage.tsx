@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   GitFork,
   List,
@@ -95,6 +95,8 @@ export function KnowledgeTreePage({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  // A delayed write must trigger the current render's query, not its original filters.
+  const [refreshKey, refreshAfterWrite] = useReducer((key: number) => key + 1, 0);
   const loadTree = useCallback(async () => {
     treeAbortRef.current?.abort();
     catalogAbortRef.current?.abort();
@@ -172,7 +174,7 @@ export function KnowledgeTreePage({
       treeAbortRef.current?.abort();
       catalogAbortRef.current?.abort();
     };
-  }, [loadTree]);
+  }, [loadTree, refreshKey]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -443,13 +445,13 @@ export function KnowledgeTreePage({
         onClose={() => setSelectedNodeId(null)}
         onSelectNode={(id) => setSelectedNodeId(id)}
         onNodeUpdated={() => {
-          loadTree();
+          refreshAfterWrite();
           onRefreshHealth?.();
         }}
         onNodeDeleted={(deletedId) => {
           setSelectedNodeId(null);
           showToast(`已删除节点 ${deletedId}，关联历史任务和学习记录已保留`);
-          loadTree();
+          refreshAfterWrite();
           onRefreshHealth?.();
         }}
         onEditNode={(node) => {
@@ -474,7 +476,7 @@ export function KnowledgeTreePage({
           showToast(editingNode ? `已保存「${saved.title}」` : `已创建「${saved.title}」`);
           setSelectedNodeId(saved.id);
           setDetailRefreshKey((k) => k + 1);
-          loadTree();
+          refreshAfterWrite();
           onRefreshHealth?.();
         }}
       />
@@ -489,7 +491,7 @@ export function KnowledgeTreePage({
         onSaved={(task) => {
           showToast(`已创建今日任务：${task.title}`);
           setDetailRefreshKey((k) => k + 1);
-          loadTree();
+          refreshAfterWrite();
           onRefreshHealth?.();
         }}
       />
@@ -505,7 +507,7 @@ export function KnowledgeTreePage({
         onSaved={(log) => {
           showToast(`已记录 ${log.duration_minutes} 分钟学习时长（掌握状态未自动更改）`);
           setDetailRefreshKey((k) => k + 1);
-          loadTree();
+          refreshAfterWrite();
         }}
       />
     </div>

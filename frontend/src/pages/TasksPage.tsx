@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -72,6 +72,8 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
   const filtersRef = useRef({ selectedDate, statusFilter, nodeFilter });
   filtersRef.current = { selectedDate, statusFilter, nodeFilter };
 
+  // A delayed write must trigger the current render's query, not its original filters.
+  const [refreshKey, refreshAfterWrite] = useReducer((key: number) => key + 1, 0);
   const loadData = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -116,7 +118,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
     return () => {
       abortRef.current?.abort();
     };
-  }, [loadData]);
+  }, [loadData, refreshKey]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -157,7 +159,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
         });
       }
       onRefreshHealth?.();
-      await loadData();
+      refreshAfterWrite();
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -174,6 +176,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
     setError(null);
     try {
       await deleteTask(task.id);
+      refreshAfterWrite();
       setTasks((prev) => prev.filter((t) => t.id !== task.id));
       showToast('已删除任务，关联学习记录已保留');
       onRefreshHealth?.();
@@ -586,7 +589,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
             });
           }
           showToast(isEdit ? '任务已更新' : '已创建新任务');
-          loadData();
+          refreshAfterWrite();
           onRefreshHealth?.();
         }}
       />
@@ -601,7 +604,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
         onClose={() => setLogModalOpen(false)}
         onSaved={(log) => {
           showToast(`已记录 ${log.duration_minutes} 分钟（任务实际时长已同步累加）`);
-          loadData();
+          refreshAfterWrite();
         }}
       />
     </div>

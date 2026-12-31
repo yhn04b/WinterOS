@@ -275,3 +275,46 @@ describe('M1-P1-001 Minimal-Diff PATCH Forms', () => {
     });
   });
 });
+
+describe('M1-P1-001 multiline teaching entries', () => {
+  const initial = {
+    ...mockNodeFftDetail,
+    learning_topics: ['one\ntwo'],
+    mastery_criteria: ['a', 'b\nc'],
+    practice_tasks: ['d\ne', 'f'],
+  };
+
+  it.each(['title', 'unchanged', 'topics'])('preserves untouched arrays when editing %s', async (edit) => {
+    vi.restoreAllMocks();
+    const user = userEvent.setup();
+    const close = vi.fn();
+    const saved = vi.fn();
+    let server = initial;
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+      server = { ...server, ...JSON.parse(String(init?.body)) };
+      return jsonResponse({ ...server, warning: null });
+    });
+    render(<NodeFormModal open domains={mockDomains} allNodes={[mockNodeNumpy, mockNodeFft]}
+      editingNode={initial} onClose={close} onSaved={saved} />);
+
+    // Another client changes the topics after this editor has opened.
+    if (edit === 'title') {
+      server = { ...initial, learning_topics: ['remote'] };
+      await user.type(screen.getByLabelText('1. 知识名称 *'), ' R2');
+    }
+    if (edit === 'topics') {
+      await user.type(screen.getByPlaceholderText('每行输入一个学习要点'), '{Enter}three');
+    }
+    await user.click(screen.getByRole('button', { name: '保存修改' }));
+    if (edit === 'unchanged') {
+      expect(request).not.toHaveBeenCalled();
+      expect(close).toHaveBeenCalledOnce();
+      return;
+    }
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual(
+      edit === 'title' ? { title: initial.title + ' R2' } : { learning_topics: ['one', 'two', 'three'] },
+    );
+    if (edit === 'title') expect(server.learning_topics).toEqual(['remote']);
+  });
+});

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   Clock3,
   Info,
@@ -47,6 +47,8 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
   const requestSeqRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
+  // A delayed write must trigger the current render's query, not its original filters.
+  const [refreshKey, refreshAfterWrite] = useReducer((key: number) => key + 1, 0);
   const loadData = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -96,7 +98,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
     return () => {
       abortRef.current?.abort();
     };
-  }, [loadData]);
+  }, [loadData, refreshKey]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -117,7 +119,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
     try {
       await deleteStudyLog(log.id);
       showToast('已删除学习记录');
-      loadData();
+      refreshAfterWrite();
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -380,7 +382,7 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
         onClose={() => setModalOpen(false)}
         onSaved={(log) => {
           showToast(`已记录 ${log.duration_minutes} 分钟学习时长`);
-          loadData();
+          refreshAfterWrite();
         }}
       />
     </div>
