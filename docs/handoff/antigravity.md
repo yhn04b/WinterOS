@@ -184,3 +184,17 @@ grep -rnEi 'localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|https?://' --exclude-d
 ```
 
 集成后从根目录运行 `scripts/start.sh --dev`。人工验收时分别延迟任务 PATCH 和学习记录 DELETE，切换筛选并模拟 GET 与写入先后失败，核对操作对象、关闭按钮及列表重试。每页仅保留一条操作错误。未验证真实网络、真机、后端及独立复审。导出测试仍有 jsdom 导航未实现提示。未推送，待协调者集成。
+
+## M1-FE-R3 · M1-P2-005 · Codex 返修
+
+- dev/frontend 起点 42325bfbe7282761dc9680abae9014ebe80cc0db，git merge --no-ff bb6be09cd2999b9382786f5db9e64f396c952c7a 成功，合并提交 dcf256ed18b8b12e00eccaca685e681f9249697e。实现与测试 4d0ef7e7778e31f134bdc08bcfb5f785fd286321。
+- frontend/src/components/NodeDetailDrawer.tsx 按节点和会话代次隔离写入结果，切换或关闭时清理状态，重试复用可取消加载。frontend/src/pages/KnowledgeTreePage.tsx 仅关闭仍选中被删节点的抽屉。保留成功刷新与删除提示，API v1.0 相对路径 /api/v1 未变。
+- frontend/src/__tests__/knowledgeTree.test.tsx 新增 PATCH、DELETE、重试各成功与失败两例。以下命令均在 frontend/ 执行，计数依次为通过/失败/跳过。
+- npm run test -- knowledgeTree -t M1-P2-005 原实现退出 1，0/6/3。输出摘要为 6 failed | 3 skipped (9)，新节点按钮禁用或仍显示删除中、旧警告或错误残留、删除后 dialog 消失、重试后找不到 NumPy 标题。修复后同命令退出 0，6/0/3，其余三例因过滤跳过。
+- npm run typecheck 退出 0，npm run test 退出 0（8 个文件，54/0/0），npm run build 退出 0。运行时主机扫描如下，rg 退出 1 表示零命中。
+
+```sh
+rg -n -i 'https?://|wss?://|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]' src -g '!**/__tests__/**' -g '!**/test/**'
+```
+
+- 验证使用模拟 fetch，未覆盖真实后端、浏览器与 iPad、同一节点关闭重开时的延迟响应。切换不会撤销已发出的写请求。待协调会话执行 M1-INT-R3 集成、代理与单源冒烟及全新只读 Codex 独立复审。
