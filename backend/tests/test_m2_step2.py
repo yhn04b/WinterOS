@@ -790,7 +790,7 @@ def test_r1_min_date(client, days, logged):
         assert check(response)["current_streak_days"] == int(logged)
 
 
-@pytest.mark.parametrize("phase", ["before", "during", "after"])
+@pytest.mark.parametrize("phase", ["before", "queued", "during", "after"])
 def test_r2_cancel_pdf(client, tmp_path, monkeypatch, phase):
     paper_id = make_paper(client)["id"]
     url = f"{API}/papers/{paper_id}/pdf"
@@ -821,7 +821,27 @@ def test_r2_cancel_pdf(client, tmp_path, monkeypatch, phase):
         finally:
             finished.set()
 
+    queued_args = None
+
     async def run_at_boundary(func, *args, **kwargs):
+        nonlocal queued_args
+        if phase == "queued" and func is tracked_commit:
+            queued_args = args
+            limiter = anyio.CapacityLimiter(1)
+            limiter.acquire_on_behalf_of_nowait("busy")
+            try:
+                async def observe_queue():
+                    while not limiter.statistics().tasks_waiting:
+                        await asyncio.sleep(0)
+                    reached.set()
+
+                observer = asyncio.create_task(observe_queue())
+                try:
+                    return await run_sync(func, *args, limiter=limiter, **kwargs)
+                finally:
+                    observer.cancel()
+            finally:
+                limiter.release_on_behalf_of("busy")
         result = await run_sync(func, *args, **kwargs)
         if (phase == "before" and func is papers_service.os.replace) or (
             phase == "after" and func is tracked_commit
@@ -845,7 +865,12 @@ def test_r2_cancel_pdf(client, tmp_path, monkeypatch, phase):
                     await task
             finally:
                 release.set()
-            if phase != "before":
+            if phase == "queued":
+                assert not finished.is_set()
+                # Even if a dispatched worker starts late, it must not commit.
+                assert queued_args is not None
+                await asyncio.to_thread(tracked_commit, *queued_args)
+            elif phase != "before":
                 assert await asyncio.to_thread(finished.wait, 5)
 
     with monkeypatch.context() as patch:
@@ -856,8 +881,9 @@ def test_r2_cancel_pdf(client, tmp_path, monkeypatch, phase):
         asyncio.run(cancel_request())
 
     key = storage_key()
-    assert (key == old_key) == (phase == "before")
-    expected = b"%PDF-old" if phase == "before" else b"%PDF-new"
+    keep_old = phase in ("before", "queued")
+    assert (key == old_key) == keep_old
+    expected = b"%PDF-old" if keep_old else b"%PDF-new"
     path = tmp_path / "uploads" / "pdfs" / key
     assert upload_files(tmp_path) == [path]
     assert path.read_bytes() == expected

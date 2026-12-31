@@ -4,6 +4,7 @@ import os
 import re
 from contextlib import ExitStack
 from pathlib import Path
+from threading import Lock
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -195,7 +196,26 @@ def _check_paper(paper_id: str):
         require(db, "papers", paper_id)
 
 
-def _commit_pdf(paper_id: str, filename: str | None, new_key: str, total: int):
+class _PdfHandoff:
+    """Only one side may take ownership, even if a queued worker starts late."""
+
+    def __init__(self):
+        self._lock = Lock()
+        self._claimed = False
+
+    def claim(self) -> bool:
+        with self._lock:
+            if self._claimed:
+                return False
+            self._claimed = True
+            return True
+
+
+def _commit_pdf(
+    paper_id: str, filename: str | None, new_key: str, total: int, handoff: _PdfHandoff
+):
+    if not handoff.claim():
+        return  # Request was cancelled before the worker started.
     try:
         with transaction(write=True) as db:
             row = require(db, "papers", paper_id)
@@ -270,11 +290,17 @@ async def save_paper_pdf(paper_id: str, upload: UploadFile) -> dict:
             _cleanup_pdf(new_key)
         raise
     else:
-        # Once handed off, only the worker knows whether SQLite committed.
+        # Task.cancel() can interrupt a shielded wait for a thread token.
+        handoff = _PdfHandoff()
         with anyio.CancelScope(shield=True):
-            return await anyio.to_thread.run_sync(
-                _commit_pdf, paper_id, upload.filename, new_key, total
-            )
+            try:
+                return await anyio.to_thread.run_sync(
+                    _commit_pdf, paper_id, upload.filename, new_key, total, handoff
+                )
+            except BaseException:
+                if handoff.claim():
+                    _cleanup_pdf(new_key)
+                raise
     finally:
         await upload.close()
 
