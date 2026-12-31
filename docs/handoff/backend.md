@@ -43,3 +43,32 @@
 - [ ] 导出含进度的树，编辑并新增节点后合并，检查原进度。导入含环包应失败且无数据变化。
 - [ ] 在测试库替换树，验证同 ID 关联保留、移除节点仅解除关联。删除记录检查时长回退，删除任务检查其余记录仍在。
 - [ ] 下载全量 JSON 核对五组数据，恢复种子并刷新前端深层链接，最后 Ctrl+C 检查端口释放。
+
+## 2026-12-31 · M1-BE-R1 · Codex · 已返修，待集成复审
+
+工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`，分支 `dev/backend`。起点 `c25eb8116f12a194f8a51ed6c5db1b78b328c729`，执行 `git merge --no-ff 27ec43efa6a28fc7af0a2b179e066dec76baa3cf` 成功，合并提交 `45442e9bb1026b3ca5fcf590500b4bec5dee5d38`。API v1.0 / D-007。实现提交 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`。
+
+- M1-P1-001：核查 tree.py 和 activity.py 均读取当前值并按 exclude_unset 合并，无需改路由。在 `backend/tests/test_api.py` 新增双客户端先后写入与回读，验证改标题保留掌握三字段、同值确认刷新 manual 和时间但不告警、实际变化提醒、任务显式 null 和 0。
+- M1-P2-001：`scripts/start.sh` 导出 WINTER_PORT，`backend/tests/test_start.py` 检查 npm 子进程实际收到默认及自定义值。
+- M1-P2-003：`backend/app/data/bci_seed_tree.json` 仅改 math_linear_algebra 与 eeg_channels 的练习，拆分纸笔必做及可选核对，分别建议 python_numpy、python_plot。test_api.py 验证原前置不变，8 领域、32 节点、47 边、无环，三级时长 1320 / 645 / 285 分钟。新库加载、重启保留自定义练习、显式合并模板保留掌握三字段均通过。
+
+### 测试报告
+
+在上述目录执行 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/pytest -v backend/tests --tb=short`，每例另用 tmp_path。最终退出码 0，耗时 4.42 秒。另执行 `backend/.venv/bin/ruff check backend/tests`、`bash -n scripts/start.sh`、`git diff --check` 均退出 0。
+
+| 文件 | 收集 | 通过 | 跳过 | 失败 |
+|---|---:|---:|---:|---:|
+| test_api.py | 23 | 23 | 0 | 0 |
+| test_start.py | 4 | 4 | 0 | 0 |
+
+启动测试均从含空格的临时副本运行。--build 返回构建页，SIGINT 后释放端口。--dev 自定义端口配 SIGTERM、默认参数配 SIGINT，均检查后端健康、npm 端口值及退出后端口释放。首轮 25 通过、1 跳过、1 失败，8000 不可绑定，冲突退出码预期 1 实测 3。调整夹具先断言 Uvicorn 参数为 8000 再改用空闲端口监听。另用独立套接字制造冲突，确认报 Address already in use、脚本退出 3、原监听保留、临时前端端口未占用。
+
+### 风险、启动及人工验收
+
+- 一条 Starlette/httpx 弃用警告。未实际绑定 8000，使用临时 npm 项目，真实 Vite 代理待集成验证。同字段并发覆盖仍属 v1.0 限制。旧库重启不会自动替换练习，显式合并会覆盖同 ID 教学内容。
+- 集成后选空闲端口运行 `WINTER_DATA_DIR="$(mktemp -d)" WINTER_PORT=18080 ./scripts/start.sh --dev`。默认单源启动沿用上节方法。
+- [ ] 在 Vite 页面核对 /api/v1/health 通过代理访问指定后端，退出后检查端口释放。
+- [ ] 双窗口分别更新掌握状态与标题、记录时长与改任务备注，刷新核对各项保留，再清空关联并归零。
+- [ ] 在新测试库查看两节点的必做与可选练习，核对图谱前置，标记掌握后合并模板并回读进度。
+
+请协调会话集成后安排独立工程复审与教学复核，再交用户验收。未推送。

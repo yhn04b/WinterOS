@@ -37,10 +37,10 @@ fi
 export WINTER_DATA_DIR="${WINTER_DATA_DIR:-$PWD/data}"
 mkdir -p "$WINTER_DATA_DIR"
 host=${WINTER_HOST:-127.0.0.1}
-port=${WINTER_PORT:-8000}
-echo "Winter OS http://$host:$port"
-echo "私网示例 tailscale serve --bg http://127.0.0.1:$port"
-server=("$py" -m uvicorn backend.app.main:app --host "$host" --port "$port")
+export WINTER_PORT="${WINTER_PORT:-8000}"
+echo "Winter OS http://$host:$WINTER_PORT"
+echo "私网示例 tailscale serve --bg http://127.0.0.1:$WINTER_PORT"
+server=("$py" -m uvicorn backend.app.main:app --host "$host" --port "$WINTER_PORT")
 if ((!dev)); then exec "${server[@]}"; fi
 
 echo "Vite http://127.0.0.1:5173"
