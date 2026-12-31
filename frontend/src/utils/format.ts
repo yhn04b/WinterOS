@@ -86,6 +86,8 @@ export function isSafeHttpUrl(raw: string): boolean {
   }
 }
 
+export const FIRST_WEEK = '0001-01-01';
+export const LAST_WEEK = '9999-12-27';
 export const LAST_GOAL_WEEK = '9999-12-20';
 
 export function getWeekStartDateString(dateStr?: string): string {
@@ -102,11 +104,15 @@ export function getWeekStartDateString(dateStr?: string): string {
 }
 
 export function shiftWeekStartString(weekStart: string, deltaWeeks: number): string {
-  return shiftDateString(weekStart, deltaWeeks * 7);
+  const monday = getWeekStartDateString(weekStart);
+  const shifted = shiftDateString(monday, deltaWeeks * 7);
+  if (shifted.length !== 10) return deltaWeeks < 0 ? FIRST_WEEK : LAST_WEEK;
+  if (shifted < FIRST_WEEK) return FIRST_WEEK;
+  return shifted > LAST_WEEK ? LAST_WEEK : shifted;
 }
 
 export function formatWeekRange(weekStart: string): string {
-  const weekEnd = shiftDateString(weekStart, 6);
+  const weekEnd = weekStart === LAST_WEEK ? '9999-12-31' : shiftDateString(weekStart, 6);
   return `${weekStart} ~ ${weekEnd}`;
 }
 
