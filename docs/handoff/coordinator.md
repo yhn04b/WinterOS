@@ -245,3 +245,17 @@
   - 前端（`M2-FE-2`）：发现 1 P1 + 2 P2 — `M2-S2-P1-1`（复盘切换日期/周期未清草稿且加载中/失败未禁用保存删除）、`M2-S2-P2-1`（仅查最近 30 条导致超限历史空白覆盖风险）、`M2-S2-P2-2`（总览领域分布 `.slice(0, 6)` 丢弃 `transformer_pretrain`/`labram_repro`）。
 - **返修派单**：`M2-FE-2-R1` 交由 **Antigravity 前端会话**（`worktrees/frontend` / `dev/frontend`，起点 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`），要求**强制先红后绿**，仅改 `frontend/**` 与 `docs/handoff/antigravity.md`，使用 `git merge --no-ff <本次main派发完整40位哈希>` 同步。
 - **下一步**：`M2-FE-2-R1` 交付集成后，重新执行全新只读 agy 快速复审；`PASS` 后再进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · `M2-FE-2-R1` 已集成至 `integration`（Step 2 R1 快速复审待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-FE-2-R1` **待快速复审**；`M2-Step2-Review` R1 **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - Step 2 首审结论基准（`integration`）：`714270a23a2bf556ebec5ec53464186f80a5e587`
+  - `M2-FE-2-R1`（`dev/frontend`）：交接 `8204dab224857edb9ec539b60e2881b779d64380`（实现 `9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`）
+  - `integration` 代码合并：`cd9c615f60daf67b10bffe5871b2a61d231d2795`（无冲突、零后端改动）
+  - `integration` 复审目标：`52af98943ac8e8995059450ec06d51bad2859558`（记录于 `docs/handoff/review.md`）
+- **协调者隔离验证摘要**（不替代独立复审证据）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（13 文件 / 78 passed）；
+  - 后端：临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（41 passed, 1 warning）；
+  - 单源 `./scripts/start.sh`（端口 `18100`）4/4 靶向冒烟通过（health+SPA、31 条每日复盘下 `limit=30` 缺旧日期而精确查询命中、`labram_repro` 30 分钟在 8 领域分析中可见、`SIGINT` 退出 `0` 释放端口）。
+- **下一步**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 2 R1 快速复审；`PASS` 后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。**暂不合入 `main`，禁止 `git push`。**
