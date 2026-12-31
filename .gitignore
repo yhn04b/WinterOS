@@ -6,3 +6,19 @@ smoke/
 
 # Local linked Git checkouts, separate from application sources
 /worktrees/
+
+# Application runtime data and local backups
+/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Backend Python environment & test caches
+backend/.venv/
+.venv/
+.pytest_cache/
+*.pyc
+
+# Frontend dependencies & build outputs
+frontend/node_modules/
+frontend/dist/
