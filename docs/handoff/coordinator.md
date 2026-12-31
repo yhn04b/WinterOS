@@ -135,3 +135,18 @@
   - 独立测试：R2 前端 Vitest 48/48、`tsc --noEmit`、Vite 构建通过；后端隔离 `pytest` 27/27（1 条弃用警告）；四组 R2 测试反测 R1 实现 26 通过 / 12 预期失败；额外双请求并发错误测试 6/6 全通过；跨节点抽屉竞态测试 R1/R2 均失败。精确模型标识需由调用方核实并记录。协调者集成记录未计入独立证据。
 - **派单决策（依 D-009）**：M1 处于大环节收官阶段，将 `M1-FE-R3` 交由 **Codex** 在 `worktrees/frontend`（分支 `dev/frontend`，起点 `42325bfbe7282761dc9680abae9014ebe80cc0db`）仅修复 `M1-P2-005`（强制先红后绿）；完成后再重新集成生成 `R3`，交**全新只读 Codex（`gpt-6.3-astra`）**复审。
 - **真实状态 / 红线**：等待用户转发 `M1-FE-R3` 给可写 Codex 会话并回传交付哈希。**暂停 M2，不得提前合入 main，禁止 git push。**
+
+## 2026-12-31 · M1-INT-R3 重新集成（待全新只读 Codex 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M1-INT-R3` 待全新只读 Codex（`gpt-6.3-astra`）正式复审｜主仓库协调会话
+- **已核实完整哈希**：
+  - R2 复审目标：`1be71bf5850ebc04d17e3074f4764e501b9524ae`（`CONDITIONAL PASS`：原 7 项全关闭，新增 P2 `M1-P2-005`）
+  - `dev/backend`（无改动）：`0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`
+  - `M1-FE-R3`（`dev/frontend`）：派单合并 `dcf256ed18b8b12e00eccaca685e681f9249697e`、实现与测试 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`、交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`
+  - R3 代码合并提交（`integration`）：`c342371dc60a894cbd888cdf3ed0a7c22758f058`（`--no-ff` 零冲突合入，确认 R2 为其祖先）
+  - **正式复审目标 R3（`integration` HEAD）**：`e715999f8e4cc0af5fc36b36ffb52632fa1ba525`（证据位置：`docs/handoff/review.md`）
+- **协调者隔离集成验证摘要**（不替代独立正式复审）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（Vitest 8 文件 / 54 项通过）。
+  - 后端：`backend/.venv/bin/pytest -v backend/tests --tb=short` 退出码 `0`（`test_api.py` 23/23、`test_start.py` 4/4，1 条弃用警告）。
+  - 真实联调：单源 `./scripts/start.sh`（`18096`）A1–A5 通过；真实 `--dev`（`WINTER_PORT=18097`）Vite 代理转发 `health`/`tasks` 均 200，`SIGINT` 释放双端口。
+- **停止条件**：交由全新只读 Codex（`gpt-6.3-astra`）正式复审 `git diff 1be71bf5850ebc04d17e3074f4764e501b9524ae..e715999f8e4cc0af5fc36b36ffb52632fa1ba525`（严禁复用返修会话）；不可用须暂停汇报不自动换模型。PASS 后出具 M1 四件套等待用户人工体验与授权后再合入 `main`，**暂停 M2，禁止 git push**。
