@@ -449,7 +449,7 @@ export function KnowledgeTreePage({
           onRefreshHealth?.();
         }}
         onNodeDeleted={(deletedId) => {
-          setSelectedNodeId(null);
+          setSelectedNodeId((prev) => (prev === deletedId ? null : prev));
           showToast(`已删除节点 ${deletedId}，关联历史任务和学习记录已保留`);
           refreshAfterWrite();
           onRefreshHealth?.();

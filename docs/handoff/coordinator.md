@@ -110,3 +110,28 @@
   - 预审隔离验证：R2 仓库 43 项 + 2 项独立用例共 45/45 通过、`tsc --noEmit` 与构建通过；仅 `lateerror.test.tsx` 失败。未验证 R2 集成后端、真机 iPad 或私网。
 - **协调决策**：改动极小且边界清晰，先交由 Codex 在 `dev/frontend`（起点 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`）拆分 `loadError` 与 `actionError` 彻底消除该 P2（不新增缺陷编号），再一次性推进 `M1-INT-R2` 重新集成、全栈隔离回归与全新只读 Codex（`gpt-6.3-astra`）正式复审。
 - **真实状态 / 红线**：等待用户转发补修指令给 Codex（`worktrees/frontend`）并回传交付哈希。**暂停 M2，不得提前合入 main，禁止 git push。**
+
+## 2026-12-31 · M1-INT-R2 重新集成与新路线 D-009 落盘（待大环节正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M1-INT-R2` 待全新只读 Codex（`gpt-6.3-astra`）大环节正式复审｜主仓库协调会话
+- **已核实完整哈希**：
+  - R1 复审目标：`ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（FAIL：5 项已解决、2 项部分解决）
+  - `dev/backend`（无改动）：`0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`
+  - `M1-FE-R2` 最终交接（`dev/frontend`）：`42325bfbe7282761dc9680abae9014ebe80cc0db`（首轮实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055` / P2 补修实现 `44c21070b705ac83acad8bda1d5745462d342a8b`）
+  - R2 代码合并提交（`integration`）：`020d2b0f256186db5bea10bb63974b5ac729237e`（`--no-ff` 零冲突合入，确认 R1 为其祖先）
+  - **正式复审目标 R2（`integration` HEAD）**：`1be71bf5850ebc04d17e3074f4764e501b9524ae`（证据位置：`docs/handoff/review.md`）
+- **协调者隔离集成验证摘要**（不替代独立正式复审）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（Vitest 8 个文件 48 项通过，含 `lateerror.test.tsx` 5 项）。
+  - 后端：`backend/.venv/bin/pytest -v backend/tests --tb=short` 退出码 `0`（`test_api.py` 23/23、`test_start.py` 4/4，1 条弃用警告）。
+  - 真实联调：单源 `./scripts/start.sh`（`18094`）确认 Vite 页、SPA 回退、8/32/47、`learning_topics: ["one\ntwo", "three"]` 仅改标题保持原样与 `SIGINT` 端口释放；真实 `--dev`（`WINTER_PORT=18095`）Vite 代理转发 `health`/`tasks` 均 200，`SIGINT` 释放双端口。
+- **新路线落盘（D-009）**：自 M2 起前端开发与小环节返修回归 agy 前端会话，小环节由全新独立只读 agy 会话复审，大环节收官由全新只读 Codex（`gpt-6.3-astra`）复审并由 Codex 修改至通过（修改与复审严禁复用）；教学内容审查继续由主仓库协调会话负责。M1 当前处于大环节收官，直接进入最终独立 Codex 正式复审。
+- **停止条件**：若 Codex 审查不可用必须暂停汇报，未经用户确认不得切换模型。即使复审 PASS，仍须停在 M1 等待用户人工体验与授权后再合入 `main`，**暂停 M2，禁止 git push**。
+
+## 2026-12-31 · M1-INT-R2 复审结论与 M1-FE-R3 / M1-INT-R3 派单（等待回执）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M1-INT-R2` 为 `CONDITIONAL PASS`（新增 P2 转 R3 返修）；`M1-FE-R3` **待转发（等待回执）**｜主仓库协调会话
+- **R2 独立正式复审结果**（复审目标 `R2 = 1be71bf5850ebc04d17e3074f4764e501b9524ae`；`worktrees/integration` 当前保持干净不动）：
+  - 结论：**`CONDITIONAL PASS`** — 原有 7 项缺陷（`M1-P1-001..003`、`M1-P2-001..004`）**全部已解决**，P0=0、P1=0；新增 1 项前端 P2 **`M1-P2-005`**（`NodeDetailDrawer.tsx:120-158` 与 `KnowledgeTreePage.tsx:440-456` 跨节点异步竞态，R1 与 R2 均已复现）。
+  - 独立测试：R2 前端 Vitest 48/48、`tsc --noEmit`、Vite 构建通过；后端隔离 `pytest` 27/27（1 条弃用警告）；四组 R2 测试反测 R1 实现 26 通过 / 12 预期失败；额外双请求并发错误测试 6/6 全通过；跨节点抽屉竞态测试 R1/R2 均失败。精确模型标识需由调用方核实并记录。协调者集成记录未计入独立证据。
+- **派单决策（依 D-009）**：M1 处于大环节收官阶段，将 `M1-FE-R3` 交由 **Codex** 在 `worktrees/frontend`（分支 `dev/frontend`，起点 `42325bfbe7282761dc9680abae9014ebe80cc0db`）仅修复 `M1-P2-005`（强制先红后绿）；完成后再重新集成生成 `R3`，交**全新只读 Codex（`gpt-6.3-astra`）**复审。
+- **真实状态 / 红线**：等待用户转发 `M1-FE-R3` 给可写 Codex 会话并回传交付哈希。**暂停 M2，不得提前合入 main，禁止 git push。**
