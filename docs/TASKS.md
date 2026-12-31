@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 Step 1 快速复审 **`PASS`**；V1 / M2 Step 2 快速复审 **`FAIL`**（后端 0 缺陷通过；前端 1 P1 + 2 P2），已派发前端小环节返修 **`M2-FE-2-R1`**，待转发（等待回执）。**
+**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 大环节收官正式复审 **`M2-INT` 为 `FAIL`**（P0=0 / P1=1 / P2=5，M1 原 8 项零回归）；已依 D-009 / D-011 派发 Codex 收官返修 **`M2-BE-R1`** 与 **`M2-FE-R1`**，待转发（等待回执）。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -21,10 +21,13 @@
 | M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 已完成（已合入 `main` `9b5791f`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 `R3 = e715999f8e4cc0af5fc36b36ffb52632fa1ba525`；结论 `dec42c111a3eacbbda5218f972f483617cde3e1b`（`PASS`）；用户已验收 |
 | M2-BE-1 | M2 Step 1 后端：`0002` 增量迁移、升级内置大一 GPT 种子、节点笔记 API、文献与 PDF API | 已完成（Step 1 快速复审 PASS，待 M2 收官合入 `main`） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 1）；交接 `de927347c32316facfb64bb894c9e9b526273379`（实现 `64ad2b08fda9406a646a6852cc82657cb01e6061`） |
 | M2-FE-1 | M2 Step 1 前端：Markdown+KaTeX 节点笔记、文献库与 PDF.js 预览、2 项抽屉回归补测 | 已完成（Step 1 快速复审 PASS，待 M2 收官合入 `main`） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 1）；交接 `e4670f459fae6bbf94a2e38f38653f7c159b4a0f`（实现 `a2f0c7ab348a751db947a337303ab0bbbde73b09`） |
-| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计、导出 v1.1 + 收口 `M2-S1-P2-3` | 已通过 Step 2 快速复审（后端 0 缺陷，待 `M2-FE-2-R1` 复验后入 `M2-INT`） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；交接 `1737ed118a43e76e1f904cfaaeaed70574138132`（实现 `41d15cf27fe32732161a30cc796e465e5367fe33`） |
-| M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 复审未通过（转 `M2-FE-2-R1` 返修） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`） |
-| M2-FE-2-R1 | M2 Step 2 前端返修：修复 `M2-S2-P1-1`（复盘切换串稿/误写误删）、`M2-S2-P2-1`（>30 条历史精确查询）、`M2-S2-P2-2`（总览展示全部 8 领域） | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1；强制先红后绿；起点 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65` |
-| M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | API v1.1 全量；通过后交用户人工验收再入 M3 |
+| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计、导出 v1.1 + 收口 `M2-S1-P2-3` | 已完成（Step 2 快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；交接 `1737ed118a43e76e1f904cfaaeaed70574138132`（实现 `41d15cf27fe32732161a30cc796e465e5367fe33`） |
+| M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 已完成（R1 返修后快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`） |
+| M2-FE-2-R1 | M2 Step 2 前端返修：修复 `M2-S2-P1-1`（复盘切换串稿/误写误删）、`M2-S2-P2-1`（>30 条历史精确查询）、`M2-S2-P2-2`（总览展示全部 8 领域） | 已完成（Step 2 R1 快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1；交接 `8204dab224857edb9ec539b60e2881b779d64380`（实现 `9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`） |
+| M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 首审未通过（`FAIL`：0 P0 / 1 P1 / 5 P2，转 R1 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`；M1 原 8 项零回归 |
+| M2-BE-R1 | M2 收官后端返修：`M2-INT-P1-001`、`P2-001`、`P2-003`（后端）、`P2-004` | 待转发（等待回执） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011） | API v1.1（含周一/极端日期澄清）；强制先红后绿；起点 `1737ed118a43e76e1f904cfaaeaed70574138132` |
+| M2-FE-R1 | M2 收官前端返修：`M2-INT-P2-002`、`P2-003`（前端）、`P2-005` | 待转发（等待回执） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011） | API v1.1（含周一约束澄清）；强制先红后绿；起点 `8204dab224857edb9ec539b60e2881b779d64380` |
+| M2-INT-R1 | M2 R1 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 待 `M2-BE-R1` / `M2-FE-R1` 交付后集成并复审；严禁复用返修会话 |
 
 ---
 
@@ -318,10 +321,10 @@
 - **测试与验证要求**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 扫描与 `rehype-raw` 禁用检查；新增 Vitest 覆盖 `M2-S1-P2-1/2` 回归、专注计时启动/恢复/结束不改掌握/取消/409、每周目标 CRUD 与进度、每日/每周复盘编辑预览与 XSS 防护、总览轻量 SVG 统计图与空态。
 - **交付回执**：先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险。禁止 `git push`。
 
-### `M2-Step2-Review`（首轮 `FAIL`，转 `M2-FE-2-R1` 返修）
+### `M2-Step2-Review`（已完成：`R1 PASS`）
 
-- **状态**：首轮复审 **`FAIL`**（P0=0 / P1=1 / P2=2；Step 1 三项 P2 全部彻底收口，后端 0 缺陷无需返修）。
-- **复审目标**：`de8c30e2415b61af5dfb1ab8919c6634c0ea3716`（差异基准 `51d2f467c2c1264f20466c5a41af612c9ad1b799`），结论记录于 `integration:docs/handoff/review.md`。
+- **结论**：已完成（**R1 `PASS`：P0=0 / P1=0 / P2=0**；`M2-S2-P1-1`、`M2-S2-P2-1`、`M2-S2-P2-2` 全部关闭，4 条新增回归在旧基线 `714270a` 4/4 红测、在 `52af989` 全绿，额外 3/3 边界探针及后端 `pytest` 41/41 通过）。
+- **首轮记录**：`FAIL`（`714270a23a2bf556ebec5ec53464186f80a5e587`）；**R1 通过目标**：`52af98943ac8e8995059450ec06d51bad2859558`（结论写入 `integration:docs/handoff/review.md`）。
 
 ### `M2-FE-2-R1` · Step 2 前端小范围返修（Antigravity 前端 · `worktrees/frontend` · 分支 `dev/frontend`）
 
@@ -345,9 +348,68 @@
      - 回归测试：模拟仅 `labram_repro` 有时长时，总览「按领域时长分布」卡片完整渲染第 7、8 领域。
 - **交付回执**：先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；回报先红后绿证据、实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险。禁止 `git push`。
 
-### `M2-INT`（草拟）
+### `M2-INT` · M2 大环节收官全栈工程正式复审（首审 `FAIL`，转 R1 返修）
 
-- 在 `worktrees/integration` 集成全量 M2，交由**全新只读 Codex（`gpt-6.3-astra`）会话**正式全栈工程复审；发现问题由 Codex 在对应工作区修改至全新只读 Codex `PASS`，再出具 M2 四件套待用户人工验收与授权。
+- **首审结论**：**`FAIL`**（P0=0 / P1=1 / P2=5；M1 原 8 项缺陷零回归；复审目标 `0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`；精确模型标识 `gpt-6.3-astra` 由调用方核实）。
+- **结论记录**：`integration:docs/handoff/review.md`。
+
+---
+
+## M2-INT 首审缺陷台账与 R1 收官返修派单（D-009 / D-011）
+
+> 返修归属：依 [DECISIONS.md](DECISIONS.md) D-009 / D-011，大环节收官复审发现的问题统一由 **Codex** 在对应工作区修改至全新只读 Codex 复审 `PASS`（**修改会话与复审会话严禁复用**）。
+> 契约版本：[API.md](API.md)（v1.1，已澄清 4.10/4.12 周一约束与 4.13 极端日期边界）。
+> 同步方式：双端确认工作区干净后执行 `git merge --no-ff <本次main派发完整40位哈希>`（零路径冲突；严禁 `reset`/`rebase`/`git push`）。
+
+### 首审缺陷台账（P0=0，P1=1，P2=5）
+
+| 缺陷编号 | 级别 | 责任方 | 位置 | 状态 |
+|---|---|---|---|---|
+| M2-INT-P1-001 | P1 | 后端（Codex） | `services/papers.py:176-181,228-248,265-283`、`db.py:28-35` | 待返修（`M2-BE-R1`） |
+| M2-INT-P2-001 | P2 | 后端（Codex） | `db.py:25-35`、`routers/papers.py:44-46`、`services/papers.py:189-239` | 待返修（`M2-BE-R1`） |
+| M2-INT-P2-002 | P2 | 前端（Codex） | `DashboardPage.tsx:96-122,188-192,762-766` | 待返修（`M2-FE-R1`） |
+| M2-INT-P2-003 | P2 | 后端 + 前端 + 文档 | `schemas.py:174`、`routers/learning.py:20-36`、`services/learning.py:245-268`、`WeeklyGoalFormModal.tsx:101-126,228-235` | 待返修（双端 + 文档已澄清） |
+| M2-INT-P2-004 | P2 | 后端（Codex） | `services/learning.py:28-30,286-289,327-331` | 待返修（`M2-BE-R1`） |
+| M2-INT-P2-005 | P2 | 前端（Codex） | `PapersPage.tsx:80,196-313,533`、`PlanReviewPage.tsx:81,290-322,551` | 待返修（`M2-FE-R1`） |
+
+### `M2-BE-R1` · 后端收官返修（Codex · `worktrees/backend` · 分支 `dev/backend`）
+
+- **当前状态**：待转发（等待回执）
+- **起点提交**：`1737ed118a43e76e1f904cfaaeaed70574138132`（确认干净后 `git merge --no-ff <本次main派发完整40位哈希>`）
+- **允许改动路径**：`backend/**`、`docs/handoff/backend.md`
+- **禁止改动路径**：`frontend/**`、`scripts/**`、`docs/`（除 `docs/handoff/backend.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **强制流程（先红后绿）**：先为 4 项缺陷编写正式 `pytest` 回归测试并在未修复代码上确认失败，再实施最小修复并全量重跑测试。
+- **返修清单**：
+  1. **`M2-INT-P1-001` + `M2-INT-P2-001`（PDF 事务/文件一致性 + 缩短 SQLite 写锁）**：
+     - 上传/替换拆为：事务外预检文献是否存在 + 流式落盘校验（≤50 MiB、`%PDF-` 魔数早退）→ 短 SQLite 写事务重验文献存在、读取旧 `pdf_storage_key`、更新元信息并组装响应 → **事务成功提交后再尽力清理旧文件**（清理失败记警告不破坏已提交 `200` 响应）→ 若事务或提交失败，回滚保留旧文件并尽力清理新文件。
+     - `DELETE /pdf` 与 `DELETE /papers/{id}` 同理先提交数据库事务，再尽力删除磁盘旧文件。
+     - 补测：替换中途 `get_paper` / 提交失败后原 PDF 仍可下载且内容一致；文件清理失败不影响 `200`；慢盘写入期间并发复盘保存正常返回 `200` 不超时。
+  2. **`M2-INT-P2-003`（后端周一约束）**：
+     - `POST/PATCH /api/v1/weekly-goals` 的 `week_start`（及 `GET` 若传 `week_start`）与 `PUT/DELETE /api/v1/reflections/weekly/{period_key}` 强制校验周一（`weekday() == 0`），非周一返回 `422 VALIDATION_ERROR`；补测周二 `2026-12-29` 返回 `422` 而周一 `2026-12-28` 通过。
+  3. **`M2-INT-P2-004`（极端合法日期边界）**：
+     - `week_start + 6天` 溢界（最晚 `9999-12-20`，如 `9999-12-27`）与 `analytics` `end_date - (days - 1)` 低于 `0001-01-01`（如 `end_date=0001-01-01&days=14`）返回 `422 VALIDATION_ERROR`；`current_streak_days` 遇 `date.min` 安全终止；补测 `end_date=0001-01-01&days=1`（`200`）、`days=14`（`422`）、`week_start=9999-12-27`（`422`）。
+- **验证与回执**：独立临时 `WINTER_DATA_DIR` 下**前台**运行完整 `pytest -v backend/tests --tb=short`（含 `test_start.py`）、`ruff check backend/app backend/tests`、`pip check`、`git diff --check`。先提交实现与测试，再追加 `docs/handoff/backend.md` 并提交；严禁 `git push`。
+
+### `M2-FE-R1` · 前端收官返修（Codex · `worktrees/frontend` · 分支 `dev/frontend`）
+
+- **当前状态**：待转发（等待回执）
+- **起点提交**：`8204dab224857edb9ec539b60e2881b779d64380`（确认干净后 `git merge --no-ff <本次main派发完整40位哈希>`）
+- **允许改动路径**：`frontend/**`、`docs/handoff/antigravity.md`
+- **禁止改动路径**：`backend/**`、`scripts/**`、`docs/`（除 `docs/handoff/antigravity.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **强制流程（先红后绿）**：先为 3 项缺陷编写正式 Vitest 回归测试并在未修复代码上确认失败，再实施最小修复并全量重跑校验与构建。
+- **返修清单**：
+  1. **`M2-INT-P2-002`（`DashboardPage.tsx` 基础 `loadData()` 防乱序）**：
+     - 为基础 `loadData()`（含 `getProgressOverview`、`getTasks`、`getTree`、`getFocusSessions`）增加 `AbortController` 与单调请求序号，全面保护成功、失败及 `finally`，避免刷新或保存学习记录后晚到旧响应覆盖最新数据。
+     - 补测：刷新乱序（新先回旧后回）与保存学习记录后乱序。
+  2. **`M2-INT-P2-003`（`WeeklyGoalFormModal.tsx` 及 `PlanReviewPage.tsx` 周一约束）**：
+     - 周目标表单选择非周一日期时自动归一化到所属周一（或显式校验阻止非周一提交并清晰提示所属周一起止），确保与后端 `API v1.1` 周一口径完全一致；补测。
+  3. **`M2-INT-P2-005`（`PapersPage.tsx` / `PlanReviewPage.tsx` 跨记录并发禁用保护）**：
+     - 将单一 `busyPaperId` / `busyGoalId` 改为按记录 ID 计数的集合/Map（如 `Record<string, number>`），每个写操作结束仅释放自身记录的忙碌计数，防止 A/B 交叉完成提前解除仍在运行记录的按钮禁用；补测文献与周目标 A/B 交叉完成顺序。
+- **验证与回执**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描。先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；严禁 `git push`。
+
+### `M2-INT-R1`（草拟）
+
+- `M2-BE-R1` 与 `M2-FE-R1` 交付回执后，集成至 `worktrees/integration`，交**全新只读 Codex（`gpt-6.3-astra`）会话**正式复审（严禁复用返修会话）；`PASS` 后整理 M2 四件套待用户人工验收与授权。
 
 ---
 
