@@ -7,11 +7,11 @@
 | 用途 | 本机入口 | 分支 |
 |---|---|---|
 | 规划、任务派发、稳定版本 | `~/Projects/Winter-OS` | `main` |
-| Antigravity 前端 | `~/Projects/Winter-OS-Frontend` | `dev/frontend` |
-| Codex 后端 | `~/Projects/Winter-OS-Backend` | `dev/backend` |
-| 集成、独立审查 | `~/Projects/Winter-OS-Integration` | `integration` |
+| Antigravity 前端 | `~/Projects/Winter-OS/worktrees/frontend` | `dev/frontend` |
+| Codex 后端 | `~/Projects/Winter-OS/worktrees/backend` | `dev/backend` |
+| 集成、独立审查 | `~/Projects/Winter-OS/worktrees/integration` | `integration` |
 
-后三个入口是指向 Git Worktree 的符号链接。移动主仓库或清理 Worktree 前请检查 `git worktree list`，不要删除目标目录。详见[交接流程](docs/handoff/README.md)和[任务看板](docs/TASKS.md)。
+后三个目录是独立 Git Worktree，均放在项目内部。业务源码仍按各自仓库根目录下的 `frontend/` 和 `backend/` 组织。移动主仓库或清理 Worktree 前请检查 `git worktree list`，不要删除目标目录。详见[交接流程](docs/handoff/README.md)和[任务看板](docs/TASKS.md)。
 
 ## 日常使用
 
