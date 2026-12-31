@@ -281,13 +281,13 @@ def upsert_reflection(db, period_type: str, period_key: str, body) -> dict:
 
 
 def delete_reflection(db, period_type: str, period_key: str) -> dict:
-    if period_type == "weekly":
-        _validate_monday(period_key)
     existing = db.execute(
         "SELECT 1 FROM reflections WHERE period_type=? AND period_key=?",
         (period_type, period_key),
     ).fetchone()
     if existing is None:
+        if period_type == "weekly":
+            _validate_monday(period_key)
         fail(
             "复盘记录不存在",
             404,
