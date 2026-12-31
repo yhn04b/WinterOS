@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已完成人工验收并合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2（完善学习功能）已启动，Step 1（`M2-BE-1` / `M2-FE-1`）待转发（等待回执）。**
+**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 Step 1 独立只读 agy 快速复审 **`PASS`**（P0=0 / P1=0 / P2=3 非阻断并入 Step 2 收口）；M2 Step 2（`M2-BE-2` / `M2-FE-2`）已正式派发，待转发（等待回执）。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -19,10 +19,10 @@
 | M1-INT-R2 | M1 R2 重新集成、回归验证与全新只读 Codex 独立复审 | 已完成（R2 CONDITIONAL PASS，新增 P2 已在 R3 闭环） | 协调会话 + 独立 Codex 工程复审 | 目标 R2 `1be71bf5850ebc04d17e3074f4764e501b9524ae` |
 | M1-FE-R3 | M1 小范围前端 R3 返修：详情抽屉跨节点异步竞态（`M1-P2-005`） | 已完成（已合入 `main` `9b5791f`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009 大环节收口规则） | API v1.0；交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`（实现 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`） |
 | M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 已完成（已合入 `main` `9b5791f`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 `R3 = e715999f8e4cc0af5fc36b36ffb52632fa1ba525`；结论 `dec42c111a3eacbbda5218f972f483617cde3e1b`（`PASS`）；用户已验收 |
-| M2-BE-1 | M2 Step 1 后端：`0002` 增量迁移、升级内置大一 GPT 种子、节点笔记 API、文献与 PDF API | 待转发（等待回执） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 1）；须保护 M1 既有数据不被种子覆盖 |
-| M2-FE-1 | M2 Step 1 前端：Markdown+KaTeX 节点笔记、文献库与 PDF.js 预览、2 项抽屉回归补测 | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 1）；禁用 `rehype-raw`，保留相对路径 `/api/v1` |
-| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计与导出 v1.1 | 草拟 | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；待 Step 1 快速复审通过后派发 |
-| M2-FE-2 | M2 Step 2 前端：每周目标、专注计时器、每日/每周复盘、轻量 SVG 统计图与导出 | 草拟 | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；待 Step 1 快速复审通过后派发 |
+| M2-BE-1 | M2 Step 1 后端：`0002` 增量迁移、升级内置大一 GPT 种子、节点笔记 API、文献与 PDF API | 已完成（Step 1 快速复审 PASS，待 M2 收官合入 `main`） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 1）；交接 `de927347c32316facfb64bb894c9e9b526273379`（实现 `64ad2b08fda9406a646a6852cc82657cb01e6061`） |
+| M2-FE-1 | M2 Step 1 前端：Markdown+KaTeX 节点笔记、文献库与 PDF.js 预览、2 项抽屉回归补测 | 已完成（Step 1 快速复审 PASS，待 M2 收官合入 `main`） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 1）；交接 `e4670f459fae6bbf94a2e38f38653f7c159b4a0f`（实现 `a2f0c7ab348a751db947a337303ab0bbbde73b09`） |
+| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计、导出 v1.1 + 收口 `M2-S1-P2-3` | 待转发（等待回执） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；须保护 `mastery_status` 与无 `pdf_storage_key` 泄露 |
+| M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；轻量 SVG/CSS 图表，禁用 `rehype-raw` |
 | M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | API v1.1 全量；通过后交用户人工验收再入 M3 |
 
 ---
@@ -255,17 +255,75 @@
   - Vitest 须覆盖：笔记编辑保存/预览与 KaTeX 渲染、XSS 注入（`<script>` 与 `<img onerror>`）不产生可执行脚本/危险属性、切节点不串笔记、文献筛选/CRUD/未掌握前置提醒、PDF 上传报错（`413`/`422`）与预览降级兜底入口、空数据态，以及上述 2 项 M1 R3 回归补测。
 - **交付回执**：先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险。禁止 `git push`。
 
-### `M2-Step1-Review`（草拟）
+### `M2-Step1-Review`（已完成：`PASS`）
 
-- `M2-BE-1` 与 `M2-FE-1` 均交付并回执后，按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 新开**全新独立 Antigravity（agy）只读会话**快速复审 Step 1（严禁复用前端开发会话、后端开发会话或协调会话）。通过后再派发 `M2-BE-2` / `M2-FE-2`。
+- **状态**：已完成（**`PASS`：P0=0 / P1=0 / P2=3 非阻断加固项并入 Step 2 收口**）。
+- **复审目标**：`dc80409b45876ca0e2da250360a07d2a6241f22b`（集成代码 `a9946eacfd0b3e1fbae053532dd46537f667a773`），对比基线 `fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`。
+- **结论记录**：已写入 `integration:docs/handoff/review.md`。
+- **并入 Step 2 收口的非阻断 P2 清单**：
+  - `M2-S1-P2-1`（前端）：`MarkdownRenderer.tsx` 未拦截协议相对 URL（`//host/...`）。
+  - `M2-S1-P2-2`（前端）：`pdfjs.ts` `loadPdfJs()` 会永久缓存失败的动态导入 Promise。
+  - `M2-S1-P2-3`（后端）：`services/papers.py` 纯中文文件名 ASCII 兜底退化为 `pdf.pdf`；`save_paper_pdf` 流式魔数校验未在首块尽早 `422` 失败。
 
 ---
 
-## M2 Step 2 与收官（草拟）
+## M2 Step 2 派单详情（API v1.1 · D-010 / D-011）
 
-- `M2-BE-2`：每周目标、专注计时（单运行会话 + 完成写入 `study_logs` 不改 `mastery_status`）、每日/每周复盘、学习统计 API、导出 v1.1（补齐 5 张新表）。
-- `M2-FE-2`：每周目标管理、专注计时器（番茄/正计时）、每日/每周复盘、轻量 SVG/CSS 学习统计图、导出 v1.1 提示更新。
-- `M2-INT`：在 `worktrees/integration` 全量集成，交**全新只读 Codex（`gpt-6.3-astra`）会话**正式全栈复审；发现问题由 Codex 在对应工作区修改至全新只读 Codex `PASS`，再出具 M2 四件套待用户人工验收与授权。
+> 契约版本：[API.md](API.md)（v1.1，已补充 4.7/4.13 口径细化）｜ 架构规范：[ARCHITECTURE.md](ARCHITECTURE.md)（第 8 节）｜ 决策依据：[DECISIONS.md](DECISIONS.md)（D-010、D-011）
+> 最新派发基线查询命令：`git log -1 --format=%H main -- docs/TASKS.md`
+> 同步方式：因 `dev/backend`（`de927347...`）与 `dev/frontend`（`e4670f45...`）已在 `fa4b18f` 上产生 Step 1 提交而 `main` 推进了文档提交，双方确认工作区干净后执行 **`git merge --no-ff <M2_STEP2_DISPATCH_SHA>`**（零路径冲突；严禁 `reset`、`rebase` 或 `git push`）。
+
+### `M2-BE-2` · 每周目标、专注计时、复盘、统计、导出 v1.1 + `M2-S1-P2-3` 收口（Antigravity 后端 · `worktrees/backend` · 分支 `dev/backend`）
+
+- **当前状态**：待转发（等待回执）
+- **允许改动路径**：`backend/**`、`docs/handoff/backend.md`
+- **禁止改动路径**：`frontend/**`、`scripts/**`、`docs/`（除 `docs/handoff/backend.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **契约与任务清单**：
+  1. **收口 `M2-S1-P2-3`（`backend/app/services/papers.py`）**：
+     - `content_disposition` 先剥离 `.pdf` 后缀再做正则清洗与 `.strip("._ ")`，确保纯中文文件名 ASCII 兜底回退为 `<paper_id>.pdf`（同时保留 `filename*=UTF-8''...`）；
+     - `save_paper_pdf` 在流式读取循环中一旦 `len(head) >= len(PDF_MAGIC)` 立即校验 `%PDF-` 魔数，不合法提前返回 `422 VALIDATION_ERROR` 并清理临时文件。
+  2. **4.10 每周目标（`GET/POST /api/v1/weekly-goals`、`PATCH/DELETE /api/v1/weekly-goals/{goal_id}`）**：
+     - `actual_minutes` 按 `[week_start, week_start + 6天]` 动态聚合 `study_logs`（绑定 `node_id` 仅统计该节点，否则统计全站该周）；
+     - 最小部分更新支持显式 `node_id: null`，省略字段严格保留数据库值；绝不修改节点 `mastery_status`。
+  3. **4.11 专注计时（`GET /api/v1/focus-sessions`、`POST /start`、`POST /{id}/finish`、`POST /{id}/cancel`）**：
+     - 单运行会话约束（已有 `status = 'running'` 时再 `start` 返回 `409 CONFLICT`）；
+     - `pomodoro` 校验 `planned_minutes` `1..180`，`stopwatch` 可为 `null`；
+     - `finish` 仅允许 `running` 状态（否则 `409`），在单事务内写入 `study_logs`、若关联 `task_id` 累加 `daily_tasks.actual_minutes`、更新会话为 `completed` 并关联 `study_log_id`，**严禁修改节点 `mastery_status`**；
+     - `cancel` 仅允许 `running` 状态（否则 `409`），不生成 `study_logs`。
+  4. **4.12 每日/每周复盘（`GET /api/v1/reflections`、`PUT/DELETE /api/v1/reflections/{period_type}/{period_key}`）**：
+     - 严格校验 `period_type`（`daily` \| `weekly`）与合法 `YYYY-MM-DD`，支持 `content_md` 最多 200,000 字符。
+  5. **4.13 学习统计（`GET /api/v1/analytics/learning?days=14&end_date=...`）**：
+     - 严格对齐 [API.md](API.md) 4.13 口径（`days` `1..90`、`daily_minutes` 固定升序补 `0`、`tasks_completed` 统计 `task_date == date` 且 `status == 'done'`、`current_streak_days` 当天有学习从 `end_date` 起算否则从 `end_date - 1` 起算、`by_domain`、`papers_summary`）。
+  6. **4.7 导出 v1.1（`GET /api/v1/export/data`）**：
+     - 升级为 `export_version: "1.1"`、`db_schema_version: 2`，补齐 `node_notes`、`papers`（**严禁**包含 `pdf_storage_key` 或绝对路径）、`weekly_goals`、`focus_sessions`、`reflections`。
+- **测试要求**：在独立临时 `WINTER_DATA_DIR` 下运行全量 `pytest`（新增 `backend/tests/test_m2_step2.py` 覆盖以上全部端点、409 单运行会话、finish 不改 mastery、cancel 不记日志、streak/统计边界、导出 v1.1 无 `pdf_storage_key` 泄露与 `M2-S1-P2-3` 回归）。
+- **交付回执**：先提交实现与测试，再追加 `docs/handoff/backend.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、收集/通过/失败/跳过数、未验证项与风险。禁止 `git push`。
+
+### `M2-FE-2` · 专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 + `M2-S1-P2-1/2` 收口（Antigravity 前端 · `worktrees/frontend` · 分支 `dev/frontend`）
+
+- **当前状态**：待转发（等待回执）
+- **允许改动路径**：`frontend/**`、`docs/handoff/antigravity.md`
+- **禁止改动路径**：`backend/**`、`scripts/**`、`docs/`（除 `docs/handoff/antigravity.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **契约与任务清单**：
+  1. **收口 `M2-S1-P2-1` 与 `M2-S1-P2-2`**：
+     - `MarkdownRenderer.tsx` 排除协议相对链接 `//...`（`(trimmed.startsWith('/') && !trimmed.startsWith('//'))`），并在 `nodeNotes.test.tsx` 增补断言；
+     - `pdfjs.ts` 在 `loadPdfJs()` 的 `.catch` 中清空 `cachedPdfJs = null`，避免瞬时导入失败永久卡死预览，并增补回归测试。
+  2. **API 类型与客户端封装**：按 [API.md](API.md) v1.1 扩展 `frontend/src/api/types.ts` 与 `client.ts`（每周目标、专注计时、复盘、学习统计、导出 v1.1；严格使用相对路径 `/api/v1/...`，严禁硬编码主机/IP）。
+  3. **导航与新页面**（总计 8 项，桌面侧栏与移动端 `grid-cols-4` 对称 2×4，热区 ≥ `44×44px`）：
+     - **专注计时页（`/focus` · `FocusPage`）**：支持番茄钟（预设 25/45/60 及自定义 1–180 分钟）与正计时模式；可选关联知识节点与任务；启动/刷新恢复 `active_session`；实时计时显示；结束弹窗可微调分钟与填写总结，调用 `/finish` 后明确提示「已写入学习记录，未自动修改知识掌握状态」；取消会话不记日志；展示近期专注记录；处理 `409 CONFLICT` 与读写错误分离。
+     - **计划与复盘页（`/plan` · `PlanReviewPage`）**：上半区「每周目标」（按周切换、CRUD、最小差量 PATCH 支持显式清空 `node_id: null`、进度条显示 `actual_minutes / target_minutes`）；下半区「每日/每周复盘」（切换每日/每周与日期/周次、复用 `MarkdownRenderer` 编辑/预览、保存/删除与未保存提醒）。
+  4. **升级今日总览（`DashboardPage`）**：接入 `GET /api/v1/analytics/learning`（支持 `7天 / 14天 / 30天` 切换），使用**纯轻量 SVG/CSS** 渲染每日学习分钟柱状图、连续学习天数（`current_streak_days`）、按领域时长横向分布条与文献阅读状态卡片；若存在 `active_session` 则展示运行中专注会话快捷入口。
+  5. **升级数据管理（`DataManagementPage`）**：更新全量基础数据导出说明为 `export_version: "1.1"`（说明已含笔记、文献元信息、每周目标、专注记录与复盘，不含 PDF 二进制本体）。
+- **测试与验证要求**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 扫描与 `rehype-raw` 禁用检查；新增 Vitest 覆盖 `M2-S1-P2-1/2` 回归、专注计时启动/恢复/结束不改掌握/取消/409、每周目标 CRUD 与进度、每日/每周复盘编辑预览与 XSS 防护、总览轻量 SVG 统计图与空态。
+- **交付回执**：先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险。禁止 `git push`。
+
+### `M2-Step2-Review`（草拟）
+
+- Step 2 双方交付并集成至 `worktrees/integration` 后，先按 D-009 / D-011 新开**全新独立 Antigravity（agy）只读会话**快速复审 Step 2（严禁复用前端开发、后端开发或协调会话）。通过后进入 `M2-INT`。
+
+### `M2-INT`（草拟）
+
+- 在 `worktrees/integration` 集成全量 M2，交由**全新只读 Codex（`gpt-6.3-astra`）会话**正式全栈工程复审；发现问题由 Codex 在对应工作区修改至全新只读 Codex `PASS`，再出具 M2 四件套待用户人工验收与授权。
 
 ---
 
