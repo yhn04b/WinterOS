@@ -336,3 +336,21 @@
   - 返修规则：若发现问题，由 Codex 在对应工作区（`worktrees/backend` 或 `worktrees/frontend`）修改至全新只读 Codex 复审 `PASS`（修改会话与复审会话严禁复用）。
 - **未验证项与证据边界**：真实浏览器端到端渲染、真机 iPad Chrome 触控/2×4 导航/8 领域排版/软键盘及 Tailscale Serve HTTPS 私网访问尚未实测，留待里程碑人工验收阶段核验。
 - **下一步及接收人**：由用户启动**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT` 全栈工程正式复审。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · M2-INT 独立只读 Codex 全栈工程正式复审结论 · FAIL
+
+- **日期 / 任务 ID / 正式裁定**：2026-12-31｜`M2-INT`｜**`FAIL`（P0=0，P1=1，P2=5；M1 原 8 项缺陷零回归）**
+- **复审目标与核验**：
+  - 分支：`integration`｜复审目标：`0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`｜M2 起始基线：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`｜M1 合入祖先：`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`
+  - 指定模型 `gpt-6.3-astra`：**需由调用方核实**（审查会话无法自证精确模型标识）；审查前后工作区保持干净，临时副本及数据库已清理。
+- **缺陷清单**：
+  1. **`M2-INT-P1-001`（P1 · 后端 · 已复现）**：`services/papers.py:176-181,228-248,265-283`、`db.py:28-35` — PDF 替换/删除在 SQLite 提交前删除旧附件，异常回滚导致 `has_pdf: true` 但下载 `404`、磁盘文件 `0`（旧附件永久丢失）。
+  2. **`M2-INT-P2-001`（P2 · 后端 · 已复现）**：`db.py:25-35`、`routers/papers.py:44-46`、`services/papers.py:189-239` — PDF 文件复制与落盘期间持续持有 SQLite `BEGIN IMMEDIATE` 写锁，导致并发复盘保存等待 5.01s 后 `500`。
+  3. **`M2-INT-P2-002`（P2 · 前端 · 已复现）**：`DashboardPage.tsx:96-122,188-192,762-766` — 基础 `loadData()` 缺少请求序号与 abort 保护，晚到旧响应覆盖新结果。
+  4. **`M2-INT-P2-003`（P2 · 全栈+文档 · 已复现）**：`schemas.py:174`、`routers/learning.py:20-36`、`services/learning.py:245-268`、`WeeklyGoalFormModal.tsx:101-126,228-235` — 周目标与每周复盘缺少周一约束，周二 `2026-12-29` 可创建/写入成功。
+  5. **`M2-INT-P2-004`（P2 · 后端 · 已复现）**：`services/learning.py:28-30,286-289,327-331` — 极端合法日期（`end_date=0001-01-01`、`week_start=9999-12-27`）引发 Python `date` 溢出 `500`。
+  6. **`M2-INT-P2-005`（P2 · 前端 · 静态确认）**：`PapersPage.tsx:80,196-313,533`、`PlanReviewPage.tsx:81,290-322,551` — 单值 `busyPaperId`/`busyGoalId` 导致 A/B 跨记录并发操作提前解除按钮禁用。
+- **已验证通过项**：M1 五张表整行无损升级至 v2、种子逐字节一致（8/32/47，`1320/645/285`）、核心不变量、专注 6 并发 start/finish（1 成功 5×409）与 finish 三写原子回滚、超限量导出 v1.1（222/221/221 无截断无敏感键）、Markdown/KaTeX 安全拦截、本地 `.mjs` worker MIME（`text/javascript; charset=utf-8`）、M1 原 8 项无回归。
+- **独立动态验证摘要**：前端 `typecheck` 通过、Vitest `13 files / 78 tests passed`、`vite build` 通过；后端前台重跑 `pytest` `41/41` 通过（首轮后台并行 `--dev-2-default` 出现一次 SIGINT 超时保留为环境观察项）；附加故障/并发/乱序探针复现上述缺陷。
+- **证据边界**：未做真实桌面浏览器端到端抓包、真机 iPad Chrome、Tailscale Serve HTTPS、大型复杂 PDF 压力测试与原用户库原地升级。
+- **停止条件**：依 D-009 / D-011 派发 Codex 在对应工作区执行 `M2-BE-R1` 与 `M2-FE-R1` 返修，完成后集成并由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R1` 复审。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
