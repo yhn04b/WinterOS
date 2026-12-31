@@ -119,6 +119,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
   // History can refresh independently while the Monday editor is still loading.
   const historySeqRef = useRef(0);
   const reflSessionRef = useRef(0);
+  const activePeriodTypeRef = useRef<ReflectionPeriod>(periodType);
   const activePeriodRef = useRef(`${periodType}:${periodKey}`);
   const reflSeqRef = useRef(0);
   const reflAbortRef = useRef<AbortController | null>(null);
@@ -126,7 +127,6 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
   const moodDraftRef = useRef('');
   contentDraftRef.current = contentDraft;
   moodDraftRef.current = moodDraft;
-  const [reflRefreshKey, refreshReflections] = useReducer((k: number) => k + 1, 0);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -183,6 +183,8 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
 
   // Clear previous period list immediately when switching daily <-> weekly
   useLayoutEffect(() => {
+    activePeriodTypeRef.current = periodType;
+    historySeqRef.current++;
     setReflectionsList([]);
   }, [periodType]);
 
@@ -237,7 +239,12 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
       ) {
         return;
       }
-      if (historySeq === historySeqRef.current) setReflectionsList(listRes.items);
+      if (
+        historySeq === historySeqRef.current &&
+        activePeriodTypeRef.current === periodType
+      ) {
+        setReflectionsList(listRes.items);
+      }
       const current =
         exactRes.items.find(
           (r) => r.period_type === periodType && r.period_key === periodKey,
@@ -273,7 +280,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     return () => {
       reflAbortRef.current?.abort();
     };
-  }, [loadReflections, reflRefreshKey]);
+  }, [loadReflections]);
 
   const isReflDirty = contentDraft !== savedContent || moodDraft !== savedMood;
 
@@ -368,6 +375,8 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
           setReflSavedNotice(`已保存 ${targetKey} 复盘`);
           setPendingSwitchAction(null);
         }
+      }
+      if (activePeriodTypeRef.current === saved.period_type) {
         historySeqRef.current++;
         setReflectionsList((prev) => {
           const rest = prev.filter(
@@ -393,15 +402,19 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     setReflError(null);
     try {
       await deleteReflection('weekly', key);
-      if (!activePeriodRef.current.startsWith('weekly:')) return;
+      if (activePeriodTypeRef.current !== 'weekly') return;
       setLegacy(prev => prev?.period_key === key ? null : prev);
-      setReflectionsList(prev => prev.filter(item => item.period_key !== key));
+      setReflectionsList(prev =>
+        prev.filter(item => !(item.period_type === 'weekly' && item.period_key === key)),
+      );
       // Refresh only history so a Monday draft survives legacy cleanup.
-      const session = reflSessionRef.current;
       const historySeq = ++historySeqRef.current;
       try {
         const list = await getReflections({ period_type: 'weekly', limit: 30 });
-        if (session === reflSessionRef.current && historySeq === historySeqRef.current) {
+        if (
+          activePeriodTypeRef.current === 'weekly' &&
+          historySeq === historySeqRef.current
+        ) {
           setReflectionsList(list.items);
         }
       } catch {
@@ -417,9 +430,11 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
   const handleDeleteReflection = async () => {
     if (reflSaving || reflLoading || reflLoadError) return;
     if (!reflUpdatedAt && !savedContent && !savedMood) return;
-    if (!window.confirm(`确认删除 ${periodKey} 的复盘记录？`)) return;
+    const targetType = periodType;
+    const targetKey = periodKey;
+    if (!window.confirm(`确认删除 ${targetKey} 的复盘记录？`)) return;
     const capturedSession = reflSessionRef.current;
-    const capturedIdentity = `${periodType}:${periodKey}`;
+    const capturedIdentity = `${targetType}:${targetKey}`;
     const isCurrent = () =>
       reflSessionRef.current === capturedSession &&
       activePeriodRef.current === capturedIdentity;
@@ -428,15 +443,34 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     setReflError(null);
     setReflSavedNotice(null);
     try {
-      await deleteReflection(periodType, periodKey);
+      await deleteReflection(targetType, targetKey);
       if (isCurrent()) {
         setContentDraft('');
         setSavedContent('');
         setMoodDraft('');
         setSavedMood('');
         setReflUpdatedAt(null);
-        setReflSavedNotice(`已删除 ${periodKey} 复盘`);
-        refreshReflections();
+        setReflSavedNotice(`已删除 ${targetKey} 复盘`);
+        setPendingSwitchAction(null);
+      }
+      if (activePeriodTypeRef.current === targetType) {
+        const historySeq = ++historySeqRef.current;
+        setReflectionsList((prev) =>
+          prev.filter(
+            (r) => !(r.period_type === targetType && r.period_key === targetKey),
+          ),
+        );
+        try {
+          const list = await getReflections({ period_type: targetType, limit: 30 });
+          if (
+            activePeriodTypeRef.current === targetType &&
+            historySeq === historySeqRef.current
+          ) {
+            setReflectionsList(list.items);
+          }
+        } catch {
+          showToast('复盘已删除，历史列表刷新失败');
+        }
       }
     } catch (err) {
       if (isCurrent()) {

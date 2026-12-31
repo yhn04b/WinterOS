@@ -392,3 +392,51 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 - `rg -ni 'https?://|localhost|127\.0\.0\.1|0\.0\.0\.0|cdn|unpkg|jsdelivr|rehype-raw|//[a-z0-9.-]+\.[a-z]{2,}/' src index.html -g '!**/__tests__/**'` 退出 1，零命中。`git diff --check` 退出 0。
 
 仅前端模拟请求验证。待协调者集成 M2-BE-R2 后用测试数据人工核对同周两条记录的预览、导航、删除及边界，安排全新只读会话复审。未做真实后端联调、浏览器或 iPad 人工验收，未推送。
+
+## 2026-12-31 · M2-FE-R4 · 前端收官返修交付，待集成与复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M2-FE-R4`｜前端收官返修交付，待集成与独立复审｜Antigravity 前端（`worktrees/frontend` / `dev/frontend`）
+- **起点与同步**：起点提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`；执行 `git merge --no-ff 7ef84ad4b8249cd8211caba905ace35351a63465 --no-edit` 同步 `main` 派发基线，合并提交 `297c27bbcd8791101c038b49a16f8094901b37e0`｜契约版本 `API v1.1`
+- **实现与测试提交**：`e5d9de5aab85f0071d82bb9d460e8a371a0367bf`（仅 `frontend/src/pages/PlanReviewPage.tsx` 与 `frontend/src/__tests__/planReview.test.tsx`，2 文件 `+258/-12`）
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `reset`/`rebase`/`git push`。
+
+### 返修摘要
+
+- 新增 `activePeriodTypeRef` 并在 `useLayoutEffect([periodType])` 中同步更新、递增 `historySeqRef.current` 并清空 `reflectionsList`。
+- `loadReflections` 写 `reflectionsList` 时校验 `historySeq === historySeqRef.current && activePeriodTypeRef.current === periodType`。
+- `handleSaveReflection`（`M2-INT-P2-009`）：保留 `isCurrent()` 仅保护编辑器状态；只要 `activePeriodTypeRef.current === saved.period_type`，无论是否切周均递增 `historySeqRef.current++` 并按 `period_key` 倒序同步写入/更新 `reflectionsList`（避免污染另一复盘类型）。
+- `handleDeleteReflection`（`M2-INT-P2-008`）：先捕获 `(targetType, targetKey)`，保留 `isCurrent()` 仅保护编辑器重置（并清理 `pendingSwitchAction`）；只要 `activePeriodTypeRef.current === targetType`，无论是否切周均递增 `historySeqRef.current++`、立即移除对应条目并按最新 `historySeq` + `activePeriodTypeRef.current === targetType` 刷新同类型历史列表。
+- `handleDeleteLegacy`：兼容切周场景，按 `activePeriodTypeRef.current === 'weekly'` 与最新 `historySeq === historySeqRef.current` 保护历史列表移除与刷新。
+- 清理因删除 `handleDeleteReflection` 中旧 `refreshReflections()` 调用而产生的未使用状态（`reflRefreshKey` / `refreshReflections`）。
+
+### 先红后绿证据与验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`（计数：通过 / 失败 / 跳过）
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| 红测（新增 2 项回归，未改实现） | `npm run test -- planReview.test.tsx -t M2-FE-R4` | `1` | `Test Files 1 failed (1)`｜`Tests 0 passed \| 2 failed \| 9 skipped (11)` |
+| 绿测（修复后定向复跑） | `npm run test -- planReview.test.tsx -t M2-FE-R4` | `0` | `Test Files 1 passed (1)`｜`Tests 2 passed \| 0 failed \| 9 skipped (11)` |
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 全量测试 | `npm run test` | `0` | `Test Files 14 passed (14)`｜`Tests 89 passed \| 0 failed \| 0 skipped (89)` |
+| 生产构建 | `npm run build` | `0` | 通过（`index-k-fIDNSt.js` 793.18 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB） |
+| 硬编码主机/CDN 扫描 | `grep -rnEi 'https?://\|wss?://\|localhost\|127\.0\.0\.1\|0\.0\.0\.0\|\[::1\]\|cdn\.\|jsdelivr\|unpkg\|cdnjs\|//[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/' --exclude-dir=__tests__ --exclude-dir=test src index.html` | `1`（零匹配） | 通过（0 匹配；注：环境无 `rg`，改用等价 `grep -rnEi`） |
+| `rehype-raw` 扫描 | `grep -rnEi 'rehype-raw' package.json src index.html` | `1`（零匹配） | 通过（0 匹配） |
+| 补丁空白检查 | `git diff --check` | `0` | 通过 |
+
+- **红测失败摘要**：
+  1. `M2-INT-P2-008`：`AssertionError: expected <button type="button" …(1)></button> to be null`（删除后切周仍残留 `2026-12-28`）；
+  2. `M2-INT-P2-009`：`TestingLibraryElementError: Unable to find role="button" and name "2026-12-21"`（保存后切周新记录缺失）。
+- **绿测说明**：首轮绿测 `M2-INT-P2-009` 因周区间文本 `2026-12-28 ~ 2027-01-03` 同时出现在每周目标区与复盘区，改为限定在 `每日与每周复盘` 区域断言；`typecheck` 提示未使用 `refreshReflections` 后已清理并重跑全量校验通过。
+
+### 未验证项与风险
+
+1. 本次验证仅基于 mock `fetch`，尚未在真实后端、桌面浏览器或真机 iPad Chrome 上执行端到端验收。
+2. 生产构建仍存在 Vite >500 kB chunk 体积提醒（`index`/`pdf`，沿用既有提示，不影响运行）。
+3. 本机环境未安装 `rg`，已用等价 `grep -rnEi` 完成运行时源码扫描。
+4. 尚未执行 `M2-INT-R4` 集成及独立审查。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，集成至 `worktrees/integration` 后交**全新只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 正式复审（严禁复用开发或协调会话）。未推送。
