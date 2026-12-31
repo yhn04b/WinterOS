@@ -1,0 +1,361 @@
+import type {
+  ApiErrorPayload,
+  CreateNodePayload,
+  CreateStudyLogPayload,
+  CreateTaskPayload,
+  DailyTask,
+  DailyTaskListResponse,
+  DeleteNodeResponse,
+  DeleteStudyLogResponse,
+  DeleteTaskResponse,
+  FullExportData,
+  HealthResponse,
+  ImportMode,
+  KnowledgeNode,
+  KnowledgeNodeDetail,
+  KnowledgeNodePatchResponse,
+  ProgressOverview,
+  StudyLog,
+  StudyLogFilterParams,
+  StudyLogListResponse,
+  TaskFilterParams,
+  TreeExportData,
+  TreeFilterParams,
+  TreeImportRequest,
+  TreeImportResponse,
+  TreeResponse,
+  UpdateNodePayload,
+  UpdateTaskPayload,
+  UpdateTaskResponse,
+} from './types';
+import { getTodayDateString } from '../utils/format';
+
+export const API_BASE = '/api/v1';
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  details?: Record<string, unknown>;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export interface FormattedApiError {
+  code?: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+export function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  return 'name' in err && (err as { name?: unknown }).name === 'AbortError';
+}
+
+export function formatApiError(err: unknown): FormattedApiError {
+  if (err instanceof ApiError) {
+    return {
+      code: err.code,
+      message: err.message,
+      details: err.details,
+    };
+  }
+  if (err instanceof Error) {
+    return {
+      message: err.message || '请求失败，请稍后重试',
+    };
+  }
+  return {
+    message: '发生未知错误，请稍后重试',
+  };
+}
+
+function buildQuery(params: Record<string, string | number | boolean | undefined>): string {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') {
+      search.set(key, String(value));
+    }
+  });
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
+async function parseErrorResponse(res: Response): Promise<ApiError> {
+  const fallbackMsg = `请求失败（HTTP ${res.status}）`;
+  try {
+    const body = (await res.json()) as Partial<ApiErrorPayload> & { detail?: string };
+    if (body && body.error && typeof body.error.message === 'string') {
+      return new ApiError(
+        res.status,
+        body.error.code || 'API_ERROR',
+        body.error.message,
+        body.error.details,
+      );
+    }
+    if (body && typeof body.detail === 'string') {
+      return new ApiError(res.status, 'HTTP_ERROR', body.detail);
+    }
+  } catch {
+    // Non-JSON response body
+  }
+  return new ApiError(res.status, 'HTTP_ERROR', fallbackMsg);
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (init?.body !== undefined && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+    });
+  } catch (err) {
+    if (init?.signal?.aborted || isAbortError(err)) {
+      throw err;
+    }
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      err instanceof Error
+        ? `无法连接后端服务：${err.message}`
+        : '无法连接后端服务，请确认后端已启动',
+    );
+  }
+
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+
+  return (await res.json()) as T;
+}
+
+function parseFilenameFromDisposition(
+  header: string | null,
+  fallback: string,
+): string {
+  if (!header) return fallback;
+  const utf8Match = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim());
+    } catch {
+      return utf8Match[1].trim();
+    }
+  }
+  const plainMatch = header.match(/filename="?([^";]+)"?/i);
+  if (plainMatch?.[1]) {
+    return plainMatch[1].trim();
+  }
+  return fallback;
+}
+
+// 1. Health
+export function getHealth(): Promise<HealthResponse> {
+  return requestJson<HealthResponse>('/health');
+}
+
+// 2. Knowledge Tree & Nodes
+export function getTree(
+  params: TreeFilterParams = {},
+  options?: RequestOptions,
+): Promise<TreeResponse> {
+  const qs = buildQuery({
+    domain: params.domain,
+    priority: params.priority,
+    mastery_status: params.mastery_status,
+    q: params.q?.trim(),
+  });
+  return requestJson<TreeResponse>(`/tree${qs}`, { signal: options?.signal });
+}
+
+export function getNodeDetail(
+  nodeId: string,
+  options?: RequestOptions,
+): Promise<KnowledgeNodeDetail> {
+  return requestJson<KnowledgeNodeDetail>(`/nodes/${encodeURIComponent(nodeId)}`, {
+    signal: options?.signal,
+  });
+}
+
+export function createNode(payload: CreateNodePayload): Promise<KnowledgeNode> {
+  return requestJson<KnowledgeNode>('/nodes', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateNode(
+  nodeId: string,
+  payload: UpdateNodePayload,
+): Promise<KnowledgeNodePatchResponse> {
+  return requestJson<KnowledgeNodePatchResponse>(
+    `/nodes/${encodeURIComponent(nodeId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deleteNode(nodeId: string): Promise<DeleteNodeResponse> {
+  return requestJson<DeleteNodeResponse>(`/nodes/${encodeURIComponent(nodeId)}`, {
+    method: 'DELETE',
+  });
+}
+
+// 3. Tree JSON Export / Import / Seed Reset
+export function exportTree(includeProgress = true): Promise<TreeExportData> {
+  const qs = buildQuery({ include_progress: includeProgress });
+  return requestJson<TreeExportData>(`/tree/export${qs}`);
+}
+
+export function importTree(payload: TreeImportRequest): Promise<TreeImportResponse> {
+  return requestJson<TreeImportResponse>('/tree/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function resetSeedTree(mode: ImportMode = 'merge'): Promise<TreeImportResponse> {
+  return requestJson<TreeImportResponse>('/tree/seed/reset', {
+    method: 'POST',
+    body: JSON.stringify({ mode }),
+  });
+}
+
+// 4. Daily Tasks
+export function getTasks(
+  params: TaskFilterParams = {},
+  options?: RequestOptions,
+): Promise<DailyTaskListResponse> {
+  const qs = buildQuery({
+    task_date: params.task_date,
+    status: params.status,
+    node_id: params.node_id,
+  });
+  return requestJson<DailyTaskListResponse>(`/tasks${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+export function createTask(payload: CreateTaskPayload): Promise<DailyTask> {
+  return requestJson<DailyTask>('/tasks', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateTask(
+  taskId: string,
+  payload: UpdateTaskPayload,
+): Promise<UpdateTaskResponse> {
+  return requestJson<UpdateTaskResponse>(`/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteTask(taskId: string): Promise<DeleteTaskResponse> {
+  return requestJson<DeleteTaskResponse>(`/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'DELETE',
+  });
+}
+
+// 5. Study Logs
+export function getStudyLogs(
+  params: StudyLogFilterParams = {},
+  options?: RequestOptions,
+): Promise<StudyLogListResponse> {
+  const qs = buildQuery({
+    date_from: params.date_from,
+    date_to: params.date_to,
+    node_id: params.node_id,
+    task_id: params.task_id,
+    limit: params.limit,
+  });
+  return requestJson<StudyLogListResponse>(`/study-logs${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+export function createStudyLog(payload: CreateStudyLogPayload): Promise<StudyLog> {
+  return requestJson<StudyLog>('/study-logs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteStudyLog(logId: string): Promise<DeleteStudyLogResponse> {
+  return requestJson<DeleteStudyLogResponse>(
+    `/study-logs/${encodeURIComponent(logId)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+// 6. Progress Overview
+export function getProgressOverview(
+  date?: string,
+  options?: RequestOptions,
+): Promise<ProgressOverview> {
+  const qs = buildQuery({ date });
+  return requestJson<ProgressOverview>(`/progress/overview${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+// 7. Full Data Export (M1 JSON snapshot)
+export async function exportFullData(): Promise<{
+  data: FullExportData;
+  filename: string;
+}> {
+  const fallback = `winter-os-export-${getTodayDateString()}.json`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/export/data`, {
+      headers: { Accept: 'application/json' },
+    });
+  } catch (err) {
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      err instanceof Error
+        ? `无法连接后端服务：${err.message}`
+        : '无法连接后端服务，请确认后端已启动',
+    );
+  }
+
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+
+  const filename = parseFilenameFromDisposition(
+    res.headers.get('Content-Disposition'),
+    fallback,
+  );
+  const data = (await res.json()) as FullExportData;
+  return { data, filename };
+}

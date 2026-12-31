@@ -8,3 +8,193 @@
 - 基线提交与接口版本
 - 实现提交、改动摘要、测试命令、结果、未验证项与返修记录
 - 阻塞项、下一步及接收人
+
+## 2026-12-31 · M1-FE · 待集成与审查
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M1-FE`｜待集成与审查｜Antigravity 前端（`dev/frontend`）
+- **基线提交与接口版本**：基线 `279316e`（`279316e88534bb7010be4e0e32aee3cc5cd0e4c7`）｜契约版本 `API v1.0`（见 `docs/API.md`）
+- **实现提交**：`a614282`（`a6142827e2921b088a211f2225e89fabbefc0448`）
+- **改动范围确认**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `git push`。
+
+### 改动摘要
+
+- 初始化 Vite 6 + React 18 + TypeScript 5 + Tailwind CSS 3 + Vitest 2 工程（`frontend/`），`frontend/vite.config.ts` 仅用于 `--dev` 联调代理 `/api` → `http://127.0.0.1:8000`；`frontend/vitest.config.ts` 独立拆分以避免 `vite@6` 与 `vitest@2` 类型冲突。
+- `src/api/types.ts`、`src/api/client.ts`：完整实现 API v1.0 全部 18 个端点封装与统一错误结构 `ApiError`（`error.code` / `error.message` / `error.details`），**严格使用相对路径 `/api/v1`**，源码零硬编码 `localhost` 或 IP。
+- `src/components/Layout.tsx`：桌面端（≥1024px）固定侧栏 + 平板/iPad（<1024px）顶部五标签触控导航（核心按钮 ≥`44×44px`），实时展示 `GET /api/v1/health` 服务状态。
+- **今日总览（`DashboardPage.tsx`）**：今日任务进度、今日/累计学习时长、活跃学习天数、「核心必学」与「全部知识树」双进度条、按领域进度卡片（点击跳对应领域筛选）、今日任务预览与快捷记时长弹窗。
+- **科研知识树（`KnowledgeTreePage.tsx`、`TreeGraphView.tsx`、`TreeListView.tsx`、`NodeDetailDrawer.tsx`、`NodeFormModal.tsx`）**：
+  - 筛选栏支持领域、优先级、掌握状态、关键字搜索与空状态清除筛选。
+  - 双视图切换：纯 SVG+DOM 分层 DAG 图谱视图（支持拖拽平移、放大/缩小/适应画布/重置、选中高亮前置未掌握虚线/已掌握绿线与后继蓝线）与按领域分组列表视图。
+  - 节点详情抽屉完整展示全部 10 个核心教学字段；高亮提示未掌握前置（支持点击跳转），**绝不禁用**任何操作；支持手动切换四档掌握状态（展示后端 `warning`）、新增/编辑/删除节点、一键创建今日任务与记录学习时长。
+- **每日任务（`TasksPage.tsx`、`TaskFormModal.tsx`）**：支持按日期切换、全部日期视图、状态与节点筛选、增删改查、前置未掌握温和提醒不阻断；任务标为 `done` 且后端返回 `mastery_reminder: true` 时展示温和提示引导查看掌握标准，**前端严禁自动调用修改节点掌握状态接口**。
+- **学习记录（`StudyLogsPage.tsx`、`StudyLogFormModal.tsx`）**：支持日期/节点/任务筛选、累计时长展示、快速预设（15/30/45/60/90 分钟）录入与删除确认。
+- **数据管理（`DataManagementPage.tsx`）**：支持知识树 JSON 导出（含/不含进度、在线预览与下载）、JSON 导入（文件上传或粘贴、`merge`/`replace`、`preserve_progress`，完整展示 `CYCLE_DETECTED` 环路径与校验错误）、默认 BCI 模板 `merge`/`replace` 恢复、M1 全量基础数据快照 JSON 下载。
+
+### 测试报告
+
+| 验证项 | 执行命令（于 `frontend/`） | 结果 |
+|---|---|---|
+| TypeScript 类型检查 | `npm run typecheck`（`tsc --noEmit`） | 通过（0 错误） |
+| 关键交互单测 | `npm run test`（`vitest run`） | 通过（`Test Files 5 passed (5)`，`Tests 12 passed (12)`，耗时 982ms） |
+| 生产构建 | `npm run build`（`tsc --noEmit && vite build`） | 通过（输出 `dist/index.html`、`dist/assets/index-CvYJ03Ni.css` 30.77 kB、`dist/assets/index-DJN5v_Du.js` 277.19 kB） |
+| 硬编码主机扫描 | `grep -rnE "localhost\|127\.0\.0\.1\|0\.0\.0\.0\|http://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" src` | 通过（`NO_HARDCODED_HOST`，0 匹配） |
+
+- **测试覆盖文件**：`dashboard.test.tsx`（2）、`dataManagement.test.tsx`（3）、`knowledgeTree.test.tsx`（2）、`studyLogs.test.tsx`（2）、`tasksAndMastery.test.tsx`（3）。
+- **未验证项**：
+  1. 与 `M1-BE` 真实 FastAPI + SQLite 服务的端到端联调（待 `M1-INT` 集成后实测）；
+  2. 真机 iPad Chrome 触控手感、软键盘遮挡及 Tailscale Serve HTTPS 访问验证；
+  3. 30+ 节点真实 BCI 初始种子在图谱视图下的视觉密度与排版微调。
+
+### 已知问题与边界限制
+
+1. `npm install` 提示上游依赖树存在 8 条审计告警（多来自开发期工具链 `jsdom`/`vitest` 等），未执行破坏性 `npm audit fix --force`；后续按需统一评估升级。
+2. 知识树图谱视图当前采用确定性分层布局 + 指针拖拽平移/按钮缩放，未引入双指捏合缩放手势；iPad 竖屏场景推荐使用「列表视图」快速浏览。
+3. 本里程碑不含 Markdown/LaTeX 笔记、PDF 上传预览、周目标、专注计时器、图表趋势与完整恢复（属 M2/M3 范围）。
+
+### 启动与预览方式
+
+- **开发联调模式（需后端运行于 `127.0.0.1:8000`）**：
+  ```bash
+  cd /home/canjia/Projects/Winter-OS/worktrees/frontend/frontend
+  npm install
+  npm run dev
+  ```
+  浏览器访问 `http://127.0.0.1:5173`，Vite 将自动代理 `/api/*` 至后端。
+- **构建产物（供 FastAPI 单源托管 `frontend/dist`）**：
+  ```bash
+  cd /home/canjia/Projects/Winter-OS/worktrees/frontend/frontend
+  npm run build
+  ```
+- **仅预览构建静态资源**：`npm run preview`（无后端代理时 API 请求将返回连接错误）。
+
+### 人工验收清单（待 `M1-INT` 集成后端后逐项核对）
+
+1. **今日总览**：首页正确显示今日任务数、今日/累计时长、活跃天数、「核心必学」与「全部知识树」双进度条；点击任意领域卡片跳转到对应领域筛选后的知识树。
+2. **知识树筛选与双视图**：分别按 8 个领域、优先级、掌握状态、关键字筛选并清除筛选；切换「图谱视图」与「列表视图」，图谱支持拖拽平移、放大/缩小/适应画布/重置。
+3. **10 个教学字段与前置提醒不锁定**：打开存在未掌握前置的节点详情，确认 10 个字段齐全、前置节点可点击跳转，且「学习中 / 已掌握」「创建今日任务」「记录学习时长」按钮均未禁用；修改掌握状态后能看到后端提醒 `warning`。
+4. **每日任务与掌握解耦**：新建关联未掌握节点的任务 → 记录学习时长 → 标为完成；确认弹出温和提示（「未自动修改掌握状态」），回到节点详情确认 `mastery_status` 仍保持原值。
+5. **学习记录**：录入与删除学习记录，确认筛选累计时长及关联任务 `actual_minutes` 同步变化。
+6. **数据管理**：导出知识树 JSON（含/不含进度）；粘贴非法 JSON 或含环 JSON 导入时能清晰看到错误码/提示及环路径；`merge` 导入正常生效；恢复默认模板与下载 M1 全量 JSON 快照可用。
+7. **桌面与 iPad 响应式布局**：分别在桌面宽度（≥1280px）和 iPad 宽度（768px / 1024px）检查无横向溢出，核心按钮触控区域舒适。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，等待 `M1-BE` 交付后在 `integration` 工作区执行 `M1-INT` 合入、端到端联调与独立 Codex（`gpt-6.3-astra`）只读审查。
+
+## 2026-12-31 · M1-FE-R1 · 待重新集成与复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M1-FE-R1`｜待重新集成与复审｜Antigravity 前端（`dev/frontend`）
+- **起点与同步**：原起点 `9c3b48307900c8b3dc89a85aedcbb96dc2052c6d`；通过 `git merge --no-ff 27ec43efa6a28fc7af0a2b179e066dec76baa3cf` 同步 R1 派单与契约澄清（D-007），合并提交 `5e45946250750c848fc69c7f6b327c4fc498de9d`。
+- **契约版本**：`API v1.0`（含 D-007 语义澄清；严格使用相对路径 `/api/v1`）。
+- **实现提交**：`e63de1829043365385a791032519bbf85cd22d0f`
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `git push` / `reset` / `rebase`。
+
+### 缺陷修复与改动路径
+
+| 编号 / 事项 | 改动文件 | 修复说明 |
+|---|---|---|
+| `M1-P1-001`（主责） | `frontend/src/components/NodeFormModal.tsx`、`frontend/src/components/TaskFormModal.tsx`、`frontend/src/__tests__/formPatchDiff.test.tsx` | 编辑态 `PATCH` 仅提交相对初始值实际变更的字段（保留显式清空 `node_id: null`、显式 `0` 值与主动状态变更，未修改任何字段时直接关闭不发空请求）；创建态保持完整 `POST`；补齐表单 `id`/`htmlFor` 绑定并断言真实请求体不含未修改字段。 |
+| `M1-P1-002` | `frontend/src/pages/TasksPage.tsx`、`frontend/src/__tests__/tasksAndMastery.test.tsx` | 任务状态变更后按最新筛选条件同步过滤本地状态并重新调用 `loadData()` 刷新列表、计数与空状态，保留 `mastery_reminder` 且严禁自动修改节点掌握状态；筛选下空态区分文案并提供「清除筛选」；PATCH 失败时保持原任务与按钮可用、不弹出 `mastery_reminder`。 |
+| `M1-P1-003` | `frontend/src/pages/StudyLogsPage.tsx`、`frontend/src/__tests__/studyLogs.test.tsx` | 明确区分「当前显示 X 条」与「全部筛选结果累计时长」（统计全部匹配记录，不受列表上限影响）；达到 `limit=100` 时显示中性提示「列表最多显示最近 100 条记录……请缩小日期范围或添加筛选条件」，不断言必有更多记录。回归覆盖 `0 / 1 / 99 / 100 / 101 / 200` 条及缩小筛选条件后提示消失。 |
+| `M1-P2-001`（主责） | `frontend/vite.config.ts`、`frontend/src/__tests__/viteConfig.test.ts` | Vite `/api` 代理目标改为 `` `http://127.0.0.1:${process.env.WINTER_PORT || '8000'}` ``；业务源码保持相对路径 `/api/v1`。单测验证默认 `8000` 与自定义端口 `8123`。 |
+| `M1-P2-002` | `frontend/src/pages/TasksPage.tsx`、`frontend/src/__tests__/tasksAndMastery.test.tsx` | 任务卡片内关联节点、未掌握前置跳转、标为完成/改回待办/开始进行、记时长、编辑、删除及掌握提醒操作按钮统一设置为至少 `44×44` CSS px（`min-h-[44px] min-w-[44px]`）。 |
+| `M1-P2-004` | `frontend/src/api/client.ts`、`frontend/src/pages/KnowledgeTreePage.tsx`、`frontend/src/pages/TasksPage.tsx`、`frontend/src/pages/StudyLogsPage.tsx`、`frontend/src/__tests__/{knowledgeTree,tasksAndMastery,studyLogs}.test.tsx` | `api/client.ts` 支持透传 `AbortSignal` 与 `isAbortError`；三页均加入 `AbortController` + 单调请求序号（`KnowledgeTreePage` 对筛选列表请求与完整目录请求分别独立防乱序）；可控延迟逆序成功/失败测试验证旧请求不覆盖新列表、目录、错误或加载状态。 |
+| 防连点核查 | `frontend/src/components/StudyLogFormModal.tsx`、`frontend/src/__tests__/studyLogs.test.tsx` | 已有 `disabled={submitting}`，补强 `submittingRef` 同步防抖锁避免极短时间内二次触发表单提交；延迟 Promise 连点测试断言仅发送 1 次 `POST /api/v1/study-logs`。 |
+
+### 验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 单元与交互测试 | `npm run test` | `0` | `Test Files 7 passed (7)`｜`Tests 36 passed (36)`｜0 failed｜0 skipped（耗时 1.50s） |
+| 生产构建 | `npm run build` | `0` | 通过（`dist/index.html` 0.50 kB、`dist/assets/index-CK975aYX.css` 30.77 kB、`dist/assets/index-B9OGWzdm.js` 283.66 kB） |
+| 硬编码主机扫描（运行时源码） | `grep -rnE "localhost\|127\.0\.0\.1\|0\.0\.0\.0\|http://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" --exclude-dir=__tests__ src` | `0` | 通过（`NO_HARDCODED_HOST_IN_RUNTIME_SRC`，仅 `src/__tests__/viteConfig.test.ts` 断言代理配置含 `127.0.0.1`） |
+| 视口触控热区实测（无头 Chrome） | `python3 <scratch>/measure_touch_targets.py`（基于 `frontend/dist` 与本地 mock `/api/v1/*`） | `0` | 在 `768×1024`、`820×1180`、`1024×768` 三个视口均无横向溢出（`scrollWidth === innerWidth`），任务卡全部按钮实测尺寸：关联节点 `166×44`、未掌握前置 `146×44`、标为完成 `98×44`、开始进行 `74×44`、记时长 `80×44`、编辑 `44×44`、删除 `44×44`（单位：CSS px） |
+
+### 未验证项与风险
+
+1. **真实后端端到端联调待 `M1-INT-R1`**：尚未与 `M1-BE-R1` 真实服务（含 `scripts/start.sh --dev` 自定义 `WINTER_PORT` 联调与双客户端交叉 PATCH 读写）完成联合验证。
+2. **真机与私网验证**：768/820/1024px 测量基于桌面无头 Google Chrome，真机 iPad Chrome 触控手感、软键盘遮挡与 Tailscale Serve HTTPS 访问仍需人工验收。
+3. **已知契约限制**：按 D-007，同一字段并发写冲突（需乐观锁/版本控制）暂不纳入 v1.0，记为 M1 已知限制；弱网响应丢失导致的重复提交学习记录纳入人工验收核对。
+4. **遗留依赖提示**：`npm install` 既有上游开发依赖审计告警未变更（未执行破坏性 `npm audit fix --force`）。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，待 `M1-BE-R1` 回执后在 `integration` 工作区执行 `M1-INT-R1` 重新集成、隔离回归验证与独立 Codex（`gpt-6.3-astra`）只读复审。
+
+## M1-FE-R2 · 2026-12-31 · Codex 返修交付，待独立复审
+
+工作区 `/home/canjia/Projects/Winter-OS/worktrees/frontend`，dev/frontend 干净起点 `96afd422d9ca3d7394c826bce8c800a3b677147c`。执行 `git merge --no-ff e650369e3d50afbb1983b419639662f965942d8e --no-edit` 成功，合并提交 `2c09029be23d6d3d854a760eeabb44b0f8fccd57`。实现及测试 `0651c0051498f9dd2ee4db8f4799b08f5c07d055`，维持 API v1.0 相对路径 /api/v1。
+
+- M1-P1-001 · frontend/src/components/NodeFormModal.tsx 和 frontend/src/__tests__/formPatchDiff.test.tsx。保存三个教学文本框的初始快照，只解析改动框并核对数组差异。覆盖混合条目、模拟另一客户端修改、仅改标题、未改保存及主动改学习要点。原有零值、解除关联和状态测试通过。
+- M1-P2-004 · frontend/src/pages/{TasksPage,StudyLogsPage,KnowledgeTreePage}.tsx 和 frontend/src/__tests__/{tasksAndMastery,studyLogs}.test.tsx。写后由当前页面 effect 读取最新筛选，保留取消与序号保护。覆盖延迟任务状态修改、日期和节点切换、过期查询失败、任务和学习记录删除。知识树及表单回调同步加固。
+
+### 验证
+
+以下命令均在工作区下 frontend/ 执行。计数顺序为通过 / 失败 / 跳过。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| npm run test -- formPatchDiff tasksAndMastery studyLogs（仅新增测试，未改实现） | 1 | 26 / 7 / 0 |
+| npm run test -- formPatchDiff tasksAndMastery studyLogs（修复后） | 0 | 33 / 0 / 0 |
+| npm run test | 0 | 43 / 0 / 0，共 7 文件 |
+| npm run typecheck | 0 | 无类型错误 |
+| npm run build | 0 | 生产构建成功 |
+
+红测证据：仅改标题额外提交三个数组，单条 `["one\ntwo"]` 被拆分，未改保存调用 fetch 一次，单改要点夹带其他字段。状态查询 all → todo → done → todo，期望末次 done。切日期和节点后仍带 task_date=2026-12-31 且丢 node_id=dsp_fft。任务删除期望 4 次查询实际 3 次，学习记录删除只查 limit=100，丢失节点。
+
+运行时扫描（grep 退出 1 表示 0 匹配）：
+
+```sh
+grep -rnEi 'localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|https?://' --exclude-dir=__tests__ --exclude-dir=test src
+```
+
+### 启动与验收
+
+集成后从仓库根目录运行 `scripts/start.sh --dev`。人工核对多行节点仅改标题时的 PATCH、无修改零请求、另一客户端更新保留。限速后切换任务日期、状态、节点并完成或删除，核对最后 GET 与列表。核对学习记录删除、知识树保存后筛选一致。
+
+本次仅前端模拟请求验证，未跑后端、真机、真实双客户端或独立复审。知识树及表单保存未单独模拟延迟切筛选。导出测试出现 jsdom 不支持导航提示，未验证真实下载。主动编辑多行框仍逐行解析，同字段并发覆盖按 D-007 保留。交协调者集成并安排全新只读会话复审，未推送。
+
+## M1-FE-R2 · M1-P2-004 补修 · 2026-12-31
+
+工作区 `/home/canjia/Projects/Winter-OS/worktrees/frontend`，dev/frontend 干净起点 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`。执行 `git merge --no-ff 924e6156e2f6afe72a6dc6ddcc675980083a7998 --no-edit` 退出 0，生成 `218dc4c4fe075c7620939e2330ad4fb88b3440c2`。实现与测试提交 `44c21070b705ac83acad8bda1d5745462d342a8b`。
+
+- frontend/src/pages/TasksPage.tsx、frontend/src/pages/StudyLogsPage.tsx 分离 loadError 和 actionError。筛选与重试仅重置列表错误，发起写入和关闭仅清除操作错误。
+- frontend/src/components/StatusBadges.tsx 为 ErrorBanner 增加可选操作说明，保留服务端消息、错误码和详情。API v1.0 与 /api/v1 不变。
+- frontend/src/__tests__/lateerror.test.tsx 覆盖任务完成、任务删除和学习记录删除。仅新增测试时，列表先失败的 3 项在第 53 行找不到 current-list-error，写入先失败的 2 项在第 54 行找不到 old-write-error。修后同时可见，关闭操作错误仍可重试列表，列表重试成功也保留未关闭的操作错误。
+
+在上述工作区的 frontend/ 下运行，计数为通过 / 失败 / 跳过。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| npm run test -- lateerror（修前） | 1 | 0 / 5 / 0 |
+| npm run test -- lateerror（修后） | 0 | 5 / 0 / 0 |
+| npm run typecheck | 0 | 通过 |
+| npm run test | 0 | 48 / 0 / 0，8 文件 |
+| npm run build | 0 | 通过 |
+
+运行时扫描退出 1，零匹配。
+
+```sh
+grep -rnEi 'localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|https?://' --exclude-dir=__tests__ --exclude-dir=test src
+```
+
+集成后从根目录运行 `scripts/start.sh --dev`。人工验收时分别延迟任务 PATCH 和学习记录 DELETE，切换筛选并模拟 GET 与写入先后失败，核对操作对象、关闭按钮及列表重试。每页仅保留一条操作错误。未验证真实网络、真机、后端及独立复审。导出测试仍有 jsdom 导航未实现提示。未推送，待协调者集成。
+
+## M1-FE-R3 · M1-P2-005 · Codex 返修
+
+- dev/frontend 起点 42325bfbe7282761dc9680abae9014ebe80cc0db，git merge --no-ff bb6be09cd2999b9382786f5db9e64f396c952c7a 成功，合并提交 dcf256ed18b8b12e00eccaca685e681f9249697e。实现与测试 4d0ef7e7778e31f134bdc08bcfb5f785fd286321。
+- frontend/src/components/NodeDetailDrawer.tsx 按节点和会话代次隔离写入结果，切换或关闭时清理状态，重试复用可取消加载。frontend/src/pages/KnowledgeTreePage.tsx 仅关闭仍选中被删节点的抽屉。保留成功刷新与删除提示，API v1.0 相对路径 /api/v1 未变。
+- frontend/src/__tests__/knowledgeTree.test.tsx 新增 PATCH、DELETE、重试各成功与失败两例。以下命令均在 frontend/ 执行，计数依次为通过/失败/跳过。
+- npm run test -- knowledgeTree -t M1-P2-005 原实现退出 1，0/6/3。输出摘要为 6 failed | 3 skipped (9)，新节点按钮禁用或仍显示删除中、旧警告或错误残留、删除后 dialog 消失、重试后找不到 NumPy 标题。修复后同命令退出 0，6/0/3，其余三例因过滤跳过。
+- npm run typecheck 退出 0，npm run test 退出 0（8 个文件，54/0/0），npm run build 退出 0。运行时主机扫描如下，rg 退出 1 表示零命中。
+
+```sh
+rg -n -i 'https?://|wss?://|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]' src -g '!**/__tests__/**' -g '!**/test/**'
+```
+
+- 验证使用模拟 fetch，未覆盖真实后端、浏览器与 iPad、同一节点关闭重开时的延迟响应。切换不会撤销已发出的写请求。待协调会话执行 M1-INT-R3 集成、代理与单源冒烟及全新只读 Codex 独立复审。

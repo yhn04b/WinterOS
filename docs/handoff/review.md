@@ -1,6 +1,6 @@
 # 集成与审查
 
-当前无业务记录。按任务 ID 追加，保留历史。
+当前记录按任务 ID 追加，保留历史。
 
 ## 记录模板
 
@@ -9,3 +9,174 @@
 - 两端交付提交、集成提交、测试环境和复现步骤
 - 问题级别、文件和行号、影响、修复责任方、复审提交与结论
 - 阻塞项、下一步及接收人
+
+## 2026-12-31 · M1-INT · 已集成，待独立 Codex 审查
+
+- **日期 / 任务 ID / 状态 / 集成负责人**：2026-12-31｜`M1-INT`｜已集成，待独立 Codex（`gpt-6.3-astra`）只读审查｜主仓库协调会话
+- **基线提交与接口版本**：基线 `279316e`｜接口版本 `API v1.0`（`docs/API.md`）
+- **两端交付与集成提交**：
+  - `M1-BE`（`dev/backend`）：交接提交 `c25eb81`（实现与测试提交 `6a751d6`）
+  - `M1-FE`（`dev/frontend`）：交接提交 `9c3b483`（实现与测试提交 `a614282`）
+  - 集成代码合并提交：`8626128`（`--no-ff` 合入，零冲突；`git diff --name-status 279316e..8626128` 确认仅含各自允许路径，未触碰共享契约）
+- **审查范围命令**：
+  ```bash
+  git diff 279316e..8626128
+  ```
+- **集成环境与验证结果**：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. 前端（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`
+     - `typecheck`（`tsc --noEmit`）：通过（0 错误）
+     - `vitest run`：`Test Files 5 passed (5)`、`Tests 12 passed (12)`（耗时 1.01s）
+     - `vite build`：通过（输出 `dist/index.html`、`dist/assets/index-CvYJ03Ni.css` 30.77 kB、`dist/assets/index-DJN5v_Du.js` 277.19 kB）
+     - 注：`npm ci` 提示上游依赖树存在 8 条审计告警（3 moderate / 2 high / 3 critical），未执行破坏性升级。
+  2. 后端（`worktrees/integration`）：新建 `backend/.venv` 安装 `backend/requirements.txt` 后运行 `backend/.venv/bin/pytest -q backend/tests`
+     - 结果：`23 passed, 1 warning in 3.81s`（1 条 Starlette `TestClient`/`httpx` 弃用警告）
+  3. 真实单源启动脚本 `./scripts/start.sh` 端到端 HTTP 冒烟（隔离临时 `WINTER_DATA_DIR`、`WINTER_HOST=127.0.0.1`、`WINTER_PORT=18091`）：
+     - `CHECK 1`: `GET /` 返回构建后的 Vite `index.html`（HTTP 200，含 `<div id="root">` 与 `/assets/`）
+     - `CHECK 2`: `GET /tree` SPA 深层路由回退返回 `index.html`（HTTP 200）
+     - `CHECK 3`: `GET /api/v1/health` 返回 `status=ok`, `api_version=1.0`, `db_schema_version=1`, `node_count=32`, `task_count=0`
+     - `CHECK 4`: `GET /api/v1/tree` 返回 8 领域、32 节点、47 条无悬空边，`dsp_fft` 含全部 10 个核心教学字段与 2 个未掌握前置
+     - `CHECK 5`: `GET /api/v1/progress/overview` 返回 HTTP 200 且含 8 领域统计
+     - `CHECK 6`: `POST /api/v1/tasks` 关联 `dsp_fft` 返回 HTTP 201 且 `unmet_prerequisites` 含 2 项（不阻断）
+     - `CHECK 7`: `POST /api/v1/study-logs` 关联 `dsp_fft` 与上述任务记 30 分钟，返回 HTTP 201
+     - `CHECK 8`: `PATCH /api/v1/tasks/{task_id}` 标为 `done` 返回 HTTP 200、`mastery_reminder=True`、`actual_minutes=30`
+     - `CHECK 9`: `GET /api/v1/nodes/dsp_fft` 返回 `mastery_status="not_started"`（未被自动改写）、`logged_minutes=30`
+     - `CHECK 10`: `GET /api/v1/export/data` 返回 HTTP 200、`export_version="1.0"` 且含 `domains`、`nodes`、`edges`、`tasks`(1)、`study_logs`(1)
+     - 停止验证：`SIGINT` 后 `start.sh` 退出码 `0`，端口 `18091` 已释放，临时数据目录已清理。
+- **审查结论**：待独立 Codex（`gpt-6.3-astra`）只读会话审查后补充。
+- **未验证项**：
+  1. 真机 iPad Chrome 触控操作、软键盘遮挡与视口表现；
+  2. Tailscale Serve HTTPS 私有网络实际访问验证；
+  3. 32 节点真实 BCI 初始种子在图谱视图下的视觉密度与人工交互体验；
+  4. 独立只读代码审查（`git diff 279316e..8626128`）。
+- **阻塞项**：无。
+- **下一步及接收人**：交由全新只读 Codex（`gpt-6.3-astra`）会话在 `/home/canjia/Projects/Winter-OS/worktrees/integration` 执行独立代码审查；若 Codex 审查不可用，必须先暂停并向用户汇报，未经用户确认不得自动切换备选模型。
+
+## 2026-12-31 · M1-INT-R1 · 已重新集成，待独立工程复审
+
+- **日期 / 任务 ID / 状态 / 集成负责人**：2026-12-31｜`M1-INT-R1`｜已重新集成，待独立 Codex（`gpt-6.3-astra`）只读工程复审｜主仓库协调会话
+- **R0 首审结果（保留历史，不混用证据）**：
+  - 首审目标 R0：`1216ddd708403157798037d1af64ed93d92f9948`（原集成代码 `8626128b50b7eea7909c0e477a7180d809e70fe5`，首审基线 `279316e88534bb7010be4e0e32aee3cc5cd0e4c7`）
+  - 首审结论：**FAIL**（P0=0，P1=3，P2=4）；首审隔离运行后端 `test_api.py` 20 项、前端 Vitest 12 项与生产构建（含类型检查）通过，未运行 `test_start.py` 3 项，未完成真实浏览器 E2E、iPad 真机及私网部署验证；首审报告未自行确认精确模型标识，复审时由调用方核实并记录。协调者此前冒烟记录单独保留，勿混作独立审查证据。
+- **R1 集成提交信息**：
+  - R1 派发提交（`main`）：`27ec43efa6a28fc7af0a2b179e066dec76baa3cf`（API v1.0，D-007 语义澄清）
+  - `M1-BE-R1`（`dev/backend`）：交接 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`）
+  - `M1-FE-R1`（`dev/frontend`）：交接 `96afd422d9ca3d7394c826bce8c800a3b677147c`（实现 `e63de1829043365385a791032519bbf85cd22d0f`）
+  - R1 代码合并提交：`a3b10ce9e769b64caab3e799de619936ef7744cd`（`--no-ff` 零冲突合入，确认 `R0` 为其祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff 1216ddd708403157798037d1af64ed93d92f9948..HEAD
+  ```
+- **教学内容复核结论（主仓库协调会话执行）**：**PASS**
+  - 已核查 `backend/app/data/bci_seed_tree.json` 在 `M1-P2-003` 的修订差异：`math_linear_algebra` 与 `eeg_channels` 均保留原前置集合（`[]` 与 `["dsp_sample"]`），练习已清晰拆分为「纸笔必做练习」与「可选编程/绘图核对（分别标明建议前置 `python_numpy`、`python_plot`）」，维持 8 领域 / 32 节点 / 47 边与 `1320/645/285` 分钟（核心 18 / 建议 10 / 进阶 4）不变。
+- **协调者隔离集成验证报告**（注：**以下为协调者集成验证，不得替代独立工程复审证据**）：
+  - 环境：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）
+     - `typecheck`：通过（0 错误）
+     - `vitest run`：`Test Files 7 passed (7)`｜`Tests 36 passed (36)`｜0 failed｜0 skipped（耗时 1.50s）
+     - `vite build`：通过（`dist/index.html` 0.50 kB、`dist/assets/index-CK975aYX.css` 30.77 kB、`dist/assets/index-B9OGWzdm.js` 283.66 kB）
+     - 备注：`npm ci` 仍报告上游依赖树 8 条既有审计告警（3 moderate / 2 high / 3 critical），未执行破坏性升级。
+  2. **后端完整测试**（`worktrees/integration`，隔离临时 `WINTER_DATA_DIR`）：`backend/.venv/bin/pytest -v backend/tests --tb=short`（退出码 `0`，耗时 4.31s，1 条 Starlette `TestClient`/`httpx` 弃用警告）
+     - `backend/tests/test_api.py`：收集 23 / 通过 23 / 跳过 0 / 失败 0
+     - `backend/tests/test_start.py`：收集 4 / 通过 4 / 跳过 0 / 失败 0（含 `--build-2-custom`、`--dev-15-custom`、`--dev-2-default`、`--dev-15-conflict`，空格路径、重启/环境变量传递、冲突与 `SIGINT`/`SIGTERM`）
+  3. **真实单源与 `--dev` 隔离联调**（均使用独立 `mktemp -d` 临时数据目录，测完清理）：
+     - 组 A（`./scripts/start.sh`，`WINTER_PORT=18092`）：`A1` 健康检查（v1/32节点）；`A2` `/` 与 `/tree` 返回构建 Vite `index.html`；`A3` 种子 8/32/47、18/10/4、`1320/645/285` 分钟及 `M1-P2-003` 练习拆分；`A4` `M1-P1-001` 节点局部 PATCH 保留 `mastery_status` 与 `mastery_updated_at`；`A5` 任务双客户端交叉 PATCH、`dsp_power` 未掌握前置不阻断、同内容二次 `study-logs` 返 201、任务 `done` 返回 `mastery_reminder=True` 且节点状态不变、显式 `node_id: null` 与 `actual_minutes: 0` 生效；`A6` 自环/间接环与含环 `replace` 导入均返回 `422 CYCLE_DETECTED` 且数据未损坏、`merge` 保留 `mastered` 进度；`A7` 删日志与删任务保留剩余学习记录；`A8` `M1-P1-003` 共 105 条日志下 `limit=100` 返回 100 条且 `total_minutes=1055`，`export/data` 返回全部 105 条；`A9a`/`A9b` `SIGINT` 退出码 `0` 释放端口 `18092`、同目录重启数据全部持久化。
+     - 组 B（真实 `--dev`，`WINTER_PORT=18093`）：`B1` Vite 代理（`http://127.0.0.1:5173/api/v1/health` 与 `/api/v1/tasks`）转发至自定义后端 `18093` 均返回 HTTP 200 且 `node_count=32`；`B2` `SIGINT` 后退出码 `130`，端口 `18093` 与 `5173` 均已释放。
+- **未验证项**：
+  1. 独立只读 Codex（`gpt-6.3-astra`）工程复审（本提交即复审目标 R1）；
+  2. 真实浏览器端到端人工交互操作（无头 Chrome 仅由前端在 mock 下测了 768/820/1024px 热区，待人工体验）；
+  3. 真机 iPad Chrome 触控手感、软键盘遮挡与图谱操作体验；
+  4. Tailscale Serve HTTPS 私有网络实机访问；
+  5. 弱网响应丢失导致的重复提交人工观察与同字段并发冲突（按 D-007 记为 M1 已知限制）。
+- **阻塞项**：无。
+- **下一步及接收人**：交由全新只读 Codex（`gpt-6.3-astra`）会话执行 M1 独立工程复审（调用方核实并记录精确模型标识）。若 Codex 审查不可用，必须暂停并向用户汇报，未经用户确认不得自动切换备选模型。即使复审 PASS，仍须停在 M1 等待用户人工体验和验收授权后再合入 `main`，**暂停 M2**。
+
+## 2026-12-31 · M1-INT-R2 · 已重新集成，待全新只读 Codex 正式复审
+
+- **日期 / 任务 ID / 状态 / 集成负责人**：2026-12-31｜`M1-INT-R2`｜已重新集成，待全新只读 Codex（`gpt-6.3-astra`）大环节正式复审｜主仓库协调会话
+- **前置审查链（保留历史，不混用证据）**：
+  - R0 首审目标：`1216ddd708403157798037d1af64ed93d92f9948`（结论 FAIL：P0=0, P1=3, P2=4）
+  - R1 复审目标：`ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（结论 **FAIL**：5 项已解决：`M1-P1-002`、`M1-P1-003`、`M1-P2-001`、`M1-P2-002`、`M1-P2-003`；2 项部分解决：`M1-P1-001`、`M1-P2-004`；无新增独立编号，无后端业务返修）
+  - `dev/frontend` 预审（`bcfaa72c9d81a63123e10f4722825e72d3a4e31b`）：前端预审 `CONDITIONAL PASS`（`M1-P1-001` 已解决；补测发现 `M1-P2-004` 晚到写入错误覆盖新查询错误），正式集成复审 `BLOCKED`（尚未集成 R2）
+- **R2 集成提交信息**：
+  - `dev/backend`（无改动）：`0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`）
+  - `M1-FE-R2`（`dev/frontend`）：最终交接 `42325bfbe7282761dc9680abae9014ebe80cc0db`（含首轮实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055` / 交接 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`，以及 P2 补修实现 `44c21070b705ac83acad8bda1d5745462d342a8b`）
+  - R2 代码合并提交：`020d2b0f256186db5bea10bb63974b5ac729237e`（`--no-ff` 零冲突合入，确认 R1 为其祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**以下为协调者集成验证，不得替代独立正式复审证据**）：
+  - 环境：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）
+     - `typecheck`：通过（0 错误）
+     - `vitest run`：`Test Files 8 passed (8)`｜`Tests 48 passed (48)`｜0 failed｜0 skipped（耗时 1.59s；含新增 `lateerror.test.tsx` 5 项、`formPatchDiff.test.tsx` 10 项、`tasksAndMastery.test.tsx` 11 项、`studyLogs.test.tsx` 12 项）
+     - `vite build`：通过（`dist/index.html` 0.50 kB、`dist/assets/index-CK975aYX.css` 30.77 kB、`dist/assets/index-CgXi_aiD.js` 284.55 kB）
+     - 备注：`npm ci` 仍报告上游依赖树 8 条既有审计告警（3 moderate / 2 high / 3 critical），未执行破坏性升级。
+  2. **后端完整前台隔离测试**（`worktrees/integration`，隔离临时 `WINTER_DATA_DIR`）：`backend/.venv/bin/pytest -v backend/tests --tb=short`（退出码 `0`，耗时 4.39s，1 条 Starlette `TestClient`/`httpx` 弃用警告）
+     - `backend/tests/test_api.py`：收集 23 / 通过 23 / 跳过 0 / 失败 0
+     - `backend/tests/test_start.py`：收集 4 / 通过 4 / 跳过 0 / 失败 0
+  3. **真实单源与 `--dev` 隔离冒烟**（均使用独立 `mktemp -d` 临时数据目录，测完清理）：
+     - 组 A（`./scripts/start.sh`，`WINTER_PORT=18094`）：`A1` 健康检查（v1/32 节点）；`A2` `/` 与 `/tree` 返回构建 Vite 页；`A3` 树 8/32/47；`A4` 含内部换行 `learning_topics: ["one\ntwo", "three"]` 在仅 PATCH `title` 后读回保持原样；`A5` `SIGINT` 退出码 `0` 且端口 `18094` 释放。
+     - 组 B（真实 `--dev`，`WINTER_PORT=18095`）：`B1` Vite 代理（`http://127.0.0.1:5173/api/v1/health` 与 `/api/v1/tasks`）转发至自定义后端 `18095` 均返回 HTTP 200；`B2` `SIGINT` 后退出码 `130`，端口 `18095` 与 `5173` 均释放。
+- **未验证项与风险**：
+  1. 全新只读 Codex（`gpt-6.3-astra`）大环节正式复审（本提交即复审目标 R2）；
+  2. 真实浏览器人工交互 E2E、真机 iPad Chrome 触控/软键盘与 Tailscale Serve HTTPS 私网访问；
+  3. 弱网响应丢失导致的重复提交人工观察与同字段并发冲突（按 D-007 记为 M1 已知限制）；
+  4. R1 独立复审后台并行时 `test_start.py` 默认端口 `--dev` SIGINT 退出等待超时曾出现一次偶发（前台重跑均通过，原因未完全确定，继续观察）。
+- **阻塞项**：无。
+- **下一步及接收人**：交由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 M1 大环节正式复审（严禁复用 `M1-FE-R2` 或其他开发/返修会话；调用方核实并记录精确模型标识）。若 Codex 审查不可用，必须暂停并向用户汇报，未经用户确认不得切换模型。即使复审 PASS，仍须停在 M1 等待用户人工体验与授权后再合入 `main`，**暂停 M2**。
+
+## 2026-12-31 · M1-INT-R3 · 已重新集成，待全新只读 Codex 正式复审
+
+- **日期 / 任务 ID / 状态 / 集成负责人**：2026-12-31｜`M1-INT-R3`｜已重新集成，待全新只读 Codex（`gpt-6.3-astra`）正式复审｜主仓库协调会话
+- **前置审查链（保留历史，不混用证据）**：
+  - R0 首审目标：`1216ddd708403157798037d1af64ed93d92f9948`（FAIL：P0=0, P1=3, P2=4）
+  - R1 复审目标：`ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（FAIL：5 项已解决，2 项部分解决）
+  - R2 复审目标：`1be71bf5850ebc04d17e3074f4764e501b9524ae`（**`CONDITIONAL PASS`**：原有 7 项缺陷全部关闭，P0=0, P1=0，新增 1 项前端 P2 `M1-P2-005` 详情抽屉跨节点异步竞态）
+- **R3 集成提交信息**：
+  - `dev/backend`（无改动）：`0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`
+  - `M1-FE-R3`（`dev/frontend`）：派单合并 `dcf256ed18b8b12e00eccaca685e681f9249697e`、实现与测试 `4d0ef7e7778e31f134bdc08bcfb5f785fd286321`、交接 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28`
+  - R3 代码合并提交：`c342371dc60a894cbd888cdf3ed0a7c22758f058`（`--no-ff` 零冲突合入，确认 R2 为其祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff 1be71bf5850ebc04d17e3074f4764e501b9524ae..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**以下为协调者集成验证，不得替代独立正式复审证据**）：
+  - 环境：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）
+     - `typecheck`：通过（0 错误）
+     - `vitest run`：`Test Files 8 passed (8)`｜`Tests 54 passed (54)`｜0 failed｜0 skipped（耗时 1.73s；含 `knowledgeTree.test.tsx` 新增 6 项 `M1-P2-005` 回归）
+     - `vite build`：通过（`dist/index.html` 0.50 kB、`dist/assets/index-CK975aYX.css` 30.77 kB、`dist/assets/index-BfIN7UFA.js` 284.79 kB）
+     - 备注：`npm ci` 仍报告上游依赖树 8 条既有审计告警，未执行破坏性升级。
+  2. **后端完整前台隔离测试**（`worktrees/integration`，隔离临时 `WINTER_DATA_DIR`）：`backend/.venv/bin/pytest -v backend/tests --tb=short`（退出码 `0`，耗时 4.34s，1 条 Starlette `TestClient`/`httpx` 弃用警告）
+     - `backend/tests/test_api.py`：收集 23 / 通过 23 / 跳过 0 / 失败 0
+     - `backend/tests/test_start.py`：收集 4 / 通过 4 / 跳过 0 / 失败 0
+  3. **真实单源与 `--dev` 隔离冒烟**（均使用独立 `mktemp -d` 临时数据目录，测完清理）：
+     - 组 A（`./scripts/start.sh`，`WINTER_PORT=18096`）：`A1` 健康检查（v1/32 节点）；`A2` `/` 与 `/tree` 返回构建 Vite 页；`A3` 树 8/32/47；`A4` `PATCH dsp_fft -> in_progress` 在 `GET` 持久化；`A5` `SIGINT` 退出码 `0` 且端口 `18096` 释放。
+     - 组 B（真实 `--dev`，`WINTER_PORT=18097`）：`B1` Vite 代理（`http://127.0.0.1:5173/api/v1/health` 与 `/api/v1/tasks`）转发至自定义后端 `18097` 均返回 HTTP 200；`B2` `SIGINT` 后退出码 `130`，端口 `18097` 与 `5173` 均释放。
+- **未验证项与风险**：
+  1. 全新只读 Codex（`gpt-6.3-astra`）正式复审（本提交即复审目标 R3）；
+  2. 同一节点关闭后重开的延迟响应已有代次保护，尚未单独编写回归用例；
+  3. 真实浏览器人工交互 E2E、真机 iPad Chrome 触控/软键盘与 Tailscale Serve HTTPS 私网访问；
+  4. 弱网响应丢失导致的重复提交人工观察与同字段并发冲突（按 D-007 记为 M1 已知限制）。
+- **阻塞项**：无。
+- **下一步及接收人**：交由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 M1-R3 正式复审（严禁复用 `M1-FE-R3` 或其他开发/返修会话；调用方核实并记录精确模型标识）。若 Codex 审查不可用，必须暂停并向用户汇报，未经用户确认不得切换模型。复审 PASS 后出具 M1 四件套等待用户人工体验与授权后再合入 `main`，**暂停 M2**。
+
+## 2026-12-31 · M1-INT-R3 独立工程复审最终结论 · PASS
+
+- **日期 / 任务 ID / 正式裁定**：2026-12-31｜`M1-INT-R3`｜**`PASS`（通过：P0=0，P1=0，P2=0）**
+- **复审目标与核验**：
+  - 分支：`integration`｜复审目标 `R3`：`e715999f8e4cc0af5fc36b36ffb52632fa1ba525`｜R2 基线：`1be71bf5850ebc04d17e3074f4764e501b9524ae`（祖先关系通过）
+  - 审查前后工作区均干净；仅变更 2 个前端组件与 1 个测试文件（后端、数据库、启动脚本、API v1.0 契约均未变）。精确模型标识由调用方核实。
+- **缺陷总闭环**：
+  - 原 7 项缺陷（`M1-P1-001`、`M1-P1-002`、`M1-P1-003`、`M1-P2-001`、`M1-P2-002`、`M1-P2-003`、`M1-P2-004`）：均维持已解决，无回归。
+  - 新增 `M1-P2-005`（节点详情抽屉跨会话异步竞态）：**已解决（本轮关闭）**，无新增缺陷。
+- **独立动态验证证据**（与协调者集成验证严格分离，均在临时隔离副本与临时数据库执行）：
+  - R2 旧实现运行 R3 新增 6 项测试：`6/6` 预期失败；
+  - R3 前端完整 Vitest：`54/54` 通过；`tsc --noEmit` 通过；Vite 生产构建通过；
+  - 后端 `pytest`：`27/27` 通过（1 条 Starlette `TestClient`/`httpx` 弃用警告）；
+  - 独立补测：同一节点关闭重开 `6/6` 通过；跨节点且新写入仍挂起 `6/6` 通过；
+  - 反向验证（移除会话代次校验仅保留节点 ID 判断）：同节点重开测试 `3` 项失败（PATCH 成功、PATCH 失败、DELETE 失败），确认会话代次保护真实生效。
+- **非阻断性测试建议**：后续 M2 将「同一节点关闭重开」及「新写入挂起期间按钮保护」补充入正式回归集，防止未来误删会话代次校验。
+- **证据边界**：静态代码审查、隔离前后端自动化测试、独立竞态补测及反向验证均已完成；真实浏览器 E2E、iPad 真机触控及真实数据库未在本次独立复审中验证；测试期间 jsdom 导航未实现提示与 Starlette 弃用警告均未造成失败。
+- **放行意见**：`M1` 工程复审 **PASS**（教学内容复核亦已 **PASS**），进入 **M1 人工体验与验收阶段**。**仍须等待用户验收及明确授权后方可合入 `main` 和进入 M2；禁止未授权推送远程。**

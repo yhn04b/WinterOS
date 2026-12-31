@@ -1,0 +1,143 @@
+from datetime import date, datetime
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    StringConstraints,
+    TypeAdapter,
+    create_model,
+)
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_max_length=16000)
+
+
+def valid_day(s):
+    date.fromisoformat(s)
+    return s
+
+
+def timestamp(s):
+    datetime.fromisoformat(s)
+    return s
+
+
+def url(s):
+    if s:
+        TypeAdapter(HttpUrl).validate_python(s)
+    return s
+
+
+Day = Annotated[str, Field(pattern=r"^\d{4}-\d\d-\d\d$"), AfterValidator(valid_day)]
+Time = Annotated[
+    str,
+    Field(pattern=r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$"),
+    AfterValidator(timestamp),
+]
+ID = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")]
+Text = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16000)
+]
+Priority = Literal["core", "recommended", "advanced"]
+Mastery = Literal["not_started", "in_progress", "mastered", "review_needed"]
+Status = Literal["todo", "in_progress", "done"]
+Order = Annotated[int, Field(ge=-2147483648, le=2147483647)]
+Minutes = Annotated[int, Field(ge=0, le=2147483647)]
+Items = Annotated[list[Text], Field(max_length=500)]
+
+
+class Resource(Input):
+    type: Literal["course", "doc", "paper", "video", "book", "repo", "article", "other"]
+    title: Text
+    url: Annotated[str, Field(pattern=r"^(https?://\S+|)$"), AfterValidator(url)]
+    note: str = ""
+
+
+class Domain(Input):
+    id: ID
+    name: Text
+    description: str = ""
+    sort_order: Order = 0
+
+
+class Node(Input):
+    domain_id: ID
+    title: Text
+    plain_intro: Text
+    why_learn: Text
+    bci_connection: Text
+    priority: Priority
+    estimated_minutes: Annotated[int, Field(gt=0, le=2147483647)]
+    learning_topics: Items
+    recommended_resources: Annotated[list[Resource], Field(max_length=500)]
+    mastery_criteria: Items
+    practice_tasks: Items
+    prerequisite_ids: Annotated[list[ID], Field(max_length=500)] = []
+    mastery_status: Mastery = "not_started"
+    sort_order: Order = 0
+
+
+class CreateNode(Node):
+    id: ID = Field(default_factory=lambda: uuid4().hex)
+
+
+class ImportNode(Node):
+    id: ID
+    prerequisite_ids: Annotated[list[ID], Field(max_length=500)]
+    mastery_source: Literal["manual", "practice", "assessment"] = "manual"
+    mastery_updated_at: Time | None = None
+
+
+class Tree(Input):
+    schema_version: Literal["1.0"]
+    exported_at: Time | None = None
+    domains: Annotated[list[Domain], Field(max_length=500)]
+    nodes: Annotated[list[ImportNode], Field(max_length=5000)]
+
+
+class Reset(Input):
+    mode: Literal["merge", "replace"] = "merge"
+
+
+class Import(Input):
+    mode: Literal["merge", "replace"]
+    preserve_progress: bool = True
+    tree: Tree
+
+
+class Task(Input):
+    title: Text
+    task_date: Day
+    status: Status = "todo"
+    node_id: ID | None = None
+    planned_minutes: Minutes = 0
+    actual_minutes: Minutes = 0
+    note: str = ""
+    sort_order: Order = 0
+
+
+class Log(Input):
+    study_date: Day
+    duration_minutes: Annotated[int, Field(ge=1, le=1440)]
+    node_id: ID | None = None
+    task_id: ID | None = None
+    summary: str = ""
+
+
+def partial(model):
+    # Missing fields are excluded on dump. Explicit null still requires a nullable type.
+    return create_model(
+        model.__name__ + "Patch",
+        __base__=Input,
+        **{k: (f.rebuild_annotation(), None) for k, f in model.model_fields.items()},
+    )
+
+
+NodePatch = partial(Node)
+TaskPatch = partial(Task)
