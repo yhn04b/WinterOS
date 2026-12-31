@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
 
-from anyio import to_thread
+import anyio
 from fastapi import UploadFile
 
 from .. import config
@@ -196,20 +196,25 @@ def _check_paper(paper_id: str):
 
 
 def _commit_pdf(paper_id: str, filename: str | None, new_key: str, total: int):
-    with transaction(write=True) as db:
-        row = require(db, "papers", paper_id)
-        old_key = row["pdf_storage_key"]
-        stamp = now()
-        row.update(
-            pdf_filename=sanitize_display_filename(filename, paper_id),
-            pdf_storage_key=new_key,
-            pdf_size_bytes=total,
-            pdf_uploaded_at=stamp,
-            updated_at=stamp,
-        )
-        save(db, "papers", row)
-        result = get_paper(db, paper_id)
-    return result, old_key
+    try:
+        with transaction(write=True) as db:
+            row = require(db, "papers", paper_id)
+            old_key = row["pdf_storage_key"]
+            stamp = now()
+            row.update(
+                pdf_filename=sanitize_display_filename(filename, paper_id),
+                pdf_storage_key=new_key,
+                pdf_size_bytes=total,
+                pdf_uploaded_at=stamp,
+                updated_at=stamp,
+            )
+            save(db, "papers", row)
+            result = get_paper(db, paper_id)
+    except BaseException:
+        _cleanup_pdf(new_key)
+        raise
+    _cleanup_pdf(old_key)
+    return result
 
 
 def _open_temp(folder: Path, path: Path):
@@ -223,11 +228,10 @@ async def save_paper_pdf(paper_id: str, upload: UploadFile) -> dict:
     final_path = (folder / new_key).resolve()
     tmp_path: Path | None = None
     tmp_file = None
-    written_final = False
     total = 0
     head = bytearray()
     try:
-        await to_thread.run_sync(_check_paper, paper_id)
+        await anyio.to_thread.run_sync(_check_paper, paper_id)
         with ExitStack() as stack:
             while chunk := await upload.read(CHUNK_SIZE):
                 total += len(chunk)
@@ -249,30 +253,28 @@ async def save_paper_pdf(paper_id: str, upload: UploadFile) -> dict:
                 if tmp_file is None:
                     tmp_path = (folder / f".tmp-{uuid4().hex}").resolve()
                     tmp_file = stack.enter_context(
-                        await to_thread.run_sync(_open_temp, folder, tmp_path)
+                        await anyio.to_thread.run_sync(_open_temp, folder, tmp_path)
                     )
-                await to_thread.run_sync(tmp_file.write, chunk)
+                await anyio.to_thread.run_sync(tmp_file.write, chunk)
         if total == 0 or not head.startswith(PDF_MAGIC):
             fail("仅支持有效的 PDF 文件（需以 %PDF- 开头）", 422, "VALIDATION_ERROR")
         assert tmp_path is not None
-        await to_thread.run_sync(os.replace, tmp_path, final_path)
-        tmp_path = None
-        written_final = True
-        result, old_key = await to_thread.run_sync(
-            _commit_pdf, paper_id, upload.filename, new_key, total
-        )
+        await anyio.to_thread.run_sync(os.replace, tmp_path, final_path)
+        await anyio.lowlevel.checkpoint_if_cancelled()
     except BaseException:
         if tmp_path is not None:
             try:
                 tmp_path.unlink(missing_ok=True)
             except OSError:
                 logging.getLogger(__name__).warning("PDF 临时文件清理失败", exc_info=True)
-        if written_final:
             _cleanup_pdf(new_key)
         raise
     else:
-        await to_thread.run_sync(_cleanup_pdf, old_key)
-        return result
+        # Once handed off, only the worker knows whether SQLite committed.
+        with anyio.CancelScope(shield=True):
+            return await anyio.to_thread.run_sync(
+                _commit_pdf, paper_id, upload.filename, new_key, total
+            )
     finally:
         await upload.close()
 

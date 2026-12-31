@@ -6,6 +6,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event
 
+import anyio
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -786,3 +788,102 @@ def test_r1_min_date(client, days, logged):
         error(response)
     else:
         assert check(response)["current_streak_days"] == int(logged)
+
+
+@pytest.mark.parametrize("phase", ["before", "during", "after"])
+def test_r2_cancel_pdf(client, tmp_path, monkeypatch, phase):
+    paper_id = make_paper(client)["id"]
+    url = f"{API}/papers/{paper_id}/pdf"
+    check(upload_pdf(client, url, b"%PDF-old"))
+
+    def storage_key():
+        with db.transaction() as conn:
+            return conn.execute(
+                "SELECT pdf_storage_key FROM papers WHERE id=?", (paper_id,)
+            ).fetchone()[0]
+
+    old_key = storage_key()
+    reached = Event()
+    release = Event()
+    finished = Event()
+    save = papers_service.save
+    commit = papers_service._commit_pdf
+    run_sync = anyio.to_thread.run_sync
+
+    def paused_save(*args):
+        save(*args)
+        reached.set()
+        assert release.wait(5)
+
+    def tracked_commit(*args):
+        try:
+            return commit(*args)
+        finally:
+            finished.set()
+
+    async def run_at_boundary(func, *args, **kwargs):
+        result = await run_sync(func, *args, **kwargs)
+        if (phase == "before" and func is papers_service.os.replace) or (
+            phase == "after" and func is tracked_commit
+        ):
+            reached.set()
+            await asyncio.Event().wait()
+        return result
+
+    async def cancel_request():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as ac:
+            task = asyncio.create_task(
+                ac.post(url, files={"file": ("new.pdf", b"%PDF-new", "application/pdf")})
+            )
+            try:
+                assert await asyncio.to_thread(reached.wait, 5)
+                task.cancel()
+                asyncio.get_running_loop().call_soon(release.set)
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            finally:
+                release.set()
+            if phase != "before":
+                assert await asyncio.to_thread(finished.wait, 5)
+
+    with monkeypatch.context() as patch:
+        if phase == "during":
+            patch.setattr(papers_service, "save", paused_save)
+        patch.setattr(papers_service, "_commit_pdf", tracked_commit)
+        patch.setattr(anyio.to_thread, "run_sync", run_at_boundary)
+        asyncio.run(cancel_request())
+
+    key = storage_key()
+    assert (key == old_key) == (phase == "before")
+    expected = b"%PDF-old" if phase == "before" else b"%PDF-new"
+    path = tmp_path / "uploads" / "pdfs" / key
+    assert upload_files(tmp_path) == [path]
+    assert path.read_bytes() == expected
+    response = client.get(url)
+    assert response.status_code == 200 and response.content == expected
+
+
+def test_r2_legacy_weekly(client):
+    url = API + "/reflections/weekly/"
+    monday = check(client.put(url + WEEK_START, json={"content_md": "Monday"}))
+    key = "2026-12-29"
+    with db.transaction(write=True) as conn:
+        conn.execute(
+            "INSERT INTO reflections(period_type, period_key, content_md, mood, updated_at) "
+            "VALUES ('weekly', ?, 'legacy', '', ?)", (key, monday["updated_at"])
+        )
+
+    def history():
+        return check(client.get(API + "/reflections", params={"period_type": "weekly"}))["items"]
+
+    assert {r["period_key"]: r["content_md"] for r in history()} == {
+        WEEK_START: "Monday", key: "legacy"
+    }
+    error(client.put(url + key, json={"content_md": "edited"}))
+    assert check(client.delete(url + key)) == {
+        "period_type": "weekly", "period_key": key, "deleted": True
+    }
+    error(client.delete(url + key))
+    assert history() == [monday]
