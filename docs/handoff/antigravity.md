@@ -378,3 +378,17 @@ rg -in 'https?://|localhost|127\.0\.0\.1|0\.0\.0\.0|cdn\.|jsdelivr|unpkg|cdnjs|/
 rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 ~~~
 - 仅模拟请求，未验证真实后端、桌面与 iPad。可在 frontend/ 执行 `npm run dev`，接入测试后端后检查慢网刷新和保存、周二创建及编辑、两条文献或目标交错写入时的禁用状态。并发回归使用删除失败保留两行。未推送，未承担独立审查，待协调方集成并安排全新只读 Codex 复审。
+
+## M2-FE-R2 · 2026-12-31 · M2-INT-P2-003
+
+实现与测试 `bdc28e82a383983ec7266aa26276687ecc1202ed`，同步合并 `3b68ab058c44eee19da7db665df71609957cd343`。
+
+按 D-012 隔离旧版非周一记录，复用 MarkdownRenderer 只读预览。所属周一仅导航，确认删除按旧键请求并单独刷新历史，保留周一草稿。两端禁用越界导航，末周显示截至 9999-12-31。
+
+在 frontend/ 验证，以下计数依次为通过、失败、跳过。
+
+- 修复前 `npm run test -- planReview.test.tsx -t M2-FE-R2` 退出 1，0/3/5。点击旧周二使精确查询参数计数从 4 变 6，首尾两个禁用断言均失败。修复后同命令退出 0，3/0/5，5 项由名称过滤。
+- `npm run typecheck`、`npm run test`、`npm run build` 均退出 0。全量 14 文件，86/0/0。Vite 提示部分分块超过 500 kB。
+- `rg -ni 'https?://|localhost|127\.0\.0\.1|0\.0\.0\.0|cdn|unpkg|jsdelivr|rehype-raw|//[a-z0-9.-]+\.[a-z]{2,}/' src index.html -g '!**/__tests__/**'` 退出 1，零命中。`git diff --check` 退出 0。
+
+仅前端模拟请求验证。待协调者集成 M2-BE-R2 后用测试数据人工核对同周两条记录的预览、导航、删除及边界，安排全新只读会话复审。未做真实后端联调、浏览器或 iPad 人工验收，未推送。
