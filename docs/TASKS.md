@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 Step 1 独立只读 agy 快速复审 **`PASS`**（P0=0 / P1=0 / P2=3 非阻断并入 Step 2 收口）；M2 Step 2（`M2-BE-2` / `M2-FE-2`）已正式派发，待转发（等待回执）。**
+**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 Step 1 快速复审 **`PASS`**；V1 / M2 Step 2（`M2-BE-2` / `M2-FE-2`）已集成至 `integration`（`de8c30e2415b61af5dfb1ab8919c6634c0ea3716`），待全新独立只读 Antigravity（agy）快速复审。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -21,8 +21,8 @@
 | M1-INT-R3 | M1 R3 重新集成、回归验证与全新只读 Codex 正式复审 | 已完成（已合入 `main` `9b5791f`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 `R3 = e715999f8e4cc0af5fc36b36ffb52632fa1ba525`；结论 `dec42c111a3eacbbda5218f972f483617cde3e1b`（`PASS`）；用户已验收 |
 | M2-BE-1 | M2 Step 1 后端：`0002` 增量迁移、升级内置大一 GPT 种子、节点笔记 API、文献与 PDF API | 已完成（Step 1 快速复审 PASS，待 M2 收官合入 `main`） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 1）；交接 `de927347c32316facfb64bb894c9e9b526273379`（实现 `64ad2b08fda9406a646a6852cc82657cb01e6061`） |
 | M2-FE-1 | M2 Step 1 前端：Markdown+KaTeX 节点笔记、文献库与 PDF.js 预览、2 项抽屉回归补测 | 已完成（Step 1 快速复审 PASS，待 M2 收官合入 `main`） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 1）；交接 `e4670f459fae6bbf94a2e38f38653f7c159b4a0f`（实现 `a2f0c7ab348a751db947a337303ab0bbbde73b09`） |
-| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计、导出 v1.1 + 收口 `M2-S1-P2-3` | 待转发（等待回执） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；须保护 `mastery_status` 与无 `pdf_storage_key` 泄露 |
-| M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；轻量 SVG/CSS 图表，禁用 `rehype-raw` |
+| M2-BE-2 | M2 Step 2 后端：每周目标、专注计时、复盘、学习统计、导出 v1.1 + 收口 `M2-S1-P2-3` | 待快速复审（已集成至 `integration` `de8c30e2415b61af5dfb1ab8919c6634c0ea3716`） | Antigravity 后端（`worktrees/backend` / `dev/backend`） | API v1.1（Step 2）；交接 `1737ed118a43e76e1f904cfaaeaed70574138132`（实现 `41d15cf27fe32732161a30cc796e465e5367fe33`） |
+| M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 待快速复审（已集成至 `integration` `de8c30e2415b61af5dfb1ab8919c6634c0ea3716`） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`） |
 | M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | API v1.1 全量；通过后交用户人工验收再入 M3 |
 
 ---
@@ -317,9 +317,10 @@
 - **测试与验证要求**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 扫描与 `rehype-raw` 禁用检查；新增 Vitest 覆盖 `M2-S1-P2-1/2` 回归、专注计时启动/恢复/结束不改掌握/取消/409、每周目标 CRUD 与进度、每日/每周复盘编辑预览与 XSS 防护、总览轻量 SVG 统计图与空态。
 - **交付回执**：先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；回报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险。禁止 `git push`。
 
-### `M2-Step2-Review`（草拟）
+### `M2-Step2-Review`（待转发（等待回执））
 
-- Step 2 双方交付并集成至 `worktrees/integration` 后，先按 D-009 / D-011 新开**全新独立 Antigravity（agy）只读会话**快速复审 Step 2（严禁复用前端开发、后端开发或协调会话）。通过后进入 `M2-INT`。
+- **当前状态**：待转发（等待回执）—— 复审目标 `de8c30e2415b61af5dfb1ab8919c6634c0ea3716`（集成代码 `cb0dca63a28cef75c0f773f98b7f5b530de2450b`），差异对比基准 `51d2f467c2c1264f20466c5a41af612c9ad1b799`。
+- Step 2 双方均已交付并集成至 `worktrees/integration`；按 D-009 / D-011 新开**全新独立 Antigravity（agy）只读会话**快速复审 `git diff 51d2f467c2c1264f20466c5a41af612c9ad1b799..de8c30e2415b61af5dfb1ab8919c6634c0ea3716`（严禁复用前端开发、后端开发或协调会话）。通过后进入 `M2-INT`。
 
 ### `M2-INT`（草拟）
 
