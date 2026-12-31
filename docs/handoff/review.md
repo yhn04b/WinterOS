@@ -220,3 +220,21 @@
   4. 独立只读 Antigravity（agy）快速复审尚未执行（本提交即复审目标）。
 - **阻塞项**：无。
 - **下一步及接收人**：按 D-009 / D-011 交由**全新独立只读 Antigravity（agy）会话**快速复审 `git diff fa4b18f70e61c483292abcfd3484a3f28c4c8ac0..HEAD`（严禁复用前端开发、后端开发或协调会话）。通过后再派发 M2 Step 2（`M2-BE-2` / `M2-FE-2`）。
+
+## 2026-12-31 · M2 Step 1 独立只读 agy 快速复审结论 · PASS
+
+- **日期 / 任务 ID / 裁定**：2026-12-31｜`M2-Step1-Review`｜**`PASS`（P0=0，P1=0，P2=3 非阻断加固项并入 Step 2 收口）**
+- **复审目标与核验**：
+  - 分支：`integration`｜复审目标：`dc80409b45876ca0e2da250360a07d2a6241f22b`｜基线：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`（祖先关系通过）
+  - 严格只读执行：所有动态测试/构建均在 `git archive` 导出的临时隔离目录（`/tmp/winter-os-rev.kzUj3z`）及临时 `WINTER_DATA_DIR` 内完成并在结束后清理；审查前后原工作区保持干净。
+- **非阻断 P2 清单（统一归入 Step 2 顺带收口）**：
+  1. **`M2-S1-P2-1`（前端）**：`MarkdownRenderer.tsx:7-12,73-88` 未拦截协议相对 URL（`//host/...`），`trimmed.startsWith('/')` 应排除 `//` 前缀并补断言。
+  2. **`M2-S1-P2-2`（前端）**：`pdfjs.ts:5-17` `loadPdfJs()` 永久缓存失败的动态导入 Promise，需在 `.catch` 中置 `cachedPdfJs = null` 并补测试。
+  3. **`M2-S1-P2-3`（后端）**：`services/papers.py:55-66,201-219` 纯中文文件名 ASCII 兜底名退化为 `pdf.pdf`（应先剥离 `.pdf` 后缀再清洗 stem）；`save_paper_pdf` 流式魔数校验未在首块 `len(head) >= len(PDF_MAGIC)` 时尽早 `422` 失败。
+- **独立验证证据摘要**（与协调者集成验证严格分离）：
+  - `diff -u` 确认 `bci_seed_tree.json` 与 `docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致；零 Step 2 空桩路由；运行时源码与构建产物零硬编码主机/IP/CDN。
+  - 隔离副本后端 `pytest`：`test_api.py` + `test_m2_step1.py` `30 passed`、`test_start.py` `4 passed`（合计 `34/34`）；独立边界/安全探针验证精确 50 MiB PDF `200`、53 MiB `413` 无残留、特殊文件名无头注入、`PUT /note` 保留 `mastery_source`、删节点级联删笔记并保留文献与 PDF。
+  - 隔离副本前端：`typecheck` 通过、Vitest `10 files / 67 tests passed`、`vite build` 通过并产出本地 `pdf.worker.min-*.mjs`；FastAPI 托管 `.mjs` 返回 `200` + `Content-Type: text/javascript; charset=utf-8`。
+  - 独立 Vitest 探针 `2 passed`：验证 `MarkdownRenderer` 拦截 `javascript:`/`JAVASCRIPT:`/`data:`/`vbscript:`/`<script>`/`<img onerror>`/KaTeX `\href{javascript:...}`（并复现 `M2-S1-P2-1`），验证 `PapersPage` 筛选防乱序与错误分离。
+- **证据边界**：未在真实浏览器 / iPad Chrome / Tailscale Serve 环境下执行视觉渲染、Canvas 触控缩放、接近 50 MiB 文件实际网络上传与 `beforeunload` 原生弹窗实测。
+- **放行意见**：允许协调会话正式派发 **M2 Step 2（`M2-BE-2` / `M2-FE-2`）**，并将上述 3 项非阻断 P2 顺带收口。**暂不合入 `main`，禁止 `git push`。**
