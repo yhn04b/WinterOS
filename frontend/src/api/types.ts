@@ -24,6 +24,14 @@ export type ImportMode = 'merge' | 'replace';
 
 export type ReadingStatus = 'unread' | 'reading' | 'read';
 
+export type GoalStatus = 'active' | 'completed' | 'archived';
+
+export type FocusMode = 'pomodoro' | 'stopwatch';
+
+export type FocusStatus = 'running' | 'completed' | 'cancelled';
+
+export type ReflectionPeriod = 'daily' | 'weekly';
+
 export interface ApiErrorBody {
   code: string;
   message: string;
@@ -379,6 +387,171 @@ export interface FullExportData {
   edges: unknown[];
   tasks: unknown[];
   study_logs: unknown[];
+  node_notes?: unknown[];
+  papers?: unknown[];
+  weekly_goals?: unknown[];
+  focus_sessions?: unknown[];
+  reflections?: unknown[];
+}
+
+// Weekly Goals (API v1.1 - §4.10)
+export interface WeeklyGoal {
+  id: string;
+  week_start: string;
+  title: string;
+  target_minutes: number;
+  actual_minutes: number;
+  node_id: string | null;
+  node_title: string | null;
+  status: GoalStatus;
+  note: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WeeklyGoalListResponse {
+  items: WeeklyGoal[];
+}
+
+export interface WeeklyGoalFilterParams {
+  week_start?: string;
+  status?: GoalStatus | '';
+}
+
+export interface CreateWeeklyGoalPayload {
+  week_start: string;
+  title: string;
+  target_minutes?: number;
+  node_id?: string | null;
+  status?: GoalStatus;
+  note?: string;
+  sort_order?: number;
+}
+
+export type UpdateWeeklyGoalPayload = Partial<CreateWeeklyGoalPayload>;
+
+export interface DeleteWeeklyGoalResponse {
+  deleted_id: string;
+}
+
+// Focus Sessions (API v1.1 - §4.11)
+export interface FocusSession {
+  id: string;
+  mode: FocusMode;
+  planned_minutes: number | null;
+  started_at: string;
+  ended_at: string | null;
+  duration_minutes: number | null;
+  status: FocusStatus;
+  node_id: string | null;
+  node_title: string | null;
+  task_id: string | null;
+  task_title: string | null;
+  study_log_id: string | null;
+  note: string;
+  created_at: string;
+}
+
+export interface FocusSessionListResponse {
+  items: FocusSession[];
+  active_session: FocusSession | null;
+}
+
+export interface FocusSessionFilterParams {
+  status?: FocusStatus | '';
+  date_from?: string;
+  date_to?: string;
+  limit?: number;
+}
+
+export interface StartFocusSessionPayload {
+  mode: FocusMode;
+  planned_minutes?: number | null;
+  node_id?: string | null;
+  task_id?: string | null;
+  note?: string;
+}
+
+export interface FinishFocusSessionPayload {
+  study_date?: string;
+  duration_minutes?: number;
+  summary?: string;
+}
+
+export interface FinishFocusSessionResponse {
+  session: FocusSession;
+  study_log: StudyLog;
+}
+
+// Daily & Weekly Reflections (API v1.1 - §4.12)
+export interface Reflection {
+  period_type: ReflectionPeriod;
+  period_key: string;
+  content_md: string;
+  mood: string;
+  updated_at: string;
+}
+
+export interface ReflectionListResponse {
+  items: Reflection[];
+}
+
+export interface ReflectionFilterParams {
+  period_type?: ReflectionPeriod | '';
+  key_from?: string;
+  key_to?: string;
+  limit?: number;
+}
+
+export interface UpsertReflectionPayload {
+  content_md: string;
+  mood?: string;
+}
+
+export interface DeleteReflectionResponse {
+  deleted: boolean;
+  period_type: ReflectionPeriod;
+  period_key: string;
+}
+
+// Learning Analytics (API v1.1 - §4.13)
+export interface DailyMinutesPoint {
+  date: string;
+  minutes: number;
+  tasks_completed: number;
+}
+
+export interface DomainAnalyticsItem {
+  domain_id: string;
+  domain_name: string;
+  minutes: number;
+  mastered_nodes: number;
+  total_nodes: number;
+}
+
+export interface PapersSummary {
+  total: number;
+  unread: number;
+  reading: number;
+  read: number;
+}
+
+export interface LearningAnalyticsResponse {
+  days: number;
+  start_date: string;
+  end_date: string;
+  total_minutes_in_range: number;
+  active_days_in_range: number;
+  current_streak_days: number;
+  daily_minutes: DailyMinutesPoint[];
+  by_domain: DomainAnalyticsItem[];
+  papers_summary: PapersSummary;
+}
+
+export interface LearningAnalyticsParams {
+  days?: number;
+  end_date?: string;
 }
 
 export interface TreeFilterParams {

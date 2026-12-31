@@ -1,4 +1,7 @@
 import type {
+  FocusMode,
+  FocusStatus,
+  GoalStatus,
   MasterySource,
   MasteryStatus,
   Priority,
@@ -153,3 +156,61 @@ export const READING_STATUS_META: Record<ReadingStatus, BadgeMeta> = {
     dotClass: 'bg-emerald-500',
   },
 };
+
+export const GOAL_STATUS_ORDER: GoalStatus[] = ['active', 'completed', 'archived'];
+
+export const GOAL_STATUS_META: Record<GoalStatus, BadgeMeta> = {
+  active: {
+    label: '进行中',
+    description: '本周正在推进的目标',
+    badgeClass: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+    dotClass: 'bg-sky-500',
+  },
+  completed: {
+    label: '已完成',
+    description: '已达成目标',
+    badgeClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
+    dotClass: 'bg-emerald-500',
+  },
+  archived: {
+    label: '已归档',
+    description: '已归档保留记录',
+    badgeClass: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
+    dotClass: 'bg-slate-400',
+  },
+};
+
+export const FOCUS_MODE_LABELS: Record<FocusMode, string> = {
+  pomodoro: '番茄钟',
+  stopwatch: '正计时',
+};
+
+export const FOCUS_STATUS_META: Record<FocusStatus, BadgeMeta> = {
+  running: {
+    label: '专注中',
+    description: '正在进行专注会话',
+    badgeClass: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+    dotClass: 'bg-sky-500',
+  },
+  completed: {
+    label: '已完成',
+    description: '已结束并写入学习记录',
+    badgeClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
+    dotClass: 'bg-emerald-500',
+  },
+  cancelled: {
+    label: '已取消',
+    description: '已取消，未写入学习记录',
+    badgeClass: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
+    dotClass: 'bg-slate-400',
+  },
+};
+
+export const REFLECTION_MOOD_OPTIONS = [
+  { value: '', label: '未标记' },
+  { value: 'focused', label: '专注充实' },
+  { value: 'steady', label: '平稳推进' },
+  { value: 'curious', label: '收获启发' },
+  { value: 'stuck', label: '有点卡壳' },
+  { value: 'tired', label: '略感疲惫' },
+] as const;

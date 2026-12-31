@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  BarChart3,
+  BookMarked,
   CalendarCheck2,
   Clock3,
   Flame,
@@ -8,15 +10,25 @@ import {
   Plus,
   RefreshCw,
   Target,
+  Timer,
 } from 'lucide-react';
 import {
   formatApiError,
+  getFocusSessions,
+  getLearningAnalytics,
   getProgressOverview,
   getTasks,
   getTree,
+  isAbortError,
 } from '../api/client';
 import type { FormattedApiError } from '../api/client';
-import type { DailyTask, KnowledgeNode, ProgressOverview } from '../api/types';
+import type {
+  DailyTask,
+  FocusSession,
+  KnowledgeNode,
+  LearningAnalyticsResponse,
+  ProgressOverview,
+} from '../api/types';
 import type { AppRoute } from '../components/Layout';
 import {
   EmptyState,
@@ -25,6 +37,7 @@ import {
   TaskStatusBadge,
 } from '../components/StatusBadges';
 import { StudyLogFormModal } from '../components/StudyLogFormModal';
+import { FOCUS_MODE_LABELS } from '../constants/labels';
 import { calcPercent, formatMinutes, getTodayDateString } from '../utils/format';
 
 interface DashboardPageProps {
@@ -32,14 +45,53 @@ interface DashboardPageProps {
   onRefreshHealth?: () => void;
 }
 
+const ANALYTICS_DAY_OPTIONS = [7, 14, 30] as const;
+
 export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProps) {
   const today = getTodayDateString();
   const [overview, setOverview] = useState<ProgressOverview | null>(null);
   const [todayTasks, setTodayTasks] = useState<DailyTask[]>([]);
   const [allNodes, setAllNodes] = useState<KnowledgeNode[]>([]);
+  const [activeFocus, setActiveFocus] = useState<FocusSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<FormattedApiError | null>(null);
   const [logModalOpen, setLogModalOpen] = useState(false);
+
+  // Analytics state (7 / 14 / 30 days)
+  const [analyticsDays, setAnalyticsDays] = useState<number>(14);
+  const [analytics, setAnalytics] = useState<LearningAnalyticsResponse | null>(null);
+  const [analyticsError, setAnalyticsError] = useState<FormattedApiError | null>(null);
+  const analyticsSeqRef = useRef(0);
+  const analyticsAbortRef = useRef<AbortController | null>(null);
+
+  const loadAnalytics = useCallback(
+    async (days: number) => {
+      analyticsAbortRef.current?.abort();
+      const controller = new AbortController();
+      analyticsAbortRef.current = controller;
+      const seq = ++analyticsSeqRef.current;
+
+      setAnalyticsError(null);
+      try {
+        const res = await getLearningAnalytics(
+          { days, end_date: today },
+          { signal: controller.signal },
+        );
+        if (seq !== analyticsSeqRef.current || controller.signal.aborted) return;
+        setAnalytics(res);
+      } catch (err) {
+        if (
+          isAbortError(err) ||
+          controller.signal.aborted ||
+          seq !== analyticsSeqRef.current
+        ) {
+          return;
+        }
+        setAnalyticsError(formatApiError(err));
+      }
+    },
+    [today],
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -58,11 +110,23 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
     } finally {
       setLoading(false);
     }
+
+    // Non-blocking check for running focus session
+    getFocusSessions({ status: 'running', limit: 1 })
+      .then((res) => setActiveFocus(res.active_session))
+      .catch(() => setActiveFocus(null));
   }, [today]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    loadAnalytics(analyticsDays);
+    return () => {
+      analyticsAbortRef.current?.abort();
+    };
+  }, [loadAnalytics, analyticsDays]);
 
   const totalPct = overview
     ? calcPercent(
@@ -76,6 +140,35 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
         overview.tree_summary.core_nodes,
       )
     : 0;
+
+  const dailyPoints = analytics?.daily_minutes ?? [];
+  const maxDailyMinutes = Math.max(
+    1,
+    ...dailyPoints.map((p) => p.minutes),
+  );
+  const domainAnalytics = analytics?.by_domain ?? [];
+  const maxDomainMinutes = Math.max(
+    1,
+    ...domainAnalytics.map((d) => d.minutes),
+  );
+  const papersSummary = analytics?.papers_summary ?? {
+    total: 0,
+    unread: 0,
+    reading: 0,
+    read: 0,
+  };
+
+  // Lightweight SVG bar chart geometry
+  const svgWidth = 640;
+  const svgHeight = 160;
+  const plotLeft = 12;
+  const plotRight = 12;
+  const plotTop = 18;
+  const plotBottom = 26;
+  const plotWidth = svgWidth - plotLeft - plotRight;
+  const plotHeight = svgHeight - plotTop - plotBottom;
+  const barStep = dailyPoints.length > 0 ? plotWidth / dailyPoints.length : plotWidth;
+  const barWidth = Math.max(6, Math.min(28, barStep * 0.65));
 
   return (
     <div className="space-y-6">
@@ -93,7 +186,10 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => {
+              loadData();
+              loadAnalytics(analyticsDays);
+            }}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
@@ -109,6 +205,39 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
           </button>
         </div>
       </div>
+
+      {/* Running Focus Session Shortcut Banner */}
+      {activeFocus && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-300 bg-sky-50 px-5 py-3.5 text-sm text-sky-950 shadow-sm"
+        >
+          <div className="flex items-center gap-2.5">
+            <Timer className="h-5 w-5 shrink-0 text-sky-600" />
+            <div>
+              <p className="font-bold text-sky-900">
+                有正在进行的{FOCUS_MODE_LABELS[activeFocus.mode]}会话
+              </p>
+              <p className="text-xs text-sky-800">
+                {[
+                  activeFocus.node_title ? `节点：${activeFocus.node_title}` : '',
+                  activeFocus.task_title ? `任务：${activeFocus.task_title}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || '自由专注中'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('focus')}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-600 px-4 text-xs font-semibold text-white hover:bg-sky-700"
+          >
+            回到专注计时
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {error && <ErrorBanner error={error} onRetry={loadData} />}
 
@@ -157,15 +286,21 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>累计学习与活跃天数</span>
+                <span>连续学习 / 活跃天数</span>
                 <Flame className="h-4 w-4 text-amber-500" />
               </div>
-              <div className="mt-2.5 text-3xl font-bold tabular-nums text-slate-900">
-                {overview.active_study_days}
-                <span className="ml-1 text-sm font-normal text-slate-500">天</span>
+              <div className="mt-2.5 flex items-baseline gap-2">
+                <span className="text-3xl font-bold tabular-nums text-slate-900">
+                  {analytics ? analytics.current_streak_days : overview.active_study_days}
+                  <span className="ml-1 text-sm font-normal text-slate-500">天</span>
+                </span>
+                {analytics && (
+                  <span className="text-xs text-amber-700">连续</span>
+                )}
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                累计 {formatMinutes(overview.total_logged_minutes)}
+                累计活跃 {overview.active_study_days} 天 ·{' '}
+                {formatMinutes(overview.total_logged_minutes)}
               </p>
             </div>
 
@@ -187,6 +322,235 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
               </p>
             </div>
           </div>
+
+          {/* Learning Analytics Section (Lightweight SVG/CSS) */}
+          <section
+            aria-label="学习统计趋势"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                  <BarChart3 className="h-5 w-5 text-sky-600" />
+                  学习统计趋势
+                </h2>
+                {analytics && (
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {analytics.start_date} ~ {analytics.end_date} · 累计{' '}
+                    {formatMinutes(analytics.total_minutes_in_range)} · 活跃{' '}
+                    {analytics.active_days_in_range} 天 · 连续学习{' '}
+                    {analytics.current_streak_days} 天
+                  </p>
+                )}
+              </div>
+
+              <div
+                role="group"
+                aria-label="统计天数范围"
+                className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+              >
+                {ANALYTICS_DAY_OPTIONS.map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    aria-pressed={analyticsDays === days}
+                    onClick={() => setAnalyticsDays(days)}
+                    className={`min-h-[44px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                      analyticsDays === days
+                        ? 'bg-white text-sky-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {days}天
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {analyticsError && (
+              <ErrorBanner
+                error={analyticsError}
+                onRetry={() => loadAnalytics(analyticsDays)}
+                className="mt-3"
+              />
+            )}
+
+            {analytics && (
+              <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
+                {/* Pure SVG Daily Bar Chart */}
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 lg:col-span-7">
+                  <h3 className="mb-2 text-xs font-semibold text-slate-700">
+                    每日学习分钟柱状图
+                  </h3>
+                  {analytics.total_minutes_in_range === 0 ? (
+                    <div className="flex h-[160px] flex-col items-center justify-center text-center text-xs text-slate-500">
+                      <p>最近 {analytics.days} 天暂无学习时长记录</p>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('focus')}
+                        className="mt-2 min-h-[44px] rounded-xl border border-sky-200 bg-white px-3.5 font-semibold text-sky-700 hover:bg-sky-50"
+                      >
+                        去启动一次专注计时
+                      </button>
+                    </div>
+                  ) : (
+                    <svg
+                      role="img"
+                      aria-label="每日学习分钟柱状图"
+                      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                      className="h-[160px] w-full"
+                    >
+                      <line
+                        x1={plotLeft}
+                        y1={plotTop + plotHeight}
+                        x2={svgWidth - plotRight}
+                        y2={plotTop + plotHeight}
+                        stroke="#cbd5e1"
+                        strokeWidth={1}
+                      />
+                      {dailyPoints.map((pt, idx) => {
+                        const h =
+                          pt.minutes > 0
+                            ? Math.max(4, (pt.minutes / maxDailyMinutes) * plotHeight)
+                            : 0;
+                        const x = plotLeft + idx * barStep + (barStep - barWidth) / 2;
+                        const y = plotTop + plotHeight - h;
+                        const labelStep =
+                          dailyPoints.length > 16 ? 5 : dailyPoints.length > 8 ? 2 : 1;
+                        const showLabel =
+                          idx === 0 ||
+                          idx === dailyPoints.length - 1 ||
+                          idx % labelStep === 0;
+                        const shortDate = pt.date.slice(5);
+                        return (
+                          <g key={pt.date}>
+                            <rect
+                              x={x}
+                              y={pt.minutes > 0 ? y : plotTop + plotHeight - 2}
+                              width={barWidth}
+                              height={pt.minutes > 0 ? h : 2}
+                              rx={3}
+                              fill={pt.minutes > 0 ? '#0284c7' : '#e2e8f0'}
+                            >
+                              <title>
+                                {`${pt.date}：${pt.minutes} 分钟 · 完成 ${pt.tasks_completed} 项任务`}
+                              </title>
+                            </rect>
+                            {pt.minutes > 0 && dailyPoints.length <= 14 && (
+                              <text
+                                x={x + barWidth / 2}
+                                y={Math.max(10, y - 4)}
+                                textAnchor="middle"
+                                fontSize={10}
+                                fill="#475569"
+                              >
+                                {pt.minutes}
+                              </text>
+                            )}
+                            {showLabel && (
+                              <text
+                                x={x + barWidth / 2}
+                                y={svgHeight - 8}
+                                textAnchor="middle"
+                                fontSize={10}
+                                fill="#64748b"
+                              >
+                                {shortDate}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  )}
+                </div>
+
+                {/* Right Column: Domain Minutes Distribution & Papers Summary */}
+                <div className="space-y-4 lg:col-span-5">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+                    <h3 className="mb-2.5 text-xs font-semibold text-slate-700">
+                      按领域时长分布
+                    </h3>
+                    {domainAnalytics.length === 0 ? (
+                      <p className="text-xs text-slate-500">暂无领域统计数据</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {domainAnalytics.slice(0, 6).map((item) => {
+                          const widthPct =
+                            item.minutes > 0
+                              ? Math.max(4, Math.round((item.minutes / maxDomainMinutes) * 100))
+                              : 0;
+                          return (
+                            <button
+                              key={item.domain_id}
+                              type="button"
+                              onClick={() =>
+                                onNavigate('tree', { domain: item.domain_id })
+                              }
+                              className="block w-full rounded-lg text-left hover:bg-white/80"
+                            >
+                              <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                                <span className="truncate font-medium text-slate-700">
+                                  {item.domain_name}
+                                </span>
+                                <span className="shrink-0 tabular-nums text-slate-500">
+                                  {item.minutes}m
+                                </span>
+                              </div>
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div
+                                  className="h-full rounded-full bg-indigo-500"
+                                  style={{ width: `${widthPct}%` }}
+                                />
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Papers Reading Status Summary Card */}
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-1.5 text-xs font-semibold text-indigo-900">
+                        <BookMarked className="h-4 w-4 text-indigo-600" />
+                        科研文献阅读状态（{papersSummary.total}）
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('papers')}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        文献库
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="rounded-lg bg-white px-2 py-1.5 ring-1 ring-inset ring-slate-200">
+                        <p className="font-bold tabular-nums text-slate-700">
+                          {papersSummary.unread}
+                        </p>
+                        <p className="text-[11px] text-slate-500">未读</p>
+                      </div>
+                      <div className="rounded-lg bg-white px-2 py-1.5 ring-1 ring-inset ring-sky-200">
+                        <p className="font-bold tabular-nums text-sky-700">
+                          {papersSummary.reading}
+                        </p>
+                        <p className="text-[11px] text-slate-500">在读</p>
+                      </div>
+                      <div className="rounded-lg bg-white px-2 py-1.5 ring-1 ring-inset ring-emerald-200">
+                        <p className="font-bold tabular-nums text-emerald-700">
+                          {papersSummary.read}
+                        </p>
+                        <p className="text-[11px] text-slate-500">已读</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
 
           {/* Dual Progress Card: Core vs Total */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -397,6 +761,7 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
         onClose={() => setLogModalOpen(false)}
         onSaved={() => {
           loadData();
+          loadAnalytics(analyticsDays);
           onRefreshHealth?.();
         }}
       />

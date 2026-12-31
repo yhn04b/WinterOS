@@ -9,10 +9,20 @@ import {
   LayoutDashboard,
   Network,
   Sparkles,
+  Target,
+  Timer,
 } from 'lucide-react';
 import type { HealthResponse } from '../api/types';
 
-export type AppRoute = 'dashboard' | 'tree' | 'papers' | 'tasks' | 'logs' | 'data';
+export type AppRoute =
+  | 'dashboard'
+  | 'tree'
+  | 'papers'
+  | 'focus'
+  | 'plan'
+  | 'tasks'
+  | 'logs'
+  | 'data';
 
 interface NavItem {
   id: AppRoute;
@@ -25,6 +35,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: '今日总览', shortLabel: '总览', icon: LayoutDashboard },
   { id: 'tree', label: '科研知识树', shortLabel: '知识树', icon: Network },
   { id: 'papers', label: '科研文献', shortLabel: '文献', icon: BookMarked },
+  { id: 'focus', label: '专注计时', shortLabel: '专注', icon: Timer },
+  { id: 'plan', label: '计划与复盘', shortLabel: '计划', icon: Target },
   { id: 'tasks', label: '每日任务', shortLabel: '任务', icon: CalendarCheck2 },
   { id: 'logs', label: '学习记录', shortLabel: '记录', icon: Clock3 },
   { id: 'data', label: '数据管理', shortLabel: '数据', icon: Database },
@@ -164,7 +176,7 @@ export function Layout({
 
           <nav
             aria-label="移动端主导航"
-            className="grid grid-cols-3 gap-1 border-t border-slate-100 px-2 py-1.5 sm:grid-cols-6"
+            className="grid grid-cols-4 gap-1 border-t border-slate-100 px-2 py-1.5"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;

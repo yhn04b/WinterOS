@@ -4,23 +4,38 @@ import type {
   CreatePaperPayload,
   CreateStudyLogPayload,
   CreateTaskPayload,
+  CreateWeeklyGoalPayload,
   DailyTask,
   DailyTaskListResponse,
   DeleteNodeResponse,
   DeletePaperResponse,
+  DeleteReflectionResponse,
   DeleteStudyLogResponse,
   DeleteTaskResponse,
+  DeleteWeeklyGoalResponse,
+  FinishFocusSessionPayload,
+  FinishFocusSessionResponse,
+  FocusSession,
+  FocusSessionFilterParams,
+  FocusSessionListResponse,
   FullExportData,
   HealthResponse,
   ImportMode,
   KnowledgeNode,
   KnowledgeNodeDetail,
   KnowledgeNodePatchResponse,
+  LearningAnalyticsParams,
+  LearningAnalyticsResponse,
   NodeNoteResponse,
   Paper,
   PaperFilterParams,
   PaperListResponse,
   ProgressOverview,
+  Reflection,
+  ReflectionFilterParams,
+  ReflectionListResponse,
+  ReflectionPeriod,
+  StartFocusSessionPayload,
   StudyLog,
   StudyLogFilterParams,
   StudyLogListResponse,
@@ -34,6 +49,11 @@ import type {
   UpdatePaperPayload,
   UpdateTaskPayload,
   UpdateTaskResponse,
+  UpdateWeeklyGoalPayload,
+  UpsertReflectionPayload,
+  WeeklyGoal,
+  WeeklyGoalFilterParams,
+  WeeklyGoalListResponse,
 } from './types';
 import { getTodayDateString } from '../utils/format';
 
@@ -467,5 +487,155 @@ export async function uploadPaperPdf(paperId: string, file: File): Promise<Paper
 export function deletePaperPdf(paperId: string): Promise<Paper> {
   return requestJson<Paper>(`/papers/${encodeURIComponent(paperId)}/pdf`, {
     method: 'DELETE',
+  });
+}
+
+// 10. Weekly Goals (API v1.1 - §4.10)
+export function getWeeklyGoals(
+  params: WeeklyGoalFilterParams = {},
+  options?: RequestOptions,
+): Promise<WeeklyGoalListResponse> {
+  const qs = buildQuery({
+    week_start: params.week_start,
+    status: params.status,
+  });
+  return requestJson<WeeklyGoalListResponse>(`/weekly-goals${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+export function createWeeklyGoal(
+  payload: CreateWeeklyGoalPayload,
+): Promise<WeeklyGoal> {
+  return requestJson<WeeklyGoal>('/weekly-goals', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateWeeklyGoal(
+  goalId: string,
+  payload: UpdateWeeklyGoalPayload,
+): Promise<WeeklyGoal> {
+  return requestJson<WeeklyGoal>(
+    `/weekly-goals/${encodeURIComponent(goalId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deleteWeeklyGoal(
+  goalId: string,
+): Promise<DeleteWeeklyGoalResponse> {
+  return requestJson<DeleteWeeklyGoalResponse>(
+    `/weekly-goals/${encodeURIComponent(goalId)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+// 11. Focus Sessions (API v1.1 - §4.11)
+export function getFocusSessions(
+  params: FocusSessionFilterParams = {},
+  options?: RequestOptions,
+): Promise<FocusSessionListResponse> {
+  const qs = buildQuery({
+    status: params.status,
+    date_from: params.date_from,
+    date_to: params.date_to,
+    limit: params.limit,
+  });
+  return requestJson<FocusSessionListResponse>(`/focus-sessions${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+export function startFocusSession(
+  payload: StartFocusSessionPayload,
+): Promise<FocusSession> {
+  return requestJson<FocusSession>('/focus-sessions/start', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function finishFocusSession(
+  sessionId: string,
+  payload: FinishFocusSessionPayload = {},
+): Promise<FinishFocusSessionResponse> {
+  return requestJson<FinishFocusSessionResponse>(
+    `/focus-sessions/${encodeURIComponent(sessionId)}/finish`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function cancelFocusSession(sessionId: string): Promise<FocusSession> {
+  return requestJson<FocusSession>(
+    `/focus-sessions/${encodeURIComponent(sessionId)}/cancel`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
+// 12. Daily & Weekly Reflections (API v1.1 - §4.12)
+export function getReflections(
+  params: ReflectionFilterParams = {},
+  options?: RequestOptions,
+): Promise<ReflectionListResponse> {
+  const qs = buildQuery({
+    period_type: params.period_type,
+    key_from: params.key_from,
+    key_to: params.key_to,
+    limit: params.limit,
+  });
+  return requestJson<ReflectionListResponse>(`/reflections${qs}`, {
+    signal: options?.signal,
+  });
+}
+
+export function upsertReflection(
+  periodType: ReflectionPeriod,
+  periodKey: string,
+  payload: UpsertReflectionPayload,
+): Promise<Reflection> {
+  return requestJson<Reflection>(
+    `/reflections/${encodeURIComponent(periodType)}/${encodeURIComponent(periodKey)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deleteReflection(
+  periodType: ReflectionPeriod,
+  periodKey: string,
+): Promise<DeleteReflectionResponse> {
+  return requestJson<DeleteReflectionResponse>(
+    `/reflections/${encodeURIComponent(periodType)}/${encodeURIComponent(periodKey)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+// 13. Learning Analytics (API v1.1 - §4.13)
+export function getLearningAnalytics(
+  params: LearningAnalyticsParams = {},
+  options?: RequestOptions,
+): Promise<LearningAnalyticsResponse> {
+  const qs = buildQuery({
+    days: params.days,
+    end_date: params.end_date,
+  });
+  return requestJson<LearningAnalyticsResponse>(`/analytics/learning${qs}`, {
+    signal: options?.signal,
   });
 }

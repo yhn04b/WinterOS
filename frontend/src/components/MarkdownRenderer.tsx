@@ -7,7 +7,10 @@ import 'katex/dist/katex.min.css';
 function safeUrlTransform(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('#') || trimmed.startsWith('/')) {
+  if (
+    trimmed.startsWith('#') ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('//'))
+  ) {
     return trimmed;
   }
   try {

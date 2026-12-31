@@ -121,6 +121,8 @@ describe('DataManagementPage', () => {
     expect(
       await screen.findByText(/winter-os-export-2026-12-31\.json/),
     ).toBeInTheDocument();
+    expect(screen.getByText(/export_version: "1.1"/)).toBeInTheDocument();
+    expect(screen.getByText(/不含 PDF 二进制本体/)).toBeInTheDocument();
 
     const calledUrls = fetchMock.mock.calls.map((c) => String(c[0]));
     expect(calledUrls.every((u) => u.startsWith('/api/v1/'))).toBe(true);

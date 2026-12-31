@@ -202,7 +202,7 @@ export function DataManagementPage({ onRefreshHealth }: DataManagementPageProps)
           数据管理
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          支持标准知识树 JSON 导出/导入（方便外部 AI 辅助迭代教学内容）、默认模板恢复与 M1 全量数据快照下载。
+          支持标准知识树 JSON 导出/导入（方便外部 AI 辅助迭代教学内容）、默认模板恢复与全量基础数据快照（export_version: 1.1）下载。
         </p>
       </div>
 
@@ -455,10 +455,10 @@ export function DataManagementPage({ onRefreshHealth }: DataManagementPageProps)
             <div className="min-w-0 flex-1 space-y-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
-                  M1 全量基础数据导出
+                  全量基础数据导出（export_version: &quot;1.1&quot;）
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  下载包含全部领域、节点、依赖边、每日任务与学习时长记录的 JSON 快照（完整备份与恢复将在 M3 提供）。
+                  下载包含领域、节点、依赖边、节点学习笔记、科研文献元信息、每日任务、学习时长记录、每周目标、专注记录与每日/每周复盘的 JSON 快照；<strong>不含 PDF 二进制本体</strong>（完整备份与恢复将在 M3 提供）。
                 </p>
               </div>
 

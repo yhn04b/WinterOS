@@ -1,8 +1,17 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
-import type { MasteryStatus, Priority, ReadingStatus, TaskStatus } from '../api/types';
+import type {
+  FocusStatus,
+  GoalStatus,
+  MasteryStatus,
+  Priority,
+  ReadingStatus,
+  TaskStatus,
+} from '../api/types';
 import type { FormattedApiError } from '../api/client';
 import {
+  FOCUS_STATUS_META,
+  GOAL_STATUS_META,
   MASTERY_META,
   PRIORITY_META,
   READING_STATUS_META,
@@ -47,6 +56,30 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 
 export function ReadingStatusBadge({ status }: { status: ReadingStatus }) {
   const meta = READING_STATUS_META[status] ?? READING_STATUS_META.unread;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
+}
+
+export function GoalStatusBadge({ status }: { status: GoalStatus }) {
+  const meta = GOAL_STATUS_META[status] ?? GOAL_STATUS_META.active;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
+}
+
+export function FocusStatusBadge({ status }: { status: FocusStatus }) {
+  const meta = FOCUS_STATUS_META[status] ?? FOCUS_STATUS_META.running;
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}

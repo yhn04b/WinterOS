@@ -11,7 +11,10 @@ export async function loadPdfJs(): Promise<PdfJsModule> {
       ]);
       pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
       return pdfjsLib;
-    })();
+    })().catch((err) => {
+      cachedPdfJs = null;
+      throw err;
+    });
   }
   return cachedPdfJs;
 }
