@@ -270,3 +270,15 @@
   - **`M2-INT` 正式复审目标提交（`integration`）**：`0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`（已记录于 `docs/handoff/review.md`）
 - **教学内容复核（协调会话）**：**`PASS`** — `integration:backend/app/data/bci_seed_tree.json` 与 `main:docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致。
 - **下一步 / 红线**：由用户新开**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT` 全栈工程正式复审（不可用须暂停汇报，未经确认不得自动切换备选模型）。`PASS` 后整理 M2 四件套待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT` 首审 `FAIL` · 契约澄清与 `M2-BE-R1` / `M2-FE-R1` 派单（待转发 Codex）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-INT` 首审 **`FAIL`**；`M2-BE-R1`、`M2-FE-R1` **待转发（等待回执）**｜主仓库协调会话
+- **首审结论摘要**（复审目标 `0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`，精确模型标识由调用方核实）：
+  - **`FAIL`**（P0=0，P1=1，P2=5；M1 原 8 项缺陷零回归；M1 五表无损升级、专注并发与三写原子性、超限量导出 v1.1、Markdown/KaTeX 安全与 `.mjs` worker MIME 验证通过）。
+  - 6 项缺陷：`M2-INT-P1-001`（PDF 替换提交前删旧导致回滚丢附件）、`M2-INT-P2-001`（PDF 落盘长持 SQLite 写锁）、`M2-INT-P2-002`（Dashboard 基础 `loadData` 缺防乱序）、`M2-INT-P2-003`（周目标与每周复盘缺周一约束）、`M2-INT-P2-004`（极端合法日期 500）、`M2-INT-P2-005`（文献/周目标单值忙碌态跨记录误解锁）。
+- **契约澄清（API v1.1）**：在 `docs/API.md` 4.10/4.12 明确周一约束与 `week_start <= 9999-12-20`，在 4.13 明确 `end_date - (days - 1) >= 0001-01-01`（越界返回 `422`）及连续天数遇 `date.min` 安全终止。
+- **返修派单（依 D-009 / D-011）**：
+  - `M2-BE-R1`（**Codex**，`worktrees/backend` / `dev/backend`，起点 `1737ed118a43e76e1f904cfaaeaed70574138132`）：`P1-001`、`P2-001`、`P2-003`（后端）、`P2-004`，强制先红后绿。
+  - `M2-FE-R1`（**Codex**，`worktrees/frontend` / `dev/frontend`，起点 `8204dab224857edb9ec539b60e2881b779d64380`）：`P2-002`、`P2-003`（前端）、`P2-005`，强制先红后绿。
+- **下一步 / 红线**：等待用户新开两个独立**可写 Codex 会话**（严禁复用只读审查会话）执行返修；完成后集成至 `worktrees/integration` 并交**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R1`。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
