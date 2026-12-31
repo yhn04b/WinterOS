@@ -160,4 +160,167 @@ describe('PlanReviewPage', () => {
     await user.click(screen.getByRole('button', { name: '删除复盘' }));
     expect(await screen.findByText(new RegExp(`已删除 ${today} 复盘`))).toBeInTheDocument();
   });
+
+  it('M2-S2-P1-1: clears draft/history and disables save/delete while slow weekly request is pending after discarding edits', async () => {
+    const initialDaily = {
+      ...mockReflectionDaily,
+      period_key: today,
+      content_md: '每日旧复盘正文',
+    };
+    let resolveWeekly!: (res: Response) => void;
+    const weeklyPromise = new Promise<Response>((res) => {
+      resolveWeekly = res;
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/tree')) return jsonResponse(mockTreeResponse);
+      if (url.startsWith('/api/v1/weekly-goals')) return jsonResponse({ items: [] });
+      if (url.startsWith('/api/v1/reflections') && (!init?.method || init.method === 'GET')) {
+        if (url.includes('period_type=weekly')) {
+          return weeklyPromise.then((r) => r.clone());
+        }
+        return jsonResponse({ items: [initialDaily] });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const user = userEvent.setup();
+    render(<PlanReviewPage onNavigate={vi.fn()} />);
+
+    const editor = await screen.findByLabelText('复盘 Markdown 内容');
+    expect(editor).toHaveValue('每日旧复盘正文');
+    // History list shows daily key button
+    expect(screen.getByRole('button', { name: today })).toBeInTheDocument();
+
+    // Edit daily draft to make it dirty
+    fireEvent.change(editor, { target: { value: '每日未保存草稿' } });
+    expect(screen.getByRole('button', { name: '保存复盘' })).not.toBeDisabled();
+
+    // Switch to weekly and discard edits
+    await user.click(screen.getByRole('button', { name: '每周复盘' }));
+    expect(
+      await screen.findByRole('alertdialog', { name: '未保存复盘提醒' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '放弃修改并切换' }));
+
+    // While weekly request is pending: save disabled, delete hidden, previous daily history cleared
+    expect(screen.getByRole('button', { name: '保存复盘' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '删除复盘' })).toBeNull();
+    expect(screen.queryByRole('button', { name: today })).toBeNull();
+
+    // Resolve slow weekly response
+    resolveWeekly(
+      jsonResponse({
+        items: [
+          {
+            period_type: 'weekly',
+            period_key: thisWeek,
+            content_md: '本周复盘正文',
+            mood: 'focused',
+            updated_at: '2026-12-31T21:30:00Z',
+          },
+        ],
+      }),
+    );
+
+    expect(await screen.findByLabelText('复盘 Markdown 内容')).toHaveValue('本周复盘正文');
+  });
+
+  it('M2-S2-P1-1: hides editor, disables save/delete, and clears previous period history when switching fails to load', async () => {
+    const initialDaily = {
+      ...mockReflectionDaily,
+      period_key: today,
+      content_md: '每日旧内容绝不能残留',
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/tree')) return jsonResponse(mockTreeResponse);
+      if (url.startsWith('/api/v1/weekly-goals')) return jsonResponse({ items: [] });
+      if (url.startsWith('/api/v1/reflections') && (!init?.method || init.method === 'GET')) {
+        if (url.includes('period_type=weekly')) {
+          return jsonResponse(
+            { error: { code: 'INTERNAL_ERROR', message: '复盘加载失败' } },
+            500,
+          );
+        }
+        return jsonResponse({ items: [initialDaily] });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const user = userEvent.setup();
+    render(<PlanReviewPage onNavigate={vi.fn()} />);
+
+    expect(await screen.findByLabelText('复盘 Markdown 内容')).toHaveValue('每日旧内容绝不能残留');
+    expect(screen.getByRole('button', { name: today })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '删除复盘' })).toBeInTheDocument();
+
+    // Switch to weekly where GET fails with 500
+    await user.click(screen.getByRole('button', { name: '每周复盘' }));
+
+    expect(await screen.findByText('复盘加载失败')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('复盘 Markdown 内容')).toBeNull();
+    expect(screen.queryByText('每日旧内容绝不能残留')).toBeNull();
+    expect(screen.getByRole('button', { name: '保存复盘' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '删除复盘' })).toBeNull();
+    expect(screen.queryByRole('button', { name: today })).toBeNull();
+  });
+
+  it('M2-S2-P2-1: loads older reflection beyond recent 30 items via exact key_from/key_to query', async () => {
+    const oldDate = '2026-01-15';
+    const recentItems = Array.from({ length: 30 }, (_, idx) => ({
+      period_type: 'daily' as const,
+      period_key: `2026-12-${String(31 - idx).padStart(2, '0')}`,
+      content_md: `近期复盘 ${idx + 1}`,
+      mood: 'steady',
+      updated_at: '2026-12-31T20:00:00Z',
+    }));
+    const oldReflection = {
+      period_type: 'daily' as const,
+      period_key: oldDate,
+      content_md: '超过30天的历史复盘内容',
+      mood: 'curious',
+      updated_at: '2026-01-15T20:00:00Z',
+    };
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/tree')) return jsonResponse(mockTreeResponse);
+      if (url.startsWith('/api/v1/weekly-goals')) return jsonResponse({ items: [] });
+      if (url.startsWith('/api/v1/reflections')) {
+        const parsed = new URL(url, 'http://test.local');
+        const keyFrom = parsed.searchParams.get('key_from');
+        const keyTo = parsed.searchParams.get('key_to');
+        if (keyFrom === oldDate && keyTo === oldDate) {
+          return jsonResponse({ items: [oldReflection] });
+        }
+        return jsonResponse({ items: recentItems });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(<PlanReviewPage onNavigate={vi.fn()} />);
+    await screen.findByLabelText('复盘 Markdown 内容');
+
+    const dateInput = screen.getByLabelText('选择复盘日期');
+    fireEvent.change(dateInput, { target: { value: oldDate } });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('复盘 Markdown 内容')).toHaveValue('超过30天的历史复盘内容');
+    });
+    expect(
+      fetchMock.mock.calls.some(([u]) => {
+        const s = String(u);
+        return (
+          s.includes('/api/v1/reflections') &&
+          s.includes(`key_from=${oldDate}`) &&
+          s.includes(`key_to=${oldDate}`) &&
+          s.includes('limit=1')
+        );
+      }),
+    ).toBe(true);
+  });
 });

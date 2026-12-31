@@ -475,7 +475,7 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
                       <p className="text-xs text-slate-500">暂无领域统计数据</p>
                     ) : (
                       <div className="space-y-2">
-                        {domainAnalytics.slice(0, 6).map((item) => {
+                        {domainAnalytics.map((item) => {
                           const widthPct =
                             item.minutes > 0
                               ? Math.max(4, Math.round((item.minutes / maxDomainMinutes) * 100))
