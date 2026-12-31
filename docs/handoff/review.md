@@ -312,3 +312,27 @@
   3. **真实单源 `./scripts/start.sh` 靶向冒烟**（端口 `18100`，临时目录）：4/4 通过 — `health` v1.1/schema 2 与 SPA `/` `/plan` `/focus` `/papers` 均 `200`；31 条每日复盘下 `limit=30` 不含 `2026-11-01` 而精确查询 `key_from=2026-11-01&key_to=2026-11-01&limit=1` 命中返回；`labram_repro` 30 分钟在 `analytics` 全部 8 领域中完整返回；`SIGINT` 退出 `0` 释放端口 `18100`。
 - **未验证项与证据边界**：真机 iPad Chrome 触控与 2×4 导航、8 领域分布条真实视觉排版、真实浏览器端到端操作与 Tailscale Serve HTTPS；独立只读 agy R1 复审与后续 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）正式复审尚未执行。
 - **下一步及接收人**：交由**全新独立只读 Antigravity（agy）会话**复审 `M2-FE-2-R1`（重点核验 `M2-S2-P1-1`、`M2-S2-P2-1`、`M2-S2-P2-2` 彻底关闭与无回归），`PASS` 后即进入 **`M2-INT`** 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。
+
+## 2026-12-31 · M2 Step 2 R1 独立只读 agy 快速复审结论 · PASS 与 `M2-INT` 全栈收官复审准备
+
+- **日期 / 任务 ID / 裁定**：2026-12-31｜`M2-Step2-Review`（R1）｜**`PASS`（P0=0，P1=0，P2=0）**
+- **复审目标与核验**：
+  - 分支：`integration`｜复审目标：`52af98943ac8e8995059450ec06d51bad2859558`｜差异基准：`714270a23a2bf556ebec5ec53464186f80a5e587`（祖先关系通过）
+  - 改动边界：`9b4f073` 仅改 `PlanReviewPage.tsx`、`DashboardPage.tsx`、`planReview.test.tsx`、`dashboard.test.tsx`；`8204dab` 仅改 `docs/handoff/antigravity.md`；零后端或契约改动；审查前后工作区保持干净。
+- **原缺陷关闭确认**：
+  - `M2-S2-P1-1`：**已关闭**（切换周期/日期同步清空草稿与状态，加载中/失败禁用心情/保存/删除并隐藏旧编辑区；非阻断观察：加载中/失败左下角文案仍回退显示 `尚未保存 {periodKey} 的复盘`，不影响数据安全）。
+  - `M2-S2-P2-1`：**已关闭**（`Promise.all` 并行 `limit: 30` 列表 + `key_from/key_to/limit: 1` 精确查询，双请求共享 `AbortController` 且受序号/会话代次/活动周期多重保护）。
+  - `M2-S2-P2-2`：**已关闭**（移除 `.slice(0, 6)`，完整渲染全部 8 个领域含 `transformer_pretrain` 与 `labram_repro`）。
+- **独立验证证据摘要**（与协调者验证严格分离，均在 `/tmp` `git archive` 隔离副本执行）：
+  - 前端：`tsc --noEmit` 0 错误、Vitest `13 files / 78 tests passed`、Vite 构建通过（2.23s）；
+  - 新测试红测反验（覆盖到旧基线 `714270a`）：4 条新增回归 `4/4` 失败、5 条旧用例全通过；
+  - 独立边界探针 `3/3` 通过（部分失败 `list 200 + exact 500`、快速连续切日中止双请求与防乱序、卸载中止在途双请求）；
+  - 安全扫描：零 `rehype-raw` / `dangerouslySetInnerHTML` / 硬编码主机或 CDN；
+  - 后端：`pytest` `41 passed, 1 warning in 6.07s`（既有 `StarletteDeprecationWarning`）。
+- **M2 教学内容复核（协调会话执行）**：**`PASS`** — `integration:backend/app/data/bci_seed_tree.json` 与 `main:docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致（8 领域 / 32 节点 / 47 边 / 每节点定制 `GPT 提问卡` / 已验证合法 URL 白名单）。
+- **`M2-INT` 大环节收官全栈工程正式复审范围（依 D-009 / D-011）**：
+  - M2 全量业务代码差异基线：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`（已确认 M1 合入提交 `9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0` 与 `fa4b18f` 均为 `HEAD` 祖先）。
+  - 复审主体：**全新只读 Codex（`gpt-6.3-astra`）会话**（调用方核实并记录精确模型标识；若 Codex 额度不足或不可用，必须先暂停并向用户汇报，未经确认不得自动切换备选模型）。
+  - 返修规则：若发现问题，由 Codex 在对应工作区（`worktrees/backend` 或 `worktrees/frontend`）修改至全新只读 Codex 复审 `PASS`（修改会话与复审会话严禁复用）。
+- **未验证项与证据边界**：真实浏览器端到端渲染、真机 iPad Chrome 触控/2×4 导航/8 领域排版/软键盘及 Tailscale Serve HTTPS 私网访问尚未实测，留待里程碑人工验收阶段核验。
+- **下一步及接收人**：由用户启动**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT` 全栈工程正式复审。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
