@@ -259,3 +259,14 @@
   - 后端：临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（41 passed, 1 warning）；
   - 单源 `./scripts/start.sh`（端口 `18100`）4/4 靶向冒烟通过（health+SPA、31 条每日复盘下 `limit=30` 缺旧日期而精确查询命中、`labram_repro` 30 分钟在 8 领域分析中可见、`SIGINT` 退出 `0` 释放端口）。
 - **下一步**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 2 R1 快速复审；`PASS` 后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · M2 Step 2 R1 快速复审 `PASS` 与 `M2-INT` 全栈收官复审就绪（待转发 Codex）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step2-Review` R1 **`PASS`**；教学内容复核 **`PASS`**；`M2-INT` **待转发（等待回执）**｜主仓库协调会话
+- **关键核实哈希**：
+  - M1 合入祖先：`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`
+  - M2 全量业务代码起始基线：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`
+  - Step 2 R1 通过提交（`integration`）：`52af98943ac8e8995059450ec06d51bad2859558`（`M2-S2-P1-1`/`P2-1`/`P2-2` 全关闭，P0=0/P1=0/P2=0）
+  - **`M2-INT` 正式复审目标提交（`integration`）**：`0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`（已记录于 `docs/handoff/review.md`）
+- **教学内容复核（协调会话）**：**`PASS`** — `integration:backend/app/data/bci_seed_tree.json` 与 `main:docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致。
+- **下一步 / 红线**：由用户新开**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT` 全栈工程正式复审（不可用须暂停汇报，未经确认不得自动切换备选模型）。`PASS` 后整理 M2 四件套待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
