@@ -612,7 +612,7 @@
 - **响应 `200`**：upsert 后的 `Reflection`。
 
 #### `DELETE /api/v1/reflections/{period_type}/{period_key}`
-- **校验**：当 `period_type == "weekly"` 时，`period_key` 须为合法**周一**日期（`weekday == 0`），否则返回 `422 VALIDATION_ERROR`。
+- **校验**：当 `period_type == "weekly"` 且 `period_key` 为非周一合法日期时，若数据库中**存在**该旧版历史记录则允许删除并返回 `200`（兼容清理旧数据，依 D-012）；若数据库中不存在该非周一记录，仍返回 `422 VALIDATION_ERROR`。
 - **响应 `200`**：`{ "deleted": true, "period_type": "daily", "period_key": "2026-12-31" }`
 
 ### 4.13 学习统计分析（M2 Step 2：`M2-BE-2` / `M2-FE-2`）
