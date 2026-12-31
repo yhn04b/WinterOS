@@ -11,11 +11,11 @@ export function shiftDateString(dateStr: string, deltaDays: number): string {
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
     return getTodayDateString();
   }
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
-  d.setDate(d.getDate() + deltaDays);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  const d = new Date(0);
+  d.setUTCFullYear(parts[0], parts[1] - 1, parts[2] + deltaDays);
+  const year = String(d.getUTCFullYear()).padStart(4, '0');
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
@@ -86,20 +86,19 @@ export function isSafeHttpUrl(raw: string): boolean {
   }
 }
 
+export const LAST_GOAL_WEEK = '9999-12-20';
+
 export function getWeekStartDateString(dateStr?: string): string {
   const source = dateStr ?? getTodayDateString();
   const parts = source.split('-').map(Number);
-  const d =
-    parts.length === 3 && parts.every((n) => Number.isFinite(n))
-      ? new Date(parts[0], parts[1] - 1, parts[2])
-      : new Date();
-  const day = d.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+  if (parts.length !== 3 || !parts.every(Number.isFinite)) {
+    return getWeekStartDateString(getTodayDateString());
+  }
+  const d = new Date(0);
+  d.setUTCFullYear(parts[0], parts[1] - 1, parts[2]);
+  const day = d.getUTCDay(); // 0=Sun, 1=Mon, ..., 6=Sat
   const diffToMonday = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diffToMonday);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const date = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${date}`;
+  return shiftDateString(source, diffToMonday);
 }
 
 export function shiftWeekStartString(weekStart: string, deltaWeeks: number): string {
