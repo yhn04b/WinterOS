@@ -354,3 +354,23 @@
 - **独立动态验证摘要**：前端 `typecheck` 通过、Vitest `13 files / 78 tests passed`、`vite build` 通过；后端前台重跑 `pytest` `41/41` 通过（首轮后台并行 `--dev-2-default` 出现一次 SIGINT 超时保留为环境观察项）；附加故障/并发/乱序探针复现上述缺陷。
 - **证据边界**：未做真实桌面浏览器端到端抓包、真机 iPad Chrome、Tailscale Serve HTTPS、大型复杂 PDF 压力测试与原用户库原地升级。
 - **停止条件**：依 D-009 / D-011 派发 Codex 在对应工作区执行 `M2-BE-R1` 与 `M2-FE-R1` 返修，完成后集成并由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R1` 复审。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · M2-INT-R1 重新集成记录（`M2-BE-R1` + `M2-FE-R1`，待全新只读 Codex 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-INT-R1` **待全新只读 Codex（`gpt-6.3-astra`）正式复审**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - 首审目标 `M2-INT`（`integration`）：`0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`（结论提交 `bb16d63230ca1f67c63911717b372c7212555f5f`）
+  - R1 派发基线（`main`）：`a68d2c201b9e57ed043e011b2aa38e654366b0c4`
+  - `M2-BE-R1`（`dev/backend`）：交接 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`（实现 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`，派发合并 `01f97363fbce9a64641cb3017eec55f16cbbc7ca`）
+  - `M2-FE-R1`（`dev/frontend`）：交接 `514d9732f03840b7bf29de4c563980cdc918dc49`（实现 `097d75ab49be1968e37eafd067085c8eb362a97c`，派发合并 `91d9fce01060d6590b2eef910d9243a0b4bc01bf`）
+  - `integration` 代码合并提交：`99d402365233ef52e496a6413430ffaa985b90ca`（无冲突、零越界；`0fbd428`、`bb16d63`、`a68d2c2` 均为祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff 0fbd428ad4e12ce439cf3b95c2ae861d81b037ff..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**不得替代独立正式复审证据**）：
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）— `tsc --noEmit` 0 错误、Vitest **14 files / 83 tests passed**（0 失败 / 0 跳过）、构建成功（`index-DsfUmJCv.js` 791.00 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB）。
+  2. **后端前台隔离测试**（临时 `WINTER_DATA_DIR`）：`pytest -v backend/tests --tb=short`（退出码 `0`，**60 passed, 1 warning in 5.77s**，含 `test_start.py` 4/4 与新增 R1 19 项回归）。
+  3. **真实单源 `./scripts/start.sh` 靶向冒烟**（端口 `18101`，临时目录）：5/5 通过 — `health` v1.1/schema 2 与 SPA `/` `/plan` `/focus` `/papers` 均 `200`；周二 `2026-12-29` 创建周目标与写/删周复盘均 `422` 而周一 `2026-12-28` 均 `201`/`200`；`end_date=0001-01-01&days=1` → `200`、`days=14` → `422`、`week_start=9999-12-27` → `422`；PDF 上传 → 替换 → 下载核对新字节 → 删除文献清理磁盘目录；`SIGINT` 退出 `0` 释放端口 `18101`。
+- **未验证项与证据边界**：真机 iPad Chrome 触控/缩放/2×4 导航、真实浏览器端到端操作与网络抓包、Tailscale Serve HTTPS 私网访问、真实断电/磁盘故障与原用户库原地升级；`M2-INT-R1` 全新只读 Codex（`gpt-6.3-astra`）正式复审尚未执行。
+- **下一步及接收人**：交由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R1` 正式复审（严禁复用 `M2-BE-R1`、`M2-FE-R1` 或首审会话；若 Codex 不可用，暂停并汇报，不自动切换备选模型）。`PASS` 后出具 M2 四件套待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
