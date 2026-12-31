@@ -361,3 +361,16 @@
   - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（14 文件 / 89 passed）；
   - 后端：临时 `WINTER_DATA_DIR` 下前台 `pytest -v backend/tests --tb=short` 退出码 `0`（65 passed, 1 warning，含 `test_start.py` 4/4）。
 - **下一步 / 红线**：等待用户新开**全新独立只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 正式复审（严禁复用前端开发会话或协调会话）；`PASS` 后立即出具 **M2 四件套**待用户人工验收与授权。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT-R4` `CONDITIONAL PASS` 放行 · 交付 M2 四件套（待用户人工验收与授权）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜**待验收（工程复审 `CONDITIONAL PASS` 放行 + 教学内容复核 `PASS`）**｜主仓库协调会话
+- **最终关键哈希**：
+  - `integration` 复审代码目标 `M2-INT-R4`：`8fea9979601209bb98e1250fdaaa58754e7261f6`（合并 `0c9495433093b16631757f234398c50dda75feae`）
+  - `dev/backend`：`add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`｜`dev/frontend`：`1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`
+  - 教学内容复核（协调会话）：**`PASS`**（`bci_seed_tree.json` 与 `docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致）
+- **最终工程复审结果**：
+  - 全量自动化回归 **154/154 通过**（前端 14 文件 / 89 passed + 后端 `pytest` 65 passed 含 `test_start.py` 4 项）；
+  - `M2-INT-P1-001`、`P2-001..009` 共 10 项与 M1 原 8 项均已闭环无回归；
+  - 1 项非阻断 P2 留待 M3 收口：`M2-INT-R4-P2-001`（保存周复盘期间「周→日→周」快速往返时历史列表暂缺其他周，不丢数据、刷新恢复）。
+- **停止条件**：已向用户交付 M2 四件套（测试报告、已知问题、启动方式、人工验收清单）。**未经用户人工验收与明确授权，不得将 `integration` 合入 `main`，不得推送远程，暂不启动 M3。**

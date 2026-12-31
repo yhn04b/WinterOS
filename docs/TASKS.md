@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 **`M2-FE-R4`** 已集成至 `integration`（`8fea9979601209bb98e1250fdaaa58754e7261f6`），进入 **`M2-INT-R4` 全新只读 Antigravity Claude Opus 5.5 正式复审**（待转发，用户明确授权备选审查模型）。**
+**当前阶段：V1 / M2 工程复审放行（`M2-INT-R4` `CONDITIONAL PASS`：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3）且教学内容复核 `PASS`，已进入用户人工体验与验收阶段。等待用户验收并明确授权后再合入 `main`；暂不进入 M3。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -25,17 +25,17 @@
 | M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 已完成（R1 返修后快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`） |
 | M2-FE-2-R1 | M2 Step 2 前端返修：修复 `M2-S2-P1-1`（复盘切换串稿/误写误删）、`M2-S2-P2-1`（>30 条历史精确查询）、`M2-S2-P2-2`（总览展示全部 8 领域） | 已完成（Step 2 R1 快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1；交接 `8204dab224857edb9ec539b60e2881b779d64380`（实现 `9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`） |
 | M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 首审未通过（`FAIL`：0 P0 / 1 P1 / 5 P2，转 R1 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`；M1 原 8 项零回归 |
-| M2-BE-R1 | M2 收官后端返修：`M2-INT-P1-001`、`P2-001`、`P2-003`（后端）、`P2-004` | 待正式复审（已集成至 `integration` `be18bd547f22d5865aa40d97bbb8dafe9ac89823`） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011） | API v1.1；交接 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`（实现 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`） |
-| M2-FE-R1 | M2 收官前端返修：`M2-INT-P2-002`、`P2-003`（前端）、`P2-005` | 待正式复审（已集成至 `integration` `be18bd547f22d5865aa40d97bbb8dafe9ac89823`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011） | API v1.1；交接 `514d9732f03840b7bf29de4c563980cdc918dc49`（实现 `097d75ab49be1968e37eafd067085c8eb362a97c`） |
+| M2-BE-R1 | M2 收官后端返修：`M2-INT-P1-001`、`P2-001`、`P2-003`（后端）、`P2-004` | 待验收（复审放行） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011） | API v1.1；交接 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`（实现 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`） |
+| M2-FE-R1 | M2 收官前端返修：`M2-INT-P2-002`、`P2-003`（前端）、`P2-005` | 待验收（复审放行） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011） | API v1.1；交接 `514d9732f03840b7bf29de4c563980cdc918dc49`（实现 `097d75ab49be1968e37eafd067085c8eb362a97c`） |
 | M2-INT-R1 | M2 R1 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 复审未通过（`FAIL`：0 P0 / 1 P1 / 1 P2，转 R2 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823`；原 6 项关闭 4 项 |
-| M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 待正式复审（已集成至 `integration` `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`） |
-| M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 待正式复审（已集成至 `integration` `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`） |
+| M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 待验收（复审放行） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`） |
+| M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 待验收（复审放行） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`） |
 | M2-INT-R2 | M2 R2 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 已发现 2 项新 P2，转 `M2-INT-R3` 复审 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | R2 目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`；Codex 已修复 `P2-006`/`P2-007` 未自签 PASS |
-| M2-BE-R3 | M2 后端 R3：`M2-INT-P2-006`（`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件） | 待正式复审（已集成至 `integration` `174a943fc30991b8ef8006702069e76f2fd621e8`） | Codex（`worktrees/backend` / `dev/backend`） | 提交 `add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（2 文件） |
-| M2-FE-R3 | M2 前端 R3：`M2-INT-P2-007`（`historySeqRef` 防旧周复盘删除后过期历史快照回流） | 待正式复审（已集成至 `integration` `174a943fc30991b8ef8006702069e76f2fd621e8`） | Codex（`worktrees/frontend` / `dev/frontend`） | 提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`（2 文件） |
+| M2-BE-R3 | M2 后端 R3：`M2-INT-P2-006`（`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件） | 待验收（复审放行） | Codex（`worktrees/backend` / `dev/backend`） | 提交 `add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（2 文件） |
+| M2-FE-R3 | M2 前端 R3：`M2-INT-P2-007`（`historySeqRef` 防旧周复盘删除后过期历史快照回流） | 待验收（复审放行） | Codex（`worktrees/frontend` / `dev/frontend`） | 提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`（2 文件） |
 | M2-INT-R3 | M2 R3 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 有条件通过（`CONDITIONAL PASS`：0 P0 / 0 P1 / 2 P2，后端全清零，转 `M2-FE-R4`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `174a943fc30991b8ef8006702069e76f2fd621e8`；原 8 项全部闭环 |
-| M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待正式复审（已集成至 `integration` `8fea9979601209bb98e1250fdaaa58754e7261f6`） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
-| M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待转发（等待回执） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；差异对比 R3 目标 `174a943fc30991b8ef8006702069e76f2fd621e8` |
+| M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待验收（复审放行） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
+| M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待验收（`CONDITIONAL PASS` 放行：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；已出具 M2 四件套待用户人工验收 |
 
 ---
 
@@ -381,8 +381,9 @@
 | M2-INT-P2-005 | P2 | 前端（Codex） | `useRecordBusy.ts`、`PapersPage.tsx`、`PlanReviewPage.tsx` | 已解决（`M2-INT-R1` 复审确认） |
 | M2-INT-P2-006 | P2 | 后端（Codex） | `services/papers.py:199-304`、`test_m2_step2.py` | 已解决（`M2-INT-R3` 复审确认） |
 | M2-INT-P2-007 | P2 | 前端（Codex） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R3` 复审确认） |
-| M2-INT-P2-008 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 待 `M2-INT-R4` 复审确认（`e5d9de5`） |
-| M2-INT-P2-009 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 待 `M2-INT-R4` 复审确认（`e5d9de5`） |
+| M2-INT-P2-008 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R4` 复审确认） |
+| M2-INT-P2-009 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R4` 复审确认） |
+| M2-INT-R4-P2-001 | P2 | 前端（非阻断已知问题） | `PlanReviewPage.tsx` | 留待 M3 收口（周→日→周保存往返历史暂缺，不丢数据） |
 
 ### `M2-BE-R1` · 后端收官返修（Codex · `worktrees/backend` · 分支 `dev/backend`）
 
@@ -485,10 +486,12 @@
     2. **`M2-INT-P2-009`**：新建并保存普通周复盘期间切周（确认放弃修改并切换），延迟 PUT 与切周前历史快照，PUT 成功后释放旧快照，断言当前编辑器保持目标周次且历史列表包含新保存记录。
 - **验证与回执**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描、`git diff --check`。先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；严禁 `git push`。
 
-### `M2-INT-R4`（待转发（等待回执））
+### `M2-INT-R4`（待验收：`CONDITIONAL PASS` 放行）
 
-- **当前状态**：待转发（等待回执）—— **复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`**（集成代码 `0c9495433093b16631757f234398c50dda75feae`），差异对比 R3 目标 `174a943fc30991b8ef8006702069e76f2fd621e8`（业务改动仅 `PlanReviewPage.tsx` 与 `planReview.test.tsx`）。
-- 交由**全新只读 Antigravity Claude Opus 5.5 会话**正式复审（用户因 Codex 额度耗尽明确授权的备选审查模型；严禁复用前端开发会话或协调会话）；`PASS` 后立即出具 M2 四件套待用户人工验收与授权。
+- **结论**：**`CONDITIONAL PASS`（不阻塞本里程碑：P0=0 / P1=0 / P2=1 留待 M3）** — 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`，由用户明确授权的全新只读 Antigravity Claude Opus 5.5 会话执行。
+- **闭环与回归**：`M2-INT-P2-008` 与 `P2-009` 已解决（R3 基线反测 2/2 失败），前端 `89/89`、后端 `65/65`（全量 **154/154** 通过），原 10 项 M2 缺陷与 M1 原 8 项缺陷均无回归。
+- **留待 M3**：`M2-INT-R4-P2-001`（保存周复盘期间做「周→日→周」快速往返时历史列表暂缺其他周，不丢数据、刷新恢复）。
+- **停止条件**：已交付 M2 四件套待用户人工验收与授权后再合入 `main` 和进入 M3；严禁 `git push`。
 
 ---
 
