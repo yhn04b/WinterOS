@@ -1,12 +1,12 @@
 # Winter OS
 
-当前处于需求筹备阶段。直接在 Codex 和 Antigravity 两个独立会话中协作，无需启动 Hermes 或任何调度服务。
+当前处于需求筹备阶段。Claude（Antigravity 主仓库会话）负责统筹，Codex 负责后端及默认审查，Antigravity 前端会话负责前端，无需启动 Hermes 或任何调度服务。
 
 ## 工作区
 
 | 用途 | 本机入口 | 分支 |
 |---|---|---|
-| 规划、任务派发、稳定版本 | `~/Projects/Winter-OS` | `main` |
+| Claude 统筹：规划、任务派发、稳定版本 | `~/Projects/Winter-OS` | `main` |
 | Antigravity 前端 | `~/Projects/Winter-OS/worktrees/frontend` | `dev/frontend` |
 | Codex 后端 | `~/Projects/Winter-OS/worktrees/backend` | `dev/backend` |
 | 集成、独立审查 | `~/Projects/Winter-OS/worktrees/integration` | `integration` |
@@ -15,11 +15,11 @@
 
 ## 日常使用
 
-请按下表分别打开对应工作区。本机终端入口为 `codex` 和 `~/.gemini/bin/agy`。开始前让两边阅读 [协作约定](AGENTS.md)，使用同一份 API 契约。
+请按下表分别打开对应工作区。本机终端入口为 `codex` 和 `~/.gemini/bin/agy`。开始前让各会话阅读 [协作约定](AGENTS.md)，使用同一份 API 契约。
 
-1. 在 Codex 中讨论需求、接口、验收条件，明确前后端各自负责的文件。
-2. 把前端任务和契约交给 Antigravity。两边可并行开发，避免同时修改共享文件。
-3. 两边分别测试，记录实际执行结果。再开全新的 Codex 只读会话审查两端改动。前端问题交回 Antigravity，后端问题交回 Codex，修复后重新审查。
+1. 在 Claude 协调会话中讨论需求、接口、验收条件，明确前后端各自负责的文件，并写入看板和派单。
+2. 后端任务交给 Codex，前端任务交给 Antigravity 前端会话。两边可并行开发，避免同时修改共享文件。
+3. 两边分别测试，记录实际执行结果。再开全新的 Codex 只读会话审查两端改动（Codex 额度不足时改用全新的 Antigravity Claude 只读会话）。前端问题交回 Antigravity，后端问题交回 Codex，修复后重新审查。
 
 ## 可选工具
 
