@@ -125,3 +125,36 @@
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，待 `M1-BE-R1` 回执后在 `integration` 工作区执行 `M1-INT-R1` 重新集成、隔离回归验证与独立 Codex（`gpt-6.3-astra`）只读复审。
+
+## M1-FE-R2 · 2026-12-31 · Codex 返修交付，待独立复审
+
+工作区 `/home/canjia/Projects/Winter-OS/worktrees/frontend`，dev/frontend 干净起点 `96afd422d9ca3d7394c826bce8c800a3b677147c`。执行 `git merge --no-ff e650369e3d50afbb1983b419639662f965942d8e --no-edit` 成功，合并提交 `2c09029be23d6d3d854a760eeabb44b0f8fccd57`。实现及测试 `0651c0051498f9dd2ee4db8f4799b08f5c07d055`，维持 API v1.0 相对路径 /api/v1。
+
+- M1-P1-001 · frontend/src/components/NodeFormModal.tsx 和 frontend/src/__tests__/formPatchDiff.test.tsx。保存三个教学文本框的初始快照，只解析改动框并核对数组差异。覆盖混合条目、模拟另一客户端修改、仅改标题、未改保存及主动改学习要点。原有零值、解除关联和状态测试通过。
+- M1-P2-004 · frontend/src/pages/{TasksPage,StudyLogsPage,KnowledgeTreePage}.tsx 和 frontend/src/__tests__/{tasksAndMastery,studyLogs}.test.tsx。写后由当前页面 effect 读取最新筛选，保留取消与序号保护。覆盖延迟任务状态修改、日期和节点切换、过期查询失败、任务和学习记录删除。知识树及表单回调同步加固。
+
+### 验证
+
+以下命令均在工作区下 frontend/ 执行。计数顺序为通过 / 失败 / 跳过。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| npm run test -- formPatchDiff tasksAndMastery studyLogs（仅新增测试，未改实现） | 1 | 26 / 7 / 0 |
+| npm run test -- formPatchDiff tasksAndMastery studyLogs（修复后） | 0 | 33 / 0 / 0 |
+| npm run test | 0 | 43 / 0 / 0，共 7 文件 |
+| npm run typecheck | 0 | 无类型错误 |
+| npm run build | 0 | 生产构建成功 |
+
+红测证据：仅改标题额外提交三个数组，单条 `["one\ntwo"]` 被拆分，未改保存调用 fetch 一次，单改要点夹带其他字段。状态查询 all → todo → done → todo，期望末次 done。切日期和节点后仍带 task_date=2026-12-31 且丢 node_id=dsp_fft。任务删除期望 4 次查询实际 3 次，学习记录删除只查 limit=100，丢失节点。
+
+运行时扫描（grep 退出 1 表示 0 匹配）：
+
+```sh
+grep -rnEi 'localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|https?://' --exclude-dir=__tests__ --exclude-dir=test src
+```
+
+### 启动与验收
+
+集成后从仓库根目录运行 `scripts/start.sh --dev`。人工核对多行节点仅改标题时的 PATCH、无修改零请求、另一客户端更新保留。限速后切换任务日期、状态、节点并完成或删除，核对最后 GET 与列表。核对学习记录删除、知识树保存后筛选一致。
+
+本次仅前端模拟请求验证，未跑后端、真机、真实双客户端或独立复审。知识树及表单保存未单独模拟延迟切筛选。导出测试出现 jsdom 不支持导航提示，未验证真实下载。主动编辑多行框仍逐行解析，同字段并发覆盖按 D-007 保留。交协调者集成并安排全新只读会话复审，未推送。
