@@ -5,8 +5,10 @@ import { Layout } from './components/Layout';
 import type { AppRoute } from './components/Layout';
 import { DashboardPage } from './pages/DashboardPage';
 import { DataManagementPage } from './pages/DataManagementPage';
+import { FocusPage } from './pages/FocusPage';
 import { KnowledgeTreePage } from './pages/KnowledgeTreePage';
 import { PapersPage } from './pages/PapersPage';
+import { PlanReviewPage } from './pages/PlanReviewPage';
 import { StudyLogsPage } from './pages/StudyLogsPage';
 import { TasksPage } from './pages/TasksPage';
 
@@ -21,6 +23,8 @@ const ROUTE_PATHS: Record<AppRoute, string> = {
   dashboard: '/',
   tree: '/tree',
   papers: '/papers',
+  focus: '/focus',
+  plan: '/plan',
   tasks: '/tasks',
   logs: '/logs',
   data: '/data',
@@ -32,6 +36,8 @@ function parseLocation(): RouteLocation {
   let route: AppRoute = 'dashboard';
   if (path.startsWith('/tree')) route = 'tree';
   else if (path.startsWith('/papers')) route = 'papers';
+  else if (path.startsWith('/focus')) route = 'focus';
+  else if (path.startsWith('/plan')) route = 'plan';
   else if (path.startsWith('/tasks')) route = 'tasks';
   else if (path.startsWith('/logs')) route = 'logs';
   else if (path.startsWith('/data')) route = 'data';
@@ -123,6 +129,12 @@ export function App() {
           initialPaperId={locationState.paper}
           onNavigate={navigate}
         />
+      )}
+      {locationState.route === 'focus' && (
+        <FocusPage onNavigate={navigate} onRefreshHealth={refreshHealth} />
+      )}
+      {locationState.route === 'plan' && (
+        <PlanReviewPage onNavigate={navigate} />
       )}
       {locationState.route === 'tasks' && (
         <TasksPage onNavigate={navigate} onRefreshHealth={refreshHealth} />

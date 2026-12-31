@@ -114,9 +114,9 @@ describe('NodeDetailDrawer Markdown+KaTeX Notes & Linked Papers', () => {
     expect(onOpenPaper).toHaveBeenCalledWith('p_01');
   });
 
-  it('blocks XSS payloads (<script> and <img onerror>) in note preview', async () => {
+  it('blocks XSS payloads (<script>, <img onerror>, and protocol-relative // links) in note preview', async () => {
     const xssPayload =
-      '安全文本 <script>window.__noteXss = 1;</script> <img src="x" onerror="window.__noteXss = 2" />';
+      '安全文本 <script>window.__noteXss = 1;</script> <img src="x" onerror="window.__noteXss = 2" /> [危险链接](//evil.example/payload) [安全锚点](#section)';
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       if (String(input) === '/api/v1/nodes/dsp_fft') {
@@ -148,6 +148,12 @@ describe('NodeDetailDrawer Markdown+KaTeX Notes & Linked Papers', () => {
     expect(preview.textContent).toContain('安全文本');
     expect(preview.querySelector('script')).toBeNull();
     expect(preview.querySelector('img[onerror]')).toBeNull();
+    expect(within(preview).queryByRole('link', { name: '危险链接' })).toBeNull();
+    expect(preview.textContent).toContain('危险链接');
+    expect(within(preview).getByRole('link', { name: '安全锚点' })).toHaveAttribute(
+      'href',
+      '#section',
+    );
     expect((window as unknown as Record<string, unknown>).__noteXss).toBeUndefined();
   });
 

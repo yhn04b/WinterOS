@@ -1,12 +1,16 @@
 import type {
   DailyTask,
   Domain,
+  FocusSession,
   KnowledgeNode,
   KnowledgeNodeDetail,
+  LearningAnalyticsResponse,
   Paper,
   ProgressOverview,
+  Reflection,
   StudyLog,
   TreeResponse,
+  WeeklyGoal,
 } from '../api/types';
 
 export const mockDomains: Domain[] = [
@@ -268,6 +272,95 @@ export const mockOverview: ProgressOverview = {
       logged_minutes: 85,
     },
   ],
+};
+
+export const mockWeeklyGoal: WeeklyGoal = {
+  id: 'wg_01',
+  week_start: '2026-12-28',
+  title: '看懂时域与频域并画出一次 FFT 幅值谱',
+  target_minutes: 180,
+  actual_minutes: 90,
+  node_id: 'dsp_fft',
+  node_title: '傅里叶变换与频谱直觉',
+  status: 'active',
+  note: '先看直觉视频再做 NumPy 实验',
+  sort_order: 0,
+  created_at: '2026-12-28T08:00:00Z',
+  updated_at: '2026-12-31T10:00:00Z',
+};
+
+export const mockFocusSessionRunning: FocusSession = {
+  id: 'fs_01',
+  mode: 'pomodoro',
+  planned_minutes: 25,
+  started_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+  ended_at: null,
+  duration_minutes: null,
+  status: 'running',
+  node_id: 'dsp_fft',
+  node_title: '傅里叶变换与频谱直觉',
+  task_id: 't_01',
+  task_title: '看完 3Blue1Brown 傅里叶变换视频并写下 3 句话总结',
+  study_log_id: null,
+  note: '梳理 FFT 频率轴',
+  created_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+};
+
+export const mockFocusSessionDone: FocusSession = {
+  id: 'fs_02',
+  mode: 'stopwatch',
+  planned_minutes: null,
+  started_at: '2026-12-31T14:00:00Z',
+  ended_at: '2026-12-31T14:40:00Z',
+  duration_minutes: 40,
+  status: 'completed',
+  node_id: 'python_numpy',
+  node_title: 'NumPy 数组与向量化',
+  task_id: null,
+  task_title: null,
+  study_log_id: 'l_01',
+  note: '练习广播与切片',
+  created_at: '2026-12-31T14:00:00Z',
+};
+
+export const mockReflectionDaily: Reflection = {
+  period_type: 'daily',
+  period_key: '2026-12-31',
+  content_md: '今天搞懂了采样率，$f_s / 2$ 是奈奎斯特频率。',
+  mood: 'steady',
+  updated_at: '2026-12-31T20:00:00Z',
+};
+
+export const mockLearningAnalytics: LearningAnalyticsResponse = {
+  days: 14,
+  start_date: '2026-12-18',
+  end_date: '2026-12-31',
+  total_minutes_in_range: 240,
+  active_days_in_range: 4,
+  current_streak_days: 3,
+  daily_minutes: [
+    { date: '2026-12-28', minutes: 45, tasks_completed: 1 },
+    { date: '2026-12-29', minutes: 60, tasks_completed: 2 },
+    { date: '2026-12-30', minutes: 90, tasks_completed: 1 },
+    { date: '2026-12-31', minutes: 45, tasks_completed: 1 },
+  ],
+  by_domain: [
+    {
+      domain_id: 'dsp',
+      domain_name: '数字信号处理',
+      minutes: 150,
+      mastered_nodes: 1,
+      total_nodes: 4,
+    },
+    {
+      domain_id: 'python_sci',
+      domain_name: 'Python 进阶与科学计算',
+      minutes: 90,
+      mastered_nodes: 2,
+      total_nodes: 4,
+    },
+  ],
+  papers_summary: { total: 5, unread: 2, reading: 2, read: 1 },
 };
 
 export function jsonResponse(body: unknown, status = 200, headers?: Record<string, string>) {

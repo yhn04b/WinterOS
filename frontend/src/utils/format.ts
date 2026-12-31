@@ -85,3 +85,41 @@ export function isSafeHttpUrl(raw: string): boolean {
     return false;
   }
 }
+
+export function getWeekStartDateString(dateStr?: string): string {
+  const source = dateStr ?? getTodayDateString();
+  const parts = source.split('-').map(Number);
+  const d =
+    parts.length === 3 && parts.every((n) => Number.isFinite(n))
+      ? new Date(parts[0], parts[1] - 1, parts[2])
+      : new Date();
+  const day = d.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diffToMonday);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const date = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${date}`;
+}
+
+export function shiftWeekStartString(weekStart: string, deltaWeeks: number): string {
+  return shiftDateString(weekStart, deltaWeeks * 7);
+}
+
+export function formatWeekRange(weekStart: string): string {
+  const weekEnd = shiftDateString(weekStart, 6);
+  return `${weekStart} ~ ${weekEnd}`;
+}
+
+export function formatTimerClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const mm = String(minutes).padStart(2, '0');
+  const ss = String(seconds).padStart(2, '0');
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${mm}:${ss}`;
+  }
+  return `${mm}:${ss}`;
+}

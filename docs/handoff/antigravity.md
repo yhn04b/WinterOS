@@ -255,3 +255,66 @@ rg -n -i 'https?://|wss?://|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]' src -g '!
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，待 `M2-BE-1` 回执后按 D-009 / D-011 新开**全新独立只读 Antigravity（agy）会话**执行 Step 1 快速复审。
+
+## 2026-12-31 · M2-FE-2 · 待 Step 2 独立快速复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M2-FE-2`｜待 Step 2 独立只读 agy 快速复审｜Antigravity 前端（`dev/frontend`）
+- **基线同步与接口版本**：从 `e4670f459fae6bbf94a2e38f38653f7c159b4a0f` 执行 `git merge --no-ff 05e370106da6a4debbb03fc2731be996b622bbd3 --no-edit` 生成合并提交 `ff1f35686e7bad300627d31af4cf462def8c6067`｜契约版本 `API v1.1`（全量）
+- **实现提交**：`8dee515163be3287bdad9271712a81ce3cdfa260`
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `git push` / `reset` / `rebase`；所有 API 请求严格使用相对路径 `/api/v1/...`。
+
+### 改动摘要
+
+- **Step 1 非阻断问题收口（`M2-S1-P2-1` / `M2-S1-P2-2`）**：
+  - `src/components/MarkdownRenderer.tsx`：`safeUrlTransform` 收紧为 `(trimmed.startsWith('/') && !trimmed.startsWith('//'))`，拦截协议相对链接 `//...`；`nodeNotes.test.tsx` 增补断言。
+  - `src/utils/pdfjs.ts`：`loadPdfJs()` 在 `.catch` 中清空 `cachedPdfJs = null`，避免瞬时导入失败永久卡死预览；新增 `pdfjsLoader.test.ts` 验证同一模块实例失败后重试恢复。
+- **API v1.1 类型、常量、工具与客户端封装（`src/api/types.ts`、`src/api/client.ts`、`src/constants/labels.ts`、`src/components/StatusBadges.tsx`、`src/utils/format.ts`）**：
+  - 补齐 `WeeklyGoal`、`FocusSession`、`Reflection`、`LearningAnalyticsResponse` 全部枚举/请求/响应类型与 `FullExportData` v1.1 可选字段；
+  - 封装每周目标 CRUD、专注计时列表/启动/结束/取消、每日/每周复盘查询/保存/删除与学习统计分析（全部支持 `AbortSignal`）；
+  - 新增本地日期周次工具 `getWeekStartDateString`、`shiftWeekStartString`、`formatWeekRange`、`formatTimerClock` 以及状态徽章 `GoalStatusBadge`、`FocusStatusBadge`。
+- **8 项对称导航与路由（`src/components/Layout.tsx`、`src/App.tsx`）**：
+  - 接入 `/focus`（专注计时）与 `/plan`（计划与复盘），总计 8 项；移动端顶部导航改为 `grid-cols-4` 对称 2×4，全部导航项热区 `min-h-[44px]`。
+- **专注计时页（`src/pages/FocusPage.tsx`）**：
+  - 支持番茄钟（预设 25/45/60 及自定义 1–180 分钟）与正计时模式；可选关联知识节点与任务；
+  - 启动/刷新自动恢复 `active_session`，基于 `started_at` 实时计算流逝/倒计时/超时时间；
+  - 结束弹窗可微调实际分钟（1–1440）、日期与总结，调用 `/finish` 后明确提示「已写入学习记录，未自动修改知识掌握状态」（严禁调用节点 `PATCH`）；
+  - 取消会话不记日志；遇 `409 CONFLICT` 展示错误码并自动刷新恢复当前运行中会话；读写错误分离（`loadError` / `actionError`）；底部展示近期专注记录。
+- **计划与复盘页（`src/pages/PlanReviewPage.tsx`、`src/components/WeeklyGoalFormModal.tsx`）**：
+  - 上半区「每周目标」：按周切换、状态筛选、新增/编辑（最小差量 `PATCH`，支持显式清空 `node_id: null` 与 `target_minutes: 0`）/删除、`actual_minutes / target_minutes` 进度条与空状态；
+  - 下半区「每日 / 每周复盘」：切换每日/每周与日期/周次，复用 `MarkdownRenderer`（禁用 `rehype-raw`）支持编辑/预览/分栏、心情标记、保存/删除、会话代次防串稿、`beforeunload` 与内联未保存提醒、历史复盘快速跳转。
+- **今日总览升级（`src/pages/DashboardPage.tsx`）**：
+  - 接入 `GET /api/v1/analytics/learning`（默认 `14天`，支持 `7天 / 14天 / 30天` 切换，独立 `AbortController` 与请求序号保护）；
+  - 使用纯轻量 SVG 渲染每日学习分钟柱状图（含 `0` 分钟空态与 `<title>` 提示），纯 CSS 渲染按领域时长横向分布条（点击跳对应领域知识树），新增连续学习天数（`current_streak_days`）与文献阅读状态卡片；
+  - 存在 `active_session` 时顶部展示运行中专注会话快捷入口（跳转 `/focus`）。
+- **数据管理升级（`src/pages/DataManagementPage.tsx`）**：
+  - 更新全量基础数据导出说明为 `export_version: "1.1"`，列明已含笔记、文献元信息、每周目标、专注记录与复盘，并明确**不含 PDF 二进制本体**。
+- **测试补齐（`src/__tests__/fixtures.ts`、`nodeNotes.test.tsx`、`pdfjsLoader.test.ts`、`focusPage.test.tsx`、`planReview.test.tsx`、`dashboard.test.tsx`、`dataManagement.test.tsx`）**：
+  - 覆盖 `M2-S1-P2-1`（`//...` 拦截）、`M2-S1-P2-2`（失败清空缓存后重试恢复）；
+  - 覆盖专注计时启动/恢复/结束不改掌握/取消/409、每周目标 CRUD 与最小差量 `PATCH`、复盘编辑/预览/KaTeX/XSS/未保存提醒/删除、总览 SVG 统计图与 `7/14/30天` 切换/活跃专注入口/0 分钟空态、导出 v1.1 文案断言。
+
+### 验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 单元与交互测试 | `npm run test` | `0` | `Test Files 13 passed (13)`｜`Tests 74 passed (74)`｜0 failed｜0 skipped（耗时 3.01s） |
+| 生产构建 | `npm run build` | `0` | 通过（`dist/assets/index-aZQ6G4Cg.js` 789.95 kB、`dist/assets/pdf-AVAxhmeW.js` 501.34 kB、`dist/assets/pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB 及全套 KaTeX 字体） |
+| 运行时源码硬编码主机/CDN 扫描 | `grep -rnEi 'localhost\|([0-9]{1,3}\.){3}[0-9]{1,3}\|\[::1\]\|https?://\|wss?://\|cdn\.' --exclude-dir=__tests__ --exclude-dir=test src` | `1`（零匹配） | 通过（0 匹配） |
+| `rehype-raw` 禁用检查 | `grep -rn "rehype-raw" package.json src` | `1`（零匹配） | 通过（0 匹配） |
+
+### 调试过程说明
+
+- 首跑 `vitest` 有 2 处测试语法失败：`pdfjsLoader.test.ts` 的 `vi.mock` 工厂引用了顶层变量（改用 `vi.hoisted` + getter 在同一模块实例上验证失败后重试恢复）；`planReview.test.tsx` 中 `userEvent.type` 将 `[坏链接]` 误解析为按键描述符（改用 `fireEvent.change` 注入）。修正后重跑 `74/74` 全通过。
+
+### 未验证项与风险
+
+1. **真实后端端到端联调待集成验证**：当前全部 Vitest 验证均基于 mock `fetch`，尚未与 `M2-BE-2` 真实 FastAPI + SQLite 服务联合实测（包括专注完成事务累加任务时长、跨时区日期边界、导出 v1.1 实际 JSON 字段核查）。
+2. **真机 iPad Chrome 与多设备实测**：移动端 2×4 对称导航（`grid-cols-4`）、SVG 柱状图与 30 天标签密度、专注计时后台切屏恢复及软键盘遮挡待真机人工验收。
+3. **构建分包提示**：`vite build` 提示 `index`（789.95 kB）与 `pdf`（501.34 kB）超过 500 kB 建议阈值（不影响本地部署与运行，可在 M3 视需要配置 `manualChunks`）。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，待 `M2-BE-2` 回执并集成至 `worktrees/integration` 后，按 D-009 / D-011 新开全新独立只读 Antigravity（agy）会话执行 Step 2 快速复审，通过后进入 `M2-INT`。
