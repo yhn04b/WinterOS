@@ -89,3 +89,39 @@
   5. 弱网响应丢失导致的重复提交人工观察与同字段并发冲突（按 D-007 记为 M1 已知限制）。
 - **阻塞项**：无。
 - **下一步及接收人**：交由全新只读 Codex（`gpt-6.3-astra`）会话执行 M1 独立工程复审（调用方核实并记录精确模型标识）。若 Codex 审查不可用，必须暂停并向用户汇报，未经用户确认不得自动切换备选模型。即使复审 PASS，仍须停在 M1 等待用户人工体验和验收授权后再合入 `main`，**暂停 M2**。
+
+## 2026-12-31 · M1-INT-R2 · 已重新集成，待全新只读 Codex 正式复审
+
+- **日期 / 任务 ID / 状态 / 集成负责人**：2026-12-31｜`M1-INT-R2`｜已重新集成，待全新只读 Codex（`gpt-6.3-astra`）大环节正式复审｜主仓库协调会话
+- **前置审查链（保留历史，不混用证据）**：
+  - R0 首审目标：`1216ddd708403157798037d1af64ed93d92f9948`（结论 FAIL：P0=0, P1=3, P2=4）
+  - R1 复审目标：`ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（结论 **FAIL**：5 项已解决：`M1-P1-002`、`M1-P1-003`、`M1-P2-001`、`M1-P2-002`、`M1-P2-003`；2 项部分解决：`M1-P1-001`、`M1-P2-004`；无新增独立编号，无后端业务返修）
+  - `dev/frontend` 预审（`bcfaa72c9d81a63123e10f4722825e72d3a4e31b`）：前端预审 `CONDITIONAL PASS`（`M1-P1-001` 已解决；补测发现 `M1-P2-004` 晚到写入错误覆盖新查询错误），正式集成复审 `BLOCKED`（尚未集成 R2）
+- **R2 集成提交信息**：
+  - `dev/backend`（无改动）：`0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`）
+  - `M1-FE-R2`（`dev/frontend`）：最终交接 `42325bfbe7282761dc9680abae9014ebe80cc0db`（含首轮实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055` / 交接 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`，以及 P2 补修实现 `44c21070b705ac83acad8bda1d5745462d342a8b`）
+  - R2 代码合并提交：`020d2b0f256186db5bea10bb63974b5ac729237e`（`--no-ff` 零冲突合入，确认 R1 为其祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**以下为协调者集成验证，不得替代独立正式复审证据**）：
+  - 环境：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）
+     - `typecheck`：通过（0 错误）
+     - `vitest run`：`Test Files 8 passed (8)`｜`Tests 48 passed (48)`｜0 failed｜0 skipped（耗时 1.59s；含新增 `lateerror.test.tsx` 5 项、`formPatchDiff.test.tsx` 10 项、`tasksAndMastery.test.tsx` 11 项、`studyLogs.test.tsx` 12 项）
+     - `vite build`：通过（`dist/index.html` 0.50 kB、`dist/assets/index-CK975aYX.css` 30.77 kB、`dist/assets/index-CgXi_aiD.js` 284.55 kB）
+     - 备注：`npm ci` 仍报告上游依赖树 8 条既有审计告警（3 moderate / 2 high / 3 critical），未执行破坏性升级。
+  2. **后端完整前台隔离测试**（`worktrees/integration`，隔离临时 `WINTER_DATA_DIR`）：`backend/.venv/bin/pytest -v backend/tests --tb=short`（退出码 `0`，耗时 4.39s，1 条 Starlette `TestClient`/`httpx` 弃用警告）
+     - `backend/tests/test_api.py`：收集 23 / 通过 23 / 跳过 0 / 失败 0
+     - `backend/tests/test_start.py`：收集 4 / 通过 4 / 跳过 0 / 失败 0
+  3. **真实单源与 `--dev` 隔离冒烟**（均使用独立 `mktemp -d` 临时数据目录，测完清理）：
+     - 组 A（`./scripts/start.sh`，`WINTER_PORT=18094`）：`A1` 健康检查（v1/32 节点）；`A2` `/` 与 `/tree` 返回构建 Vite 页；`A3` 树 8/32/47；`A4` 含内部换行 `learning_topics: ["one\ntwo", "three"]` 在仅 PATCH `title` 后读回保持原样；`A5` `SIGINT` 退出码 `0` 且端口 `18094` 释放。
+     - 组 B（真实 `--dev`，`WINTER_PORT=18095`）：`B1` Vite 代理（`http://127.0.0.1:5173/api/v1/health` 与 `/api/v1/tasks`）转发至自定义后端 `18095` 均返回 HTTP 200；`B2` `SIGINT` 后退出码 `130`，端口 `18095` 与 `5173` 均释放。
+- **未验证项与风险**：
+  1. 全新只读 Codex（`gpt-6.3-astra`）大环节正式复审（本提交即复审目标 R2）；
+  2. 真实浏览器人工交互 E2E、真机 iPad Chrome 触控/软键盘与 Tailscale Serve HTTPS 私网访问；
+  3. 弱网响应丢失导致的重复提交人工观察与同字段并发冲突（按 D-007 记为 M1 已知限制）；
+  4. R1 独立复审后台并行时 `test_start.py` 默认端口 `--dev` SIGINT 退出等待超时曾出现一次偶发（前台重跑均通过，原因未完全确定，继续观察）。
+- **阻塞项**：无。
+- **下一步及接收人**：交由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 M1 大环节正式复审（严禁复用 `M1-FE-R2` 或其他开发/返修会话；调用方核实并记录精确模型标识）。若 Codex 审查不可用，必须暂停并向用户汇报，未经用户确认不得切换模型。即使复审 PASS，仍须停在 M1 等待用户人工体验与授权后再合入 `main`，**暂停 M2**。
