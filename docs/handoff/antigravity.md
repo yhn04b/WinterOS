@@ -365,3 +365,16 @@ rg -n -i 'https?://|wss?://|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]' src -g '!
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话** 集成至 `worktrees/integration`，安排全新独立只读 Antigravity（agy）会话复审 `M2-FE-2-R1`，通过后进入 `M2-INT` Codex 全栈工程复审。
+
+## M2-FE-R1 · Codex 前端返修交付，待独立复审
+
+- dev/frontend 干净起点 `8204dab224857edb9ec539b60e2881b779d64380`，执行 `git merge --no-ff a68d2c201b9e57ed043e011b2aa38e654366b0c4` 成功，合并提交 `91d9fce01060d6590b2eef910d9243a0b4bc01bf`。
+- 实现与测试 `097d75ab49be1968e37eafd067085c8eb362a97c`。002 为四项基础请求共享取消信号并按序号保护成功、失败和加载状态，卸载取消。003 输入自动转所属周一，限制最后完整周和翻页，日期运算保留四位年份。005 文献和目标各自按 ID 计数，在 finally 释放对应记录。
+- 在 frontend/ 执行 `npm run test -- m2FrontendR1`。修复前退出 1（通过 0、失败 5、跳过 0），刷新和保存后晚到旧响应均覆盖 371 分钟，POST 实发 2026-12-29 而非 2026-12-28，文献及目标均在 B 结束后提前启用 A。修复后退出 0（通过 5、失败 0、跳过 0），日期用例另覆盖最后完整周。
+- `npm run typecheck`、`npm run test`、`npm run build` 均退出 0。14 个测试文件，83 通过、0 失败、0 跳过。导出测试有 jsdom 不支持导航的 stderr，构建有 791 kB 主包超过 500 kB 提示。
+- 以下两次 rg 各退出 1（零匹配）。
+~~~sh
+rg -in 'https?://|localhost|127\.0\.0\.1|0\.0\.0\.0|cdn\.|jsdelivr|unpkg|cdnjs|//[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/' src -g '!**/__tests__/**' index.html
+rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
+~~~
+- 仅模拟请求，未验证真实后端、桌面与 iPad。可在 frontend/ 执行 `npm run dev`，接入测试后端后检查慢网刷新和保存、周二创建及编辑、两条文献或目标交错写入时的禁用状态。并发回归使用删除失败保留两行。未推送，未承担独立审查，待协调方集成并安排全新只读 Codex 复审。
