@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 `M2-INT-R1` 复审为 **`FAIL`**（原 6 项已关 4 项，仅剩 **`M2-INT-P1-001`** 与 **`M2-INT-P2-003`** 两项部分解决）；已落盘 `D-012` 旧数据兼容策略并派发极小范围 R2 返修 **`M2-BE-R2`** 与 **`M2-FE-R2`**，待转发（等待回执）。**
+**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 R2 返修 **`M2-BE-R2`** 与 **`M2-FE-R2`** 已集成至 `integration`（`dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`），进入 **`M2-INT-R2` 全新只读 Codex（`gpt-6.3-astra`）正式复审**（待转发）。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -28,9 +28,9 @@
 | M2-BE-R1 | M2 收官后端返修：`M2-INT-P1-001`、`P2-001`、`P2-003`（后端）、`P2-004` | 待正式复审（已集成至 `integration` `be18bd547f22d5865aa40d97bbb8dafe9ac89823`） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011） | API v1.1；交接 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`（实现 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`） |
 | M2-FE-R1 | M2 收官前端返修：`M2-INT-P2-002`、`P2-003`（前端）、`P2-005` | 待正式复审（已集成至 `integration` `be18bd547f22d5865aa40d97bbb8dafe9ac89823`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011） | API v1.1；交接 `514d9732f03840b7bf29de4c563980cdc918dc49`（实现 `097d75ab49be1968e37eafd067085c8eb362a97c`） |
 | M2-INT-R1 | M2 R1 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 复审未通过（`FAIL`：0 P0 / 1 P1 / 1 P2，转 R2 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823`；原 6 项关闭 4 项 |
-| M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 待转发（等待回执） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；强制先红后绿；起点 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b` |
-| M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 待转发（等待回执） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；强制先红后绿；起点 `514d9732f03840b7bf29de4c563980cdc918dc49` |
-| M2-INT-R2 | M2 R2 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 待 R2 交付后集成复审；严禁复用返修会话 |
+| M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 待正式复审（已集成至 `integration` `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`） |
+| M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 待正式复审（已集成至 `integration` `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`） |
+| M2-INT-R2 | M2 R2 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 待转发（等待回执） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`；差异对比 R1 目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823` |
 
 ---
 
@@ -453,9 +453,10 @@
   3. 补测：旧版周二记录 `2026-12-29` 进入历史列表 → 点击不污染 `weeklyKey` → 点前/后周始终发合法周一请求 → 「切换到所属周一」`2026-12-28` 不覆盖已有周一复盘 → 删除旧周二记录成功刷新 → `0001-01-01` 前一周禁用与 `9999-12-27` 后一周禁用边界断言。
 - **验证与回执**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描。先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；严禁 `git push`。
 
-### `M2-INT-R2`（草拟）
+### `M2-INT-R2`（待转发（等待回执））
 
-- `M2-BE-R2` 与 `M2-FE-R2` 交付后集成至 `worktrees/integration`，交**全新只读 Codex（`gpt-6.3-astra`）会话**正式复审（严禁复用返修或历史审查会话）；`PASS` 后整理 M2 四件套待用户人工验收与授权。
+- **当前状态**：待转发（等待回执）—— **复审目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`**（集成代码 `a742bae46de0e962f1ff7b288239682bedf21d35`），差异对比 R1 目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823`。
+- 交由**全新只读 Codex（`gpt-6.3-astra`）会话**正式复审（严禁复用返修或历史审查会话；不可用须暂停汇报，不自动切换备选模型）；`PASS` 后整理 M2 四件套待用户人工验收与授权。
 
 ---
 

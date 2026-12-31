@@ -310,3 +310,19 @@
   - `M2-BE-R2`（**Codex**，`worktrees/backend` / `dev/backend`，起点 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`）：`_commit_pdf` 放入 `anyio.CancelScope(shield=True)` 并独占新文件生命周期 + D-012 精准删除旧非周一复盘，强制先红后绿。
   - `M2-FE-R2`（**Codex**，`worktrees/frontend` / `dev/frontend`，起点 `514d9732f03840b7bf29de4c563980cdc918dc49`）：`weeklyKey` 锁定合法周一及 `0001-01-01`..`9999-12-27` 上下界禁用 + 历史非周一记录只读兼容区（切所属周一不覆盖、支持删除清理），强制先红后绿。
 - **下一步 / 红线**：等待用户新开两个独立**可写 Codex 会话**（严禁复用只读审查会话）执行 R2 返修；完成后重新集成并由**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R2`。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT-R2` 重新集成（待全新只读 Codex 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-BE-R2`、`M2-FE-R2` **待正式复审**；`M2-INT-R2` **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - R1 目标 `M2-INT-R1`：`be18bd547f22d5865aa40d97bbb8dafe9ac89823`（结论 `daf8e131781f2cea30423c2f34b2b9a2efadb453`）
+  - R2 派发基线（含 `D-012`）：`0e6a6be253219506209967eb0c769d341d062a8c`
+  - `M2-BE-R2`（`dev/backend`）：交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`）
+  - `M2-FE-R2`（`dev/frontend`）：交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`）
+  - `integration` 代码合并：`a742bae46de0e962f1ff7b288239682bedf21d35`（无冲突、零越界）
+  - `integration` **复审目标 `M2-INT-R2`**：`dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`（已记录于 `docs/handoff/review.md`）
+- **协调者隔离验证摘要**（不替代独立正式复审证据）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（14 文件 / 86 passed）；
+  - 后端：临时 `WINTER_DATA_DIR` 下前台 `pytest -v backend/tests --tb=short` 退出码 `0`（64 passed, 1 warning，含 `test_start.py` 4/4 与 R2 4 项）；
+  - 单源 `./scripts/start.sh`（端口 `18102`）D-012 冒烟 5/5 通过（`GET` 返回周一+旧周二、`PUT` 周二 `422`、`DELETE` 已存在周二 `200`/重复 `DELETE` `422`、周一完好、`SIGINT` 退出 `0` 释放端口）。
+- **下一步 / 红线**：等待用户新开**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R2` 正式复审（严禁复用返修或历史审查会话；不可用暂停汇报，不自动切换模型）。`PASS` 后出具 M2 四件套待用户人工验收与授权。**禁止 `git push`，暂不进入 M3。**
