@@ -14,8 +14,8 @@ router = APIRouter()
 def health(db: DB):
     return {
         "status": "ok",
-        "app_version": "0.1.0",
-        "api_version": "1.0",
+        "app_version": "0.2.0",
+        "api_version": "1.1",
         "db_schema_version": version(db),
         "node_count": db.execute("SELECT count(*) FROM knowledge_nodes").fetchone()[0],
         "task_count": db.execute("SELECT count(*) FROM daily_tasks").fetchone()[0],

@@ -18,6 +18,10 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_max_length=16000)
 
 
+class MarkdownInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
 def valid_day(s):
     date.fromisoformat(s)
     return s
@@ -47,9 +51,24 @@ Text = Annotated[
 Priority = Literal["core", "recommended", "advanced"]
 Mastery = Literal["not_started", "in_progress", "mastered", "review_needed"]
 Status = Literal["todo", "in_progress", "done"]
+def unique_tags(values: list[str]) -> list[str]:
+    return list(dict.fromkeys(values))
+
+
 Order = Annotated[int, Field(ge=-2147483648, le=2147483647)]
 Minutes = Annotated[int, Field(ge=0, le=2147483647)]
 Items = Annotated[list[Text], Field(max_length=500)]
+ReadingStatus = Literal["unread", "reading", "read"]
+SourceUrl = Annotated[
+    str, Field(max_length=16000, pattern=r"^(https?://\S+|)$"), AfterValidator(url)
+]
+Year = Annotated[int, Field(ge=1900, le=2100)]
+ShortStr = Annotated[str, Field(max_length=16000)]
+Markdown = Annotated[str, Field(max_length=200000)]
+Tag = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
+]
+Tags = Annotated[list[Tag], Field(max_length=50), AfterValidator(unique_tags)]
 
 
 class Resource(Input):
@@ -130,14 +149,31 @@ class Log(Input):
     summary: str = ""
 
 
-def partial(model):
+class NodeNote(MarkdownInput):
+    content_md: Markdown
+
+
+class Paper(MarkdownInput):
+    title: Text
+    authors: ShortStr = ""
+    year: Year | None = None
+    venue: ShortStr = ""
+    source_url: SourceUrl = ""
+    reading_status: ReadingStatus = "unread"
+    node_id: ID | None = None
+    summary_md: Markdown = ""
+    tags: Tags = []
+
+
+def partial(model, base=Input):
     # Missing fields are excluded on dump. Explicit null still requires a nullable type.
     return create_model(
         model.__name__ + "Patch",
-        __base__=Input,
+        __base__=base,
         **{k: (f.rebuild_annotation(), None) for k, f in model.model_fields.items()},
     )
 
 
 NodePatch = partial(Node)
 TaskPatch = partial(Task)
+PaperPatch = partial(Paper, base=MarkdownInput)
