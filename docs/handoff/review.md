@@ -238,3 +238,40 @@
   - 独立 Vitest 探针 `2 passed`：验证 `MarkdownRenderer` 拦截 `javascript:`/`JAVASCRIPT:`/`data:`/`vbscript:`/`<script>`/`<img onerror>`/KaTeX `\href{javascript:...}`（并复现 `M2-S1-P2-1`），验证 `PapersPage` 筛选防乱序与错误分离。
 - **证据边界**：未在真实浏览器 / iPad Chrome / Tailscale Serve 环境下执行视觉渲染、Canvas 触控缩放、接近 50 MiB 文件实际网络上传与 `beforeunload` 原生弹窗实测。
 - **放行意见**：允许协调会话正式派发 **M2 Step 2（`M2-BE-2` / `M2-FE-2`）**，并将上述 3 项非阻断 P2 顺带收口。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · M2 Step 2 集成记录（`M2-BE-2` + `M2-FE-2`，待独立只读 agy 快速复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step2-Review` **待独立只读 Antigravity（agy）快速复审**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - Step 1 复审结论基线（`integration`）：`51d2f467c2c1264f20466c5a41af612c9ad1b799`
+  - Step 2 派发基线（`main`）：`05e370106da6a4debbb03fc2731be996b622bbd3`
+  - `M2-BE-2`（`dev/backend`）：交接 `1737ed118a43e76e1f904cfaaeaed70574138132`（实现 `41d15cf27fe32732161a30cc796e465e5367fe33`）
+  - `M2-FE-2`（`dev/frontend`）：交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`）
+  - `integration` 代码合并提交：`cb0dca63a28cef75c0f773f98b7f5b530de2450b`（无冲突、零越界；`51d2f46` 与 `05e3701` 均为祖先）
+- **复审差异范围命令**：
+  ```bash
+  git diff 51d2f467c2c1264f20466c5a41af612c9ad1b799..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**以下为协调者集成验证，不得替代独立快速复审证据**）：
+  - 环境：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）
+     - `typecheck`：通过（0 错误）
+     - `vitest run`：`Test Files 13 passed (13)`｜`Tests 74 passed (74)`｜0 failed｜0 skipped（耗时 3.05s）
+     - `vite build`：通过（`dist/assets/index-aZQ6G4Cg.js` 789.95 kB、`dist/assets/pdf-AVAxhmeW.js` 501.34 kB、`dist/assets/pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB 及 KaTeX 字体；`index`/`pdf` 超 500 kB 建议阈值，`npm ci` 报 12 条上游依赖树审计告警）
+  2. **后端隔离测试**（`worktrees/integration`，独立临时 `WINTER_DATA_DIR`）：`pytest -v backend/tests --tb=short`（退出码 `0`，**41 passed, 1 warning in 5.51s**：`test_api.py` 23/23、`test_m2_step1.py` 7/7、`test_m2_step2.py` 7/7、`test_start.py` 4/4；1 条既有 `StarletteDeprecationWarning`）。
+  3. **真实单源 `./scripts/start.sh` 端到端冒烟**（临时 `WINTER_DATA_DIR`，端口 `18099`，测完清理）：9 项全通
+     - `PASS 1` `/api/v1/health` → `200`（`0.2.0` / `1.1` / schema `2` / 32 节点）；
+     - `PASS 2` SPA 回退 `/`、`/focus`、`/plan`、`/papers` 均 `200`；
+     - `PASS 3` `M2-S1-P2-3` 实测：非法首字节 `422`；纯中文文件名 `脑电测试.pdf` 响应头含 `filename="<paper_id>.pdf"` 与 `filename*=UTF-8''%E8%84%91%E7%94%B5%E6%B5%8B%E8%AF%95.pdf`；
+     - `PASS 4` 创建绑定 `dsp_fft` 每周目标，初始 `actual_minutes == 0`；
+     - `PASS 5` 专注计时 `start` → 二次 `start` `409` → `finish` 写入 `study_log` 且任务与每周目标 `actual_minutes == 25`、节点 `mastery_status` 仍为 `not_started` → `cancel` 不增 `study_logs`；
+     - `PASS 6` 每日复盘 `PUT/GET/DELETE` 全通；
+     - `PASS 7` `/api/v1/analytics/learning?days=14&end_date=2026-12-31` → `200`（14 天序列、`total_minutes_in_range: 25`、`current_streak_days: 1`、`papers_summary: {total:1, unread:1, reading:0, read:0}`）；
+     - `PASS 8` `/api/v1/export/data` → `200`（`export_version: "1.1"`、`db_schema_version: 2`、10 集合齐全、不含 `pdf_storage_key`）；
+     - `PASS 9` `SIGINT` 退出码 `0` 并释放端口 `18099`，`integration` 工作区干净。
+- **未验证项与风险**：
+  1. 真实浏览器端到端渲染、iPad Chrome 2×4 导航与 SVG 柱状图/30 天标签密度、专注计时后台切屏恢复与软键盘遮挡、Tailscale Serve HTTPS 访问；
+  2. 上游 npm 12 条依赖树审计告警、Vite chunk > 500 kB 提示、既有 Starlette/httpx 弃用警告；
+  3. 独立只读 agy Step 2 快速复审与后续 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）全栈里程碑正式复审均尚未执行。
+- **阻塞项**：无。
+- **下一步及接收人**：按 D-009 / D-011 交由**全新独立只读 Antigravity（agy）会话**快速复审 `git diff 51d2f467c2c1264f20466c5a41af612c9ad1b799..HEAD`（严禁复用前端开发、后端开发或协调会话）。通过后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。
