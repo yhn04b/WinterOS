@@ -464,3 +464,24 @@
   2. **后端前台回归测试**（临时 `WINTER_DATA_DIR`）：`pytest -v backend/tests --tb=short`（退出码 `0`，**65 passed, 1 warning in 5.70s**，含 `test_start.py` 4/4）。
 - **未验证项与证据边界**：真机 iPad Chrome 触控/缩放/2×4 导航、真实浏览器端到端操作与网络抓包、Tailscale Serve HTTPS 与原用户库原地升级；`M2-INT-R4` 独立只读复审尚未执行。
 - **下一步及接收人**：交由**全新独立只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 正式复审（严禁复用前端开发会话或协调会话）。`PASS` 后立即出具 **M2 四件套**待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · M2-INT-R4 独立只读 Antigravity Claude Opus 5.5 正式复审结论 · `CONDITIONAL PASS`（放行人工验收）
+
+- **日期 / 任务 ID / 正式裁定**：2026-12-31｜`M2-INT-R4`｜**`CONDITIONAL PASS`（不阻塞本里程碑：P0=0，P1=0，P2=1 留待 M3 收口）**
+- **复审目标与核验**：
+  - 分支：`integration`｜复审目标：`8fea9979601209bb98e1250fdaaa58754e7261f6`｜R3 基线：`174a943fc30991b8ef8006702069e76f2fd621e8`（`174a943` 与 `433c087` 均为祖先）
+  - 审查主体：**全新只读 Antigravity Claude Opus 5.5 会话**（因 Codex 额度耗尽，经用户明确授权启用备选审查模型）；审查前后原工作区保持干净，临时探针已删除（`/tmp/wos-r4-review` 隔离副本及日志可按需清理）。
+- **目标修复复核结果**：
+  - `M2-INT-P2-008`（普通周一复盘删除期间切周）：**已解决**（R3 基线反测失败，R4 通过，周→日探针 A 通过）。
+  - `M2-INT-P2-009`（新建普通周复盘保存期间切周）：**已解决**（R3 基线反测失败，R4 通过，周→日探针 B 通过）。
+  - 其余守卫、移除 `reflRefreshKey`（`ErrorBanner onRetry` 正常）与 `M2-INT-P2-007` 及全部既有回归测试：**无退化**。
+- **非阻断已知问题（留待 M3 收口）**：
+  - **`M2-INT-R4-P2-001`（P2 · 前端 · 不阻塞本里程碑）**：保存周复盘期间做「周→日→周」快速往返且回周后的列表请求晚于保存完成时，历史列表暂仅显示刚保存条目（不丢数据，下次切周/切类型刷新即恢复；建议 M3 参照删除路径在保存成功且类型匹配时补一次带 `historySeq` 与类型守卫的 `getReflections({period_type, limit:30})`）。
+  - 观察项（R3 已存在，非本轮新增）：同一快速往返路径下，编辑区可能短暂显示保存完成前取得的旧快照，刷新即可看到服务器新内容。
+- **独立动态验证汇总**（与协调者验证分开）：
+  - 前端：`npm run typecheck` 退出码 `0`、Vitest `14 files / 89 tests passed`（0 失败 / 0 跳过）、`npm run build` 退出码 `0`（既有 >500 kB chunk 提示）；
+  - 后端：`pytest backend/tests -q -p no:cacheprovider` 退出码 `0` — **`65/65` 通过**（含 `test_start.py` 4 项，1 条既有弃用警告）；
+  - R3 基线反测：`planReview.test.tsx` 在 `174a943` 上 `9 passed / 2 failed`（精准命中 `P2-008` 与 `P2-009`）；
+  - 跨类型探针 A/B/C：R4 上 A/B 通过、C 复现 `M2-INT-R4-P2-001`。
+- **证据边界**：未在真实浏览器或 iPad Chrome 上做人工交互，未连接真实数据库，未覆盖 Tailscale Serve HTTPS；本次由用户授权备选审查模型执行。
+- **放行意见**：M2 全量自动化回归 **154/154** 通过，工程复审与教学内容复核均已放行，正式进入 **M2 人工体验与验收阶段**。**仍须等待用户人工验收及明确授权后再合入 `main` 和进入 M3；禁止 `git push`。**
