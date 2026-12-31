@@ -1,0 +1,1158 @@
+{
+  "schema_version": "1.0",
+  "domains": [
+    {
+      "id": "python_sci",
+      "name": "Python进阶与科学计算",
+      "description": "用数组整理、切分并画出多通道数据",
+      "sort_order": 10
+    },
+    {
+      "id": "math_foundations",
+      "name": "线性代数、概率统计与微积分",
+      "description": "从手算点积到理解梯度更新",
+      "sort_order": 20
+    },
+    {
+      "id": "dsp",
+      "name": "数字信号处理",
+      "description": "用合成波形验证采样、频谱与滤波",
+      "sort_order": 30
+    },
+    {
+      "id": "eeg_bci",
+      "name": "EEG与脑机接口基础",
+      "description": "从电极读数到按事件提取试次",
+      "sort_order": 40
+    },
+    {
+      "id": "ml_dl",
+      "name": "机器学习与深度学习",
+      "description": "建立可比较、无数据泄漏的基线",
+      "sort_order": 50
+    },
+    {
+      "id": "pytorch",
+      "name": "PyTorch与模型训练",
+      "description": "在小批量模拟数据上调通训练与保存",
+      "sort_order": 60
+    },
+    {
+      "id": "transformer_pretrain",
+      "name": "Transformer与预训练模型",
+      "description": "从片段表示理解掩码预测",
+      "sort_order": 70
+    },
+    {
+      "id": "labram_repro",
+      "name": "LaBraM论文阅读及科研复现基础",
+      "description": "从论文方法图走到可验证的小实验",
+      "sort_order": 80
+    }
+  ],
+  "nodes": [
+    {
+      "id": "python_numpy",
+      "domain_id": "python_sci",
+      "title": "数组的轴和切片",
+      "plain_intro": "把一段记录看成表格，每行是一根电极，每列是一个采样时刻。",
+      "why_learn": "先看形状才能知道取到的是哪段数据。",
+      "bci_connection": "从双通道 EEG 中单独取第二通道前一秒。",
+      "priority": "core",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "shape",
+        "从零计数",
+        "切片右端"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "NumPy 入门",
+          "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+          "note": "看索引示例，边改边观察形状"
+        }
+      ],
+      "mastery_criteria": [
+        "能区分 x[1] 与 x[:,1]",
+        "能预测 x[:,10:30] 的列数"
+      ],
+      "practice_tasks": [
+        "把连续 400 个数排成两行，打印第二行前 100 个数。"
+      ],
+      "prerequisite_ids": [],
+      "sort_order": 10
+    },
+    {
+      "id": "python_axis",
+      "domain_id": "python_sci",
+      "title": "沿指定方向做统计",
+      "plain_intro": "沿时间求均值，每根电极就只剩一个数。",
+      "why_learn": "把统计方向弄反会把电极混在一起。",
+      "bci_connection": "按通道减去 EEG 直流偏置。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "axis",
+        "保留维度",
+        "广播相减"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "NumPy 入门",
+          "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+          "note": "用数组运算示例核对输出尺寸"
+        }
+      ],
+      "mastery_criteria": [
+        "能解释 axis=1 消掉哪一维",
+        "能检查每行新均值接近零"
+      ],
+      "practice_tasks": [
+        "给两行相同波形分别加 3 和 7，再用 keepdims 去均值并比较。"
+      ],
+      "prerequisite_ids": [
+        "python_numpy"
+      ],
+      "sort_order": 20
+    },
+    {
+      "id": "python_plot",
+      "domain_id": "python_sci",
+      "title": "画一张能读懂的波形图",
+      "plain_intro": "横轴告诉你什么时候，纵轴告诉你变化有多大。",
+      "why_learn": "带单位的图能暴露时间轴错位。",
+      "bci_connection": "比较两根 EEG 电极是否同时出现尖峰。",
+      "priority": "recommended",
+      "estimated_minutes": 45,
+      "learning_topics": [
+        "坐标轴",
+        "图例",
+        "共享时间轴"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "Matplotlib 快速入门",
+          "url": "https://matplotlib.org/stable/users/explain/quick_start.html",
+          "note": "照着 Axes 示例添加单位"
+        }
+      ],
+      "mastery_criteria": [
+        "能把样本编号换成秒",
+        "能从图上读出峰值时刻"
+      ],
+      "practice_tasks": [
+        "给两条 100 Hz 的零序列在第 50 号样本加峰，画图标出 0.5 秒。"
+      ],
+      "prerequisite_ids": [
+        "python_numpy"
+      ],
+      "sort_order": 30
+    },
+    {
+      "id": "python_windows",
+      "domain_id": "python_sci",
+      "title": "把长记录切成窗口",
+      "plain_intro": "像用固定宽度的尺子沿时间轴移动，每次取一小段。",
+      "why_learn": "窗口长度决定每次模型能看到的上下文。",
+      "bci_connection": "为 EEG 分类准备等长样本并记录原始起点。",
+      "priority": "recommended",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "窗长",
+        "步长",
+        "尾段处理"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "NumPy 入门",
+          "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+          "note": "复用切片范例检查边界"
+        }
+      ],
+      "mastery_criteria": [
+        "能算出 10 点长序列用窗长 4 步长 2 的窗口数",
+        "能指出相邻窗重复的样本"
+      ],
+      "practice_tasks": [
+        "写函数返回每个窗口的起止下标，试试把长度改为 11。"
+      ],
+      "prerequisite_ids": [
+        "python_numpy"
+      ],
+      "sort_order": 40
+    },
+    {
+      "id": "math_linear_algebra",
+      "domain_id": "math_foundations",
+      "title": "向量与点积",
+      "plain_intro": "两列数逐项相乘再相加，就得到一个加权总分。",
+      "why_learn": "点积是理解线性层和注意力的起点。",
+      "bci_connection": "用正负权重组合左右 EEG 通道得到差分信号。",
+      "priority": "core",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "向量长度",
+        "权重",
+        "矩阵乘法"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·预备知识",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "先看线性代数一节的向量运算"
+        }
+      ],
+      "mastery_criteria": [
+        "能手算 [2,5] 与 [1,-1] 的点积",
+        "能写出一组求平均的权重"
+      ],
+      "practice_tasks": [
+        "在纸上把两行三列数据投影为一行，再用 NumPy 核对。"
+      ],
+      "prerequisite_ids": [],
+      "sort_order": 50
+    },
+    {
+      "id": "math_stats",
+      "domain_id": "math_foundations",
+      "title": "概率、均值和波动",
+      "plain_intro": "把随机抽一段信号得到的数看成随机变量，平均值描述中心，方差描述分散。",
+      "why_learn": "平均值相同的两段信号可能起伏完全不同。",
+      "bci_connection": "用方差初步定位异常平坦的 EEG 通道。",
+      "priority": "core",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "频率估计概率",
+        "均值",
+        "标准差"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·预备知识",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "对照概率一节的小样本实验"
+        }
+      ],
+      "mastery_criteria": [
+        "能计算四次试验出现一次事件的比例",
+        "能举出均值相同方差不同的两组数"
+      ],
+      "practice_tasks": [
+        "比较全零与正负交替数组，列出均值、标准差和正值比例。"
+      ],
+      "prerequisite_ids": [
+        "python_axis"
+      ],
+      "sort_order": 60
+    },
+    {
+      "id": "math_grad",
+      "domain_id": "math_foundations",
+      "title": "导数与下降方向",
+      "plain_intro": "沿曲线往右走一点，函数值的变化率就是局部斜率的近似。",
+      "why_learn": "知道斜率才能判断参数该增还是减。",
+      "bci_connection": "训练 EEG 分类器时沿损失下降方向更新权重。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "有限差分",
+        "梯度符号",
+        "步长"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·预备知识",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "用微积分小节核对平方函数求导"
+        }
+      ],
+      "mastery_criteria": [
+        "能估出 x² 在 2 处的导数",
+        "能解释为什么更新要减去梯度"
+      ],
+      "practice_tasks": [
+        "从 2 出发，分别用步长 0.1 和 1.2 做两次梯度下降并比较。"
+      ],
+      "prerequisite_ids": [],
+      "sort_order": 70
+    },
+    {
+      "id": "math_cov",
+      "domain_id": "math_foundations",
+      "title": "协方差看同步变化",
+      "plain_intro": "把两条曲线分别减去均值，再看它们同向偏离的程度。",
+      "why_learn": "单通道方差看不到通道间的共同变化。",
+      "bci_connection": "检查 EEG 多通道共同噪声对协方差矩阵的影响。",
+      "priority": "advanced",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "中心化",
+        "外积",
+        "对称性"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·预备知识",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "用矩阵乘法一节推演尺寸"
+        }
+      ],
+      "mastery_criteria": [
+        "能判断反相波形协方差符号",
+        "能说明对角线对应什么"
+      ],
+      "practice_tasks": [
+        "构造 x、-x 两行，中心化后算矩阵乘积并除以采样点数。"
+      ],
+      "prerequisite_ids": [
+        "math_linear_algebra",
+        "math_stats"
+      ],
+      "sort_order": 80
+    },
+    {
+      "id": "dsp_sample",
+      "domain_id": "dsp",
+      "title": "采样率与混叠",
+      "plain_intro": "每秒只拍有限张照片，变化太快的波可能看起来很慢。",
+      "why_learn": "降低采样率会改变可区分的最高频率。",
+      "bci_connection": "将 EEG 降到 100 Hz 前要考虑高频成分折回。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "采样间隔",
+        "奈奎斯特频率",
+        "抗混叠"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "MNE 滤波与重采样",
+          "url": "https://mne.tools/stable/auto_tutorials/preprocessing/30_filtering_resampling.html",
+          "note": "看重采样前后的频谱示例"
+        }
+      ],
+      "mastery_criteria": [
+        "能算 200 Hz 下 2 秒的点数",
+        "能解释 100 Hz 采样为何难以区分 40 与 60 Hz 余弦"
+      ],
+      "practice_tasks": [
+        "在整数 n 上比较 cos(2π·40n/100) 和 cos(2π·60n/100)。"
+      ],
+      "prerequisite_ids": [
+        "python_numpy"
+      ],
+      "sort_order": 90
+    },
+    {
+      "id": "dsp_fft",
+      "domain_id": "dsp",
+      "title": "从波形找到频率",
+      "plain_intro": "把波形与不同快慢的正弦和余弦对照，看哪种节奏最明显。",
+      "why_learn": "肉眼很难分开叠在一起的周期。",
+      "bci_connection": "定位模拟 EEG 中的 10 Hz 节律和 30 Hz 成分。",
+      "priority": "core",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "实数 FFT",
+        "频率坐标",
+        "幅度"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "NumPy 离散傅里叶变换",
+          "url": "https://numpy.org/doc/stable/reference/routines.fft.html",
+          "note": "查 rfft 与 rfftfreq 的对应关系"
+        }
+      ],
+      "mastery_criteria": [
+        "能按采样率和点数求频点间隔",
+        "能指出两处峰对应的赫兹数"
+      ],
+      "practice_tasks": [
+        "以 200 Hz 合成两秒 10 Hz 与 30 Hz 混合波，打印幅度最大的两个频点。"
+      ],
+      "prerequisite_ids": [
+        "dsp_sample",
+        "math_linear_algebra"
+      ],
+      "sort_order": 100
+    },
+    {
+      "id": "dsp_filter",
+      "domain_id": "dsp",
+      "title": "滤波后还剩什么",
+      "plain_intro": "滤波器让某些频率更容易通过，其他频率被压低。",
+      "why_learn": "波形变平滑也可能意味着有用信息被削弱。",
+      "bci_connection": "观察 EEG 工频干扰和邻近节律的变化。",
+      "priority": "recommended",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "通带",
+        "阻带",
+        "边缘效应"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "MNE 滤波与重采样",
+          "url": "https://mne.tools/stable/auto_tutorials/preprocessing/30_filtering_resampling.html",
+          "note": "对比滤波前后的时间图"
+        }
+      ],
+      "mastery_criteria": [
+        "能选出保留 10 Hz 并衰减 50 Hz 的低通范围",
+        "能指出需要检查的两端边界"
+      ],
+      "practice_tasks": [
+        "在 250 Hz 合成信号上应用 30 Hz 低通，比较两个峰值和起始波形。"
+      ],
+      "prerequisite_ids": [
+        "dsp_fft"
+      ],
+      "sort_order": 110
+    },
+    {
+      "id": "dsp_power",
+      "domain_id": "dsp",
+      "title": "频带功率的比较",
+      "plain_intro": "把同一段频率范围内的能量加起来，可以用一个数比较两段波形。",
+      "why_learn": "单个峰容易受频率落点影响。",
+      "bci_connection": "比较模拟睁闭眼条件的 EEG α 频带相对变化。",
+      "priority": "recommended",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "幅值平方",
+        "频带求和",
+        "等长对照"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "NumPy 离散傅里叶变换",
+          "url": "https://numpy.org/doc/stable/reference/routines.fft.html",
+          "note": "阅读幅度谱和功率谱的区别"
+        }
+      ],
+      "mastery_criteria": [
+        "能说明幅度翻倍的功率比例",
+        "能列出比较时须固定的采样条件"
+      ],
+      "practice_tasks": [
+        "固定时长和采样率，把 10 Hz 正弦幅度翻倍，比较 8 至 13 Hz 内 FFT 模平方之和。"
+      ],
+      "prerequisite_ids": [
+        "dsp_fft",
+        "math_stats"
+      ],
+      "sort_order": 120
+    },
+    {
+      "id": "eeg_channels",
+      "domain_id": "eeg_bci",
+      "title": "电极、通道与参考",
+      "plain_intro": "每条电压记录都相对于某个参考，换参考会改变看到的波形。",
+      "why_learn": "先读清测量方式再比较不同记录。",
+      "bci_connection": "在 MNE 的 EEG 数据中核对通道名、类型和采样率。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "电位差",
+        "参考",
+        "原始数据元信息"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "MNE 从原始信号到分析",
+          "url": "https://mne.tools/stable/auto_tutorials/intro/10_overview.html",
+          "note": "跟读 Raw 与 info 示例"
+        }
+      ],
+      "mastery_criteria": [
+        "能指出采样率所在字段",
+        "能手算两个通道改为平均参考后的值"
+      ],
+      "practice_tasks": [
+        "给 3、7 微伏两个读数减去均值，画出变化前后柱状图。"
+      ],
+      "prerequisite_ids": [
+        "dsp_sample"
+      ],
+      "sort_order": 130
+    },
+    {
+      "id": "eeg_events",
+      "domain_id": "eeg_bci",
+      "title": "事件与试次对齐",
+      "plain_intro": "把每次提示出现的时刻当作零点，剪下前后一小段。",
+      "why_learn": "统一时间原点才能比较多次反应。",
+      "bci_connection": "为左右手运动想象 BCI 提取带标签的 EEG 试次。",
+      "priority": "core",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "事件码",
+        "相对时间",
+        "基线"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "MNE 从原始信号到分析",
+          "url": "https://mne.tools/stable/auto_tutorials/intro/10_overview.html",
+          "note": "照着 Events 和 Epochs 小节读数据形状"
+        }
+      ],
+      "mastery_criteria": [
+        "能把零点前 0.2 秒换成采样点",
+        "能区分事件时间与类别编码"
+      ],
+      "practice_tasks": [
+        "在 100 Hz 序列以第 300 点为事件，取 [-0.2,0.8) 秒并标出零点。"
+      ],
+      "prerequisite_ids": [
+        "eeg_channels",
+        "python_numpy"
+      ],
+      "sort_order": 140
+    },
+    {
+      "id": "eeg_noise",
+      "domain_id": "eeg_bci",
+      "title": "辨认可疑伪迹",
+      "plain_intro": "眨眼和电极松动也会在记录中留下明显波动。",
+      "why_learn": "模型可能学到与实验流程同步的噪声。",
+      "bci_connection": "检查 BCI 两类试次的眨眼分布是否不同。",
+      "priority": "recommended",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "可视检查",
+        "坏道标记",
+        "排除记录"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "MNE 从原始信号到分析",
+          "url": "https://mne.tools/stable/auto_tutorials/intro/10_overview.html",
+          "note": "观察原始数据浏览器中的异常段"
+        }
+      ],
+      "mastery_criteria": [
+        "能标出异常持续时间",
+        "能解释为何大幅波动不足以确定来源"
+      ],
+      "practice_tasks": [
+        "给前额模拟通道插入一个慢峰，记录起止时间和还需核对的眼电信息。"
+      ],
+      "prerequisite_ids": [
+        "eeg_channels",
+        "python_plot"
+      ],
+      "sort_order": 150
+    },
+    {
+      "id": "eeg_bci_loop",
+      "domain_id": "eeg_bci",
+      "title": "从试次走到反馈",
+      "plain_intro": "系统把每段信号变成数值特征，再按规则输出一个动作。",
+      "why_learn": "拆开流程才能定位延迟和误判。",
+      "bci_connection": "用模拟频带功率控制一个左右选择指令。",
+      "priority": "recommended",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "窗口",
+        "特征",
+        "阈值",
+        "反馈延时"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "MNE 从原始信号到分析",
+          "url": "https://mne.tools/stable/auto_tutorials/intro/10_overview.html",
+          "note": "参考试次提取流程确定输入"
+        }
+      ],
+      "mastery_criteria": [
+        "能画出采集到反馈的步骤",
+        "能算出等待完整窗口需要多久"
+      ],
+      "practice_tasks": [
+        "给四段模拟功率设一个阈值，列出指令与真实标签逐项比较。"
+      ],
+      "prerequisite_ids": [
+        "eeg_events",
+        "dsp_power"
+      ],
+      "sort_order": 160
+    },
+    {
+      "id": "ml_split",
+      "domain_id": "ml_dl",
+      "title": "训练集和测试集怎么分",
+      "plain_intro": "把一部分人留到最后再看，模拟模型遇到新用户的情形。",
+      "why_learn": "同一人的相似窗口分到两侧会高估效果。",
+      "bci_connection": "验证跨被试 EEG 分类时按被试分组。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "分组划分",
+        "验证集",
+        "泄漏"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "scikit-learn 用户指南",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "note": "查交叉验证中的 GroupKFold"
+        }
+      ],
+      "mastery_criteria": [
+        "能检查两组被试 ID 交集为空",
+        "能说出标准化参数该在哪组拟合"
+      ],
+      "practice_tasks": [
+        "给 6 人各写 3 个窗口编号，留 2 人测试并检查分组。"
+      ],
+      "prerequisite_ids": [
+        "eeg_events",
+        "math_stats"
+      ],
+      "sort_order": 170
+    },
+    {
+      "id": "ml_linear",
+      "domain_id": "ml_dl",
+      "title": "先做线性分类基线",
+      "plain_intro": "给特征加权打分，再按分数决定类别。",
+      "why_learn": "简单模型提供后续比较的起点。",
+      "bci_connection": "用左右电极的功率预测模拟运动想象类别。",
+      "priority": "core",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "特征矩阵",
+        "逻辑回归",
+        "预测"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "scikit-learn 用户指南",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "note": "查线性模型下的逻辑回归示例"
+        }
+      ],
+      "mastery_criteria": [
+        "能写出 20 个试次两个特征的矩阵形状",
+        "能解释权重正负对得分的影响"
+      ],
+      "practice_tasks": [
+        "生成两组二维点，拟合逻辑回归并记录留出集准确率。"
+      ],
+      "prerequisite_ids": [
+        "ml_split",
+        "math_linear_algebra"
+      ],
+      "sort_order": 180
+    },
+    {
+      "id": "ml_metric",
+      "domain_id": "ml_dl",
+      "title": "读懂混淆矩阵",
+      "plain_intro": "按真实类别分行，把模型猜到的类别分列计数。",
+      "why_learn": "多数类占比大时，只看正确率会漏掉问题。",
+      "bci_connection": "检查 BCI 少数指令有没有被全部忽略。",
+      "priority": "recommended",
+      "estimated_minutes": 45,
+      "learning_topics": [
+        "召回率",
+        "假阳性",
+        "类别不均衡"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "scikit-learn 用户指南",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "note": "看分类指标与混淆矩阵示例"
+        }
+      ],
+      "mastery_criteria": [
+        "能手算正类召回率",
+        "能举出高准确率低召回的例子"
+      ],
+      "practice_tasks": [
+        "对 9 个静息和 1 个动作全部预测静息，画表并计算两项指标。"
+      ],
+      "prerequisite_ids": [
+        "ml_split"
+      ],
+      "sort_order": 190
+    },
+    {
+      "id": "ml_overfit",
+      "domain_id": "ml_dl",
+      "title": "识别过拟合",
+      "plain_intro": "模型可能记住训练细节，在新样本上反而出错。",
+      "why_learn": "需要用独立验证表现选参数。",
+      "bci_connection": "小样本 EEG 深层模型尤其需要对照训练与验证曲线。",
+      "priority": "advanced",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "学习曲线",
+        "正则化",
+        "模型选择"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "scikit-learn 用户指南",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "note": "参考验证曲线一节设计对照"
+        }
+      ],
+      "mastery_criteria": [
+        "能标出验证误差最低的轮次",
+        "能说明反复用测试集调参的后果"
+      ],
+      "practice_tasks": [
+        "画训练损失 3、2、1 与验证损失 3、2、4，选出保留的轮次。"
+      ],
+      "prerequisite_ids": [
+        "ml_linear",
+        "ml_metric"
+      ],
+      "sort_order": 200
+    },
+    {
+      "id": "torch_tensor",
+      "domain_id": "pytorch",
+      "title": "张量与批次",
+      "plain_intro": "把多段同样大小的表叠起来，最外层就能按批取样。",
+      "why_learn": "清楚每一维才能安全交换轴。",
+      "bci_connection": "将 EEG 批次整理成样本、通道、时间三维。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "张量形状",
+        "转置",
+        "数据类型"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "PyTorch 基础教程",
+          "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+          "note": "先跑 Tensors 小节"
+        }
+      ],
+      "mastery_criteria": [
+        "能读出 [8,4,200] 的三个含义",
+        "能区分转置和直接重排"
+      ],
+      "practice_tasks": [
+        "创建带连续编号的张量，交换后两轴并核对一个元素的位置。"
+      ],
+      "prerequisite_ids": [
+        "python_numpy"
+      ],
+      "sort_order": 210
+    },
+    {
+      "id": "torch_grad",
+      "domain_id": "pytorch",
+      "title": "自动求导与参数更新",
+      "plain_intro": "框架记住计算步骤，从最后的误差反推参数的影响。",
+      "why_learn": "漏掉清梯度会把多次计算混在一起。",
+      "bci_connection": "检查 EEG 线性分类头的权重是否真的在更新。",
+      "priority": "core",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "requires_grad",
+        "反向传播",
+        "清梯度"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "PyTorch 基础教程",
+          "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+          "note": "对照 Autograd 教程查看 grad"
+        }
+      ],
+      "mastery_criteria": [
+        "能核对平方函数的自动梯度",
+        "能解释连续两次反向传播的累积"
+      ],
+      "practice_tasks": [
+        "令标量权重为 2，分别重算平方并反传两次，记录清零前后的梯度。"
+      ],
+      "prerequisite_ids": [
+        "torch_tensor",
+        "math_grad"
+      ],
+      "sort_order": 220
+    },
+    {
+      "id": "torch_train",
+      "domain_id": "pytorch",
+      "title": "跑通一次训练循环",
+      "plain_intro": "每批先预测、算误差、求梯度，再调整参数。",
+      "why_learn": "一个可检查的小循环方便排查标签和损失错误。",
+      "bci_connection": "用模拟 EEG 试次训练二分类网络。",
+      "priority": "core",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "批加载",
+        "交叉熵",
+        "优化器",
+        "评估模式"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "PyTorch 基础教程",
+          "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+          "note": "顺读优化和训练循环示例"
+        }
+      ],
+      "mastery_criteria": [
+        "能写出 logits 与标签的形状",
+        "能逐步说明训练和验证的差别"
+      ],
+      "practice_tasks": [
+        "用 8 个样本反复训练一个线性层，记录第一轮和最后一轮损失。"
+      ],
+      "prerequisite_ids": [
+        "torch_grad",
+        "ml_linear"
+      ],
+      "sort_order": 230
+    },
+    {
+      "id": "torch_save",
+      "domain_id": "pytorch",
+      "title": "保存和重新加载权重",
+      "plain_intro": "把学到的参数单独存下，再装回结构一致的模型。",
+      "why_learn": "便于隔天继续检查同一结果。",
+      "bci_connection": "复核 EEG 预训练权重与分类头尺寸是否匹配。",
+      "priority": "recommended",
+      "estimated_minutes": 45,
+      "learning_topics": [
+        "状态字典",
+        "设备映射",
+        "评估模式"
+      ],
+      "recommended_resources": [
+        {
+          "type": "doc",
+          "title": "PyTorch 基础教程",
+          "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+          "note": "照着 Save and Load 小节做往返"
+        }
+      ],
+      "mastery_criteria": [
+        "能指出尺寸不匹配的层",
+        "能验证同一输入的输出一致"
+      ],
+      "practice_tasks": [
+        "保存小网络参数，重建并加载，在评估模式比较两次预测。"
+      ],
+      "prerequisite_ids": [
+        "torch_train"
+      ],
+      "sort_order": 240
+    },
+    {
+      "id": "att_tokens",
+      "domain_id": "transformer_pretrain",
+      "title": "把波形变成一串片段",
+      "plain_intro": "按通道切出等长小段，为每段生成一个向量，像为每个词做标记。",
+      "why_learn": "模型需要区分片段的时间与来源。",
+      "bci_connection": "理解 LaBraM 如何组织不同电极的时间片。",
+      "priority": "core",
+      "estimated_minutes": 60,
+      "learning_topics": [
+        "片段长度",
+        "向量嵌入",
+        "位置编码"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·注意力机制",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "从 Transformer 输入表示读起"
+        }
+      ],
+      "mastery_criteria": [
+        "能算出 3 通道各 4 段共有多少片段",
+        "能说明交换电极时要同步更新什么"
+      ],
+      "practice_tasks": [
+        "将 [2,3,800] 按每段 200 点拆分，列出第一个样本的片段顺序。"
+      ],
+      "prerequisite_ids": [
+        "torch_tensor",
+        "eeg_events"
+      ],
+      "sort_order": 250
+    },
+    {
+      "id": "att_attention",
+      "domain_id": "transformer_pretrain",
+      "title": "注意力在比较什么",
+      "plain_intro": "用一个查询向量给各个候选打分，再按权重混合它们携带的信息。",
+      "why_learn": "理解远隔片段如何交换信息。",
+      "bci_connection": "观察 EEG 不同时间片之间的加权组合。",
+      "priority": "core",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "查询",
+        "键",
+        "值",
+        "归一化"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·注意力机制",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "对照注意力评分函数图示"
+        }
+      ],
+      "mastery_criteria": [
+        "能说明权重为何按行求和为一",
+        "能算出两个值的加权结果"
+      ],
+      "practice_tasks": [
+        "用权重 0.25 和 0.75 混合数值 2 和 6，再交换权重。"
+      ],
+      "prerequisite_ids": [
+        "att_tokens",
+        "math_linear_algebra"
+      ],
+      "sort_order": 260
+    },
+    {
+      "id": "att_mask",
+      "domain_id": "transformer_pretrain",
+      "title": "遮住片段做预训练",
+      "plain_intro": "先藏起几个位置，让模型依据其余片段猜出被藏内容的编号。",
+      "why_learn": "可以从没有人工任务标签的记录里学习。",
+      "bci_connection": "区分 LaBraM 掩码预测目标与下游 EEG 类别。",
+      "priority": "core",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "掩码位置",
+        "离散目标",
+        "迁移"
+      ],
+      "recommended_resources": [
+        {
+          "type": "paper",
+          "title": "Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI",
+          "url": "https://arxiv.org/abs/2405.18765",
+          "note": "结合论文方法图找出训练目标"
+        }
+      ],
+      "mastery_criteria": [
+        "能指出预测损失对应哪些位置",
+        "能区分片段编号和试次标签"
+      ],
+      "practice_tasks": [
+        "写下 6 个编号并遮住第 2 和第 5 个，列出模型输入和监督目标。"
+      ],
+      "prerequisite_ids": [
+        "att_attention",
+        "torch_train"
+      ],
+      "sort_order": 270
+    },
+    {
+      "id": "att_heads",
+      "domain_id": "transformer_pretrain",
+      "title": "多头注意力与计算规模",
+      "plain_intro": "多个头分别在较小空间比较片段，再拼接各自结果。",
+      "why_learn": "片段数量增大时，两两比较会快速变多。",
+      "bci_connection": "估计增加 EEG 通道对注意力分数矩阵的影响。",
+      "priority": "advanced",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "分头",
+        "拼接",
+        "平方增长"
+      ],
+      "recommended_resources": [
+        {
+          "type": "book",
+          "title": "动手学深度学习·注意力机制",
+          "url": "https://github.com/d2l-ai/d2l-zh",
+          "note": "查多头注意力的维度图"
+        }
+      ],
+      "mastery_criteria": [
+        "能把 128 维平均分给 8 个头",
+        "能估算片段翻倍后的分数个数"
+      ],
+      "practice_tasks": [
+        "分别计算 8 个头处理 32 与 64 个片段的分数总量。"
+      ],
+      "prerequisite_ids": [
+        "att_attention"
+      ],
+      "sort_order": 280
+    },
+    {
+      "id": "labram_read",
+      "domain_id": "labram_repro",
+      "title": "读懂 LaBraM 方法图",
+      "plain_intro": "先学一套给脑电片段编号的规则，再训练模型预测被遮住的编号。",
+      "why_learn": "把分阶段目标分开，读公式时就知道每一步在优化什么。",
+      "bci_connection": "对照 LaBraM 的频谱重建、掩码建模与下游微调。",
+      "priority": "core",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "研究问题",
+        "阶段输入输出",
+        "证据定位"
+      ],
+      "recommended_resources": [
+        {
+          "type": "paper",
+          "title": "Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI",
+          "url": "https://arxiv.org/abs/2405.18765",
+          "note": "按摘要、方法图、实验表的顺序读"
+        }
+      ],
+      "mastery_criteria": [
+        "能分别写出两个预训练阶段的目标",
+        "能在表中找到一个下游数据集和对应指标"
+      ],
+      "practice_tasks": [
+        "给方法图每个箭头加一句中文注释，标出哪里用到人工标签。"
+      ],
+      "prerequisite_ids": [
+        "att_mask",
+        "dsp_fft"
+      ],
+      "sort_order": 290
+    },
+    {
+      "id": "labram_code",
+      "domain_id": "labram_repro",
+      "title": "从命令找到代码入口",
+      "plain_intro": "把一条长命令拆成脚本名、输入文件和模型参数三部分。",
+      "why_learn": "先读参数可以避免误启动大规模训练。",
+      "bci_connection": "追踪 LaBraM 微调脚本如何接收预训练检查点。",
+      "priority": "recommended",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "命令解析",
+        "默认值",
+        "模型名"
+      ],
+      "recommended_resources": [
+        {
+          "type": "repo",
+          "title": "LaBraM 作者代码与实验说明",
+          "url": "https://github.com/935963004/LaBraM",
+          "note": "从 README 微调示例跳到对应脚本"
+        }
+      ],
+      "mastery_criteria": [
+        "能指出权重路径参数",
+        "能找到批大小的读取位置"
+      ],
+      "practice_tasks": [
+        "只阅读代码，列一张命令参数、默认值、实际值对照表。"
+      ],
+      "prerequisite_ids": [
+        "labram_read",
+        "torch_save"
+      ],
+      "sort_order": 300
+    },
+    {
+      "id": "labram_probe",
+      "domain_id": "labram_repro",
+      "title": "设计最小复现检查",
+      "plain_intro": "先用极少量模拟输入走通数据和模型之间的接口。",
+      "why_learn": "小实验能把形状问题和训练效果分开排查。",
+      "bci_connection": "检查 LaBraM 输入通道、分段长度和分类输出。",
+      "priority": "recommended",
+      "estimated_minutes": 90,
+      "learning_topics": [
+        "模拟批次",
+        "前向传播",
+        "断言"
+      ],
+      "recommended_resources": [
+        {
+          "type": "repo",
+          "title": "LaBraM 作者代码与实验说明",
+          "url": "https://github.com/935963004/LaBraM",
+          "note": "对照仓库模型定义查 forward 参数"
+        }
+      ],
+      "mastery_criteria": [
+        "能写出输入与预测形状断言",
+        "能说明模拟样本无法证明论文精度"
+      ],
+      "practice_tasks": [
+        "用两个模拟试次写出分段和还原测试，记录与模型输入约定的差异。"
+      ],
+      "prerequisite_ids": [
+        "labram_code",
+        "ml_split"
+      ],
+      "sort_order": 310
+    },
+    {
+      "id": "labram_compare",
+      "domain_id": "labram_repro",
+      "title": "复现实验的公平比较",
+      "plain_intro": "每次只改变一个因素，记录其余条件和多次结果。",
+      "why_learn": "单次较好成绩可能来自随机波动。",
+      "bci_connection": "设计 LaBraM 预训练与随机初始化在相同 EEG 划分上的比较。",
+      "priority": "advanced",
+      "estimated_minutes": 75,
+      "learning_topics": [
+        "固定划分",
+        "随机种子",
+        "均值和离散程度"
+      ],
+      "recommended_resources": [
+        {
+          "type": "paper",
+          "title": "Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI",
+          "url": "https://arxiv.org/abs/2405.18765",
+          "note": "查实验表与消融设置，核对比较条件"
+        }
+      ],
+      "mastery_criteria": [
+        "能列出三项固定条件",
+        "能解释数据划分不同为何不可直接比较"
+      ],
+      "practice_tasks": [
+        "制作两种初始化各三次的空白记录表，用模拟分数练习报告均值和标准差。"
+      ],
+      "prerequisite_ids": [
+        "labram_probe",
+        "ml_metric"
+      ],
+      "sort_order": 320
+    }
+  ]
+}
