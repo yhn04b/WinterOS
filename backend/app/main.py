@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
 from . import config, db
-from .routers import activity, overview, papers, tree
+from .routers import activity, learning, overview, papers, tree
 
 PDF_UPLOAD_RE = re.compile(r"^/api/v1/papers/[^/]+/pdf$")
 RAW_PDF_BODY_LIMIT = 52 * 1024 * 1024
@@ -21,7 +21,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-for module in (tree, activity, overview, papers):
+for module in (tree, activity, overview, papers, learning):
     app.include_router(module.router, prefix="/api/v1")
 
 

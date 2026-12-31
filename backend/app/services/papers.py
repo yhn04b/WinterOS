@@ -57,12 +57,13 @@ def content_disposition(display_filename: str, fallback_id: str) -> str:
         ".pdf"
     ):
         return f'inline; filename="{display_filename}"'
-    ascii_name = re.sub(r"[^A-Za-z0-9._ -]", "_", display_filename).strip("._ ")
-    if not ascii_name.lower().endswith(".pdf"):
-        ascii_name = f"{ascii_name}.pdf" if ascii_name else f"{fallback_id}.pdf"
-    stem = ascii_name[:-4].strip("._ ")
-    if not stem:
-        ascii_name = f"{fallback_id}.pdf"
+    raw_stem = (
+        display_filename[:-4]
+        if display_filename.lower().endswith(".pdf")
+        else display_filename
+    )
+    ascii_stem = re.sub(r"[^A-Za-z0-9._ -]", "_", raw_stem).strip("._ ")
+    ascii_name = f"{ascii_stem}.pdf" if ascii_stem else f"{fallback_id}.pdf"
     return f"inline; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(display_filename)}"
 
 
@@ -209,6 +210,12 @@ async def save_paper_pdf(db, paper_id: str, upload: UploadFile) -> dict:
                     )
                 if len(head) < len(PDF_MAGIC):
                     head.extend(chunk[: len(PDF_MAGIC) - len(head)])
+                    if len(head) >= len(PDF_MAGIC) and not head.startswith(PDF_MAGIC):
+                        fail(
+                            "仅支持有效的 PDF 文件（需以 %PDF- 开头）",
+                            422,
+                            "VALIDATION_ERROR",
+                        )
                 if tmp_file is None:
                     tmp_path = (folder / f".tmp-{uuid4().hex}").resolve()
                     tmp_file = stack.enter_context(
