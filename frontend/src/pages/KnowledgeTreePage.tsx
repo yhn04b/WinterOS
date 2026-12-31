@@ -16,6 +16,7 @@ import type {
   Priority,
   TreeResponse,
 } from '../api/types';
+import type { AppRoute } from '../components/Layout';
 import { NodeDetailDrawer } from '../components/NodeDetailDrawer';
 import { NodeFormModal } from '../components/NodeFormModal';
 import { EmptyState, ErrorBanner, LoadingCard } from '../components/StatusBadges';
@@ -34,6 +35,7 @@ import { getTodayDateString } from '../utils/format';
 interface KnowledgeTreePageProps {
   initialDomain?: string;
   initialNodeId?: string;
+  onNavigate?: (route: AppRoute, params?: Record<string, string | undefined>) => void;
   onRefreshHealth?: () => void;
 }
 
@@ -42,6 +44,7 @@ type ViewMode = 'graph' | 'list';
 export function KnowledgeTreePage({
   initialDomain = '',
   initialNodeId = '',
+  onNavigate,
   onRefreshHealth,
 }: KnowledgeTreePageProps) {
   const [domainFilter, setDomainFilter] = useState(initialDomain);
@@ -463,6 +466,12 @@ export function KnowledgeTreePage({
           setTaskModalOpen(true);
         }}
         onLogStudyForNode={openLogModalForNode}
+        onOpenPaper={
+          onNavigate
+            ? (paperId) => onNavigate('papers', { paper: paperId })
+            : undefined
+        }
+        onNavigateToPapers={onNavigate ? () => onNavigate('papers') : undefined}
       />
 
       {/* Create / Edit Node Modal */}

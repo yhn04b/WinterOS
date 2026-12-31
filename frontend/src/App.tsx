@@ -6,6 +6,7 @@ import type { AppRoute } from './components/Layout';
 import { DashboardPage } from './pages/DashboardPage';
 import { DataManagementPage } from './pages/DataManagementPage';
 import { KnowledgeTreePage } from './pages/KnowledgeTreePage';
+import { PapersPage } from './pages/PapersPage';
 import { StudyLogsPage } from './pages/StudyLogsPage';
 import { TasksPage } from './pages/TasksPage';
 
@@ -13,11 +14,13 @@ interface RouteLocation {
   route: AppRoute;
   domain: string;
   node: string;
+  paper: string;
 }
 
 const ROUTE_PATHS: Record<AppRoute, string> = {
   dashboard: '/',
   tree: '/tree',
+  papers: '/papers',
   tasks: '/tasks',
   logs: '/logs',
   data: '/data',
@@ -28,6 +31,7 @@ function parseLocation(): RouteLocation {
   const search = new URLSearchParams(window.location.search);
   let route: AppRoute = 'dashboard';
   if (path.startsWith('/tree')) route = 'tree';
+  else if (path.startsWith('/papers')) route = 'papers';
   else if (path.startsWith('/tasks')) route = 'tasks';
   else if (path.startsWith('/logs')) route = 'logs';
   else if (path.startsWith('/data')) route = 'data';
@@ -36,6 +40,7 @@ function parseLocation(): RouteLocation {
     route,
     domain: search.get('domain') ?? '',
     node: search.get('node') ?? '',
+    paper: search.get('paper') ?? '',
   };
 }
 
@@ -87,6 +92,7 @@ export function App() {
         route,
         domain: params?.domain ?? '',
         node: params?.node ?? '',
+        paper: params?.paper ?? '',
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -107,7 +113,15 @@ export function App() {
         <KnowledgeTreePage
           initialDomain={locationState.domain}
           initialNodeId={locationState.node}
+          onNavigate={navigate}
           onRefreshHealth={refreshHealth}
+        />
+      )}
+      {locationState.route === 'papers' && (
+        <PapersPage
+          initialNodeId={locationState.node}
+          initialPaperId={locationState.paper}
+          onNavigate={navigate}
         />
       )}
       {locationState.route === 'tasks' && (

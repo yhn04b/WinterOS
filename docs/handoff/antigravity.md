@@ -198,3 +198,60 @@ rg -n -i 'https?://|wss?://|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]' src -g '!
 ```
 
 - 验证使用模拟 fetch，未覆盖真实后端、浏览器与 iPad、同一节点关闭重开时的延迟响应。切换不会撤销已发出的写请求。待协调会话执行 M1-INT-R3 集成、代理与单源冒烟及全新只读 Codex 独立复审。
+
+## 2026-12-31 · M2-FE-1 · 待 Step 1 独立快速复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2026-12-31｜`M2-FE-1`｜待 Step 1 独立只读 agy 快速复审｜Antigravity 前端（`dev/frontend`）
+- **基线同步与接口版本**：从 `1b93881914c67e89e3d3cd5a148cbbd3b9c7ff28` 快进合并（`git merge --ff-only fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`）至基线 `fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`｜契约版本 `API v1.1`（Step 1）
+- **实现提交**：`a2f0c7ab348a751db947a337303ab0bbbde73b09`
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `git push` / `reset` / `rebase`；未开发 Step 2 页面。
+
+### 改动摘要
+
+- **依赖与类型配置（`frontend/package.json`、`package-lock.json`、`tsconfig.json`、`src/vite-env.d.ts`）**：新增 `react-markdown`、`remark-math`、`rehype-katex`、`katex`、`pdfjs-dist`（**不含** `rehype-raw`）；补充 `vite/client` 类型声明以支持本地 `?url` Worker 导入。
+- **API v1.1 类型与客户端封装（`src/api/types.ts`、`src/api/client.ts`、`src/constants/labels.ts`、`src/components/StatusBadges.tsx`、`src/utils/format.ts`）**：
+  - 扩展 `KnowledgeNodeDetail`（`note_md`、`note_updated_at`、`linked_papers`），新增 `ReadingStatus`、`Paper`、`NodeNoteResponse`、文献筛选/CRUD 类型；
+  - 封装 `updateNodeNote`、`getPapers`、`getPaper`、`createPaper`、`updatePaper`、`deletePaper`、`getPaperPdfUrl`、`uploadPaperPdf`（`FormData` 字段 `file`，保留 `413`/`422` `ApiError`）、`deletePaperPdf`，全部严格使用相对路径 `/api/v1/...`；
+  - 新增 `READING_STATUS_META` / `ReadingStatusBadge`、`MAX_PDF_SIZE_BYTES`（50 MiB）、`formatFileSize`、`isSafeHttpUrl`（基于 `new URL()` 校验协议，零硬编码协议前缀）。
+- **安全 Markdown + LaTeX 渲染与本地 PDF.js 加载（`src/components/MarkdownRenderer.tsx`、`src/utils/pdfjs.ts`）**：
+  - 使用 `react-markdown` + `remark-math` + `rehype-katex` + `katex/dist/katex.min.css`，**禁用 `rehype-raw`**，通过 `urlTransform` 与自定义 `a` 组件拦截危险协议；将 `MARKDOWN_COMPONENTS` 与插件数组提升至模块作用域，避免状态刷新导致节点重建与闪断；
+  - 动态导入 `pdfjs-dist` 与 `pdfjs-dist/build/pdf.worker.min.mjs?url` 走本地 Vite 打包，不依赖外网 CDN。
+- **节点详情抽屉笔记与关联文献（`src/components/NodeDetailDrawer.tsx`）**：
+  - 新增 Markdown + LaTeX 学习笔记区，支持 `编辑` / `预览` / `分栏`（桌面）切换（非空笔记默认预览、空笔记默认编辑），展示未保存/保存中/已保存（含更新时间）状态；
+  - 复用 `activeNodeIdRef` 与 `sessionRef` 保护 `PUT /api/v1/nodes/{id}/note` 会话代次，切节点/重开不串稿，且同节点重载时保留未保存草稿；
+  - 增加 `beforeunload` 与内联确认条（`继续编辑` / `放弃修改并离开`），防止关闭抽屉、切节点或跳文献时丢失未保存修改；
+  - 展示 `linked_papers` 列表，点击跳转文献库定位对应文献。
+- **科研文献库与导航接入（`src/components/Layout.tsx`、`src/App.tsx`、`src/pages/KnowledgeTreePage.tsx`、`src/pages/PapersPage.tsx`、`src/components/PaperFormModal.tsx`、`src/components/PdfPreviewModal.tsx`）**：
+  - 新增 `/papers` 路由与侧栏/移动端顶部导航项（`min-h-[44px]`），支持 `?paper=` 定位高亮与 `?node=` 筛选；
+  - `PapersPage` 支持 `reading_status`、`node_id`、`tag`（含点击卡片标签筛选）、`q` 筛选，保留 `AbortController` + 请求序号防乱序与 `loadError`/`actionError` 分离；空数据态区分「无匹配文献」与「文献库暂无文献」；
+  - `PaperFormModal` 实现最小差量 `PATCH`（支持显式清空 `node_id: null` / `year: null`、无修改零请求）、`submittingRef` 防连点、摘要 Markdown+LaTeX 预览与未掌握前置温和提示（不阻断保存）；阅读状态切换严禁调用节点 `PATCH`；
+  - PDF 管理提示 50 MiB 与 `.pdf` 限制，前端预拦超 50 MiB 文件并完整展示后端 `413`/`422` `error.message`；支持上传、替换、删除 PDF；
+  - `PdfPreviewModal` 使用 `pdfjs-dist` Canvas 渲染（适配 `devicePixelRatio`），翻页/缩放/重置按钮热区 `min-h-[44px] min-w-[44px]`，正确销毁与取消任务，并在顶栏与错误降级界面始终提供相对路径「新标签页打开原始 PDF」兜底入口。
+- **回归测试与新测试（`src/__tests__/fixtures.ts`、`knowledgeTree.test.tsx`、`nodeNotes.test.tsx`、`papers.test.tsx`）**：
+  - 补齐 M1 R3 两项非阻断抽屉回归测试：同一节点关闭重开后旧 `PATCH` 成功/失败与 `DELETE` 失败不污染新会话；跨节点切换且新节点写请求挂起时旧请求返回不提前解除新节点按钮禁用态；
+  - 覆盖笔记编辑/保存/KaTeX 渲染、XSS（`<script>` / `<img onerror>`）拦截、未保存离开提醒与切节点不串笔记、`linked_papers` 跳转；
+  - 覆盖文献筛选/CRUD/显式清空 `null`/未掌握前置提醒/空数据态/摘要 XSS、PDF 上传 `413`/`422` 与超限提示/替换/删除、PDF.js 预览翻页缩放/失败降级与兜底入口。
+
+### 验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 单元与交互测试 | `npm run test` | `0` | `Test Files 10 passed (10)`｜`Tests 67 passed (67)`｜0 failed｜0 skipped（耗时 2.82s） |
+| 生产构建 | `npm run build` | `0` | 通过（输出含本地 `dist/assets/pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB、`dist/assets/pdf-AVAxhmeW.js` 501.34 kB、`dist/assets/index-BOvyzAS3.js` 735.49 kB 及全套 KaTeX 字体） |
+| 运行时源码硬编码主机扫描 | `grep -rnEi 'localhost\|([0-9]{1,3}\.){3}[0-9]{1,3}\|\[::1\]\|https?://\|wss?://' --exclude-dir=__tests__ --exclude-dir=test src` | `1`（零匹配） | 通过（0 匹配） |
+| `rehype-raw` 禁用检查 | `grep -rn "rehype-raw" package.json src` | `1`（零匹配） | 通过（0 匹配） |
+
+### 未验证项与风险
+
+1. **真实后端端到端联调待集成验证**：当前全部 Vitest 验证均基于 mock `fetch` 与 mock `loadPdfJs`，尚未与 `M2-BE-1` 真实 FastAPI + SQLite + PDF 磁盘存储完成联合测试。
+2. **真机 iPad Chrome 与真实 PDF 渲染**：Canvas 清晰度、大体积 PDF（接近 50 MiB）内存占用、软键盘遮挡、移动端 6 项导航（`grid-cols-3 sm:grid-cols-6`）及 Tailscale Serve HTTPS 访问待真机人工验收。
+3. **构建分包提示**：`vite build` 提示 `index`（735 kB）与 `pdf`（501 kB）主包超过 500 kB 建议阈值（KaTeX 与 Markdown 解析器体积导致，不影响功能与本地部署；后续 Step 2/M3 可按需配置 `manualChunks`）。
+4. **上游依赖审计提示**：`npm install` 报告 12 条上游依赖树审计告警（未执行破坏性 `npm audit fix --force`），待里程碑收官阶段统一评估。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，待 `M2-BE-1` 回执后按 D-009 / D-011 新开**全新独立只读 Antigravity（agy）会话**执行 Step 1 快速复审。

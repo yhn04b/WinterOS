@@ -2,6 +2,7 @@ import type {
   MasterySource,
   MasteryStatus,
   Priority,
+  ReadingStatus,
   ResourceType,
   TaskStatus,
 } from '../api/types';
@@ -125,6 +126,29 @@ export const TASK_STATUS_META: Record<TaskStatus, BadgeMeta> = {
   done: {
     label: '已完成',
     description: '任务已完成',
+    badgeClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
+    dotClass: 'bg-emerald-500',
+  },
+};
+
+export const READING_STATUS_ORDER: ReadingStatus[] = ['unread', 'reading', 'read'];
+
+export const READING_STATUS_META: Record<ReadingStatus, BadgeMeta> = {
+  unread: {
+    label: '未读',
+    description: '已收藏，尚未开始阅读',
+    badgeClass: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
+    dotClass: 'bg-slate-400',
+  },
+  reading: {
+    label: '在读',
+    description: '正在精读或做笔记',
+    badgeClass: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+    dotClass: 'bg-sky-500',
+  },
+  read: {
+    label: '已读',
+    description: '已完成本次阅读并记录要点',
     badgeClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
     dotClass: 'bg-emerald-500',
   },

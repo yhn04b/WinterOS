@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
-import type { MasteryStatus, Priority, TaskStatus } from '../api/types';
+import type { MasteryStatus, Priority, ReadingStatus, TaskStatus } from '../api/types';
 import type { FormattedApiError } from '../api/client';
-import { MASTERY_META, PRIORITY_META, TASK_STATUS_META } from '../constants/labels';
+import {
+  MASTERY_META,
+  PRIORITY_META,
+  READING_STATUS_META,
+  TASK_STATUS_META,
+} from '../constants/labels';
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
   const meta = PRIORITY_META[priority] ?? PRIORITY_META.recommended;
@@ -30,6 +35,18 @@ export function MasteryBadge({ status }: { status: MasteryStatus }) {
 
 export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   const meta = TASK_STATUS_META[status] ?? TASK_STATUS_META.todo;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
+}
+
+export function ReadingStatusBadge({ status }: { status: ReadingStatus }) {
+  const meta = READING_STATUS_META[status] ?? READING_STATUS_META.unread;
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}

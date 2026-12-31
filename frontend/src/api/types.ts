@@ -22,6 +22,8 @@ export type TaskStatus = 'todo' | 'in_progress' | 'done';
 
 export type ImportMode = 'merge' | 'replace';
 
+export type ReadingStatus = 'unread' | 'reading' | 'read';
+
 export interface ApiErrorBody {
   code: string;
   message: string;
@@ -84,6 +86,66 @@ export interface KnowledgeNodeDetail extends KnowledgeNode {
   dependents: UnmetPrerequisite[];
   linked_tasks: DailyTask[];
   recent_study_logs: StudyLog[];
+  note_md: string;
+  note_updated_at: string | null;
+  linked_papers: Paper[];
+}
+
+export interface NodeNoteResponse {
+  node_id: string;
+  content_md: string;
+  updated_at: string;
+}
+
+export interface Paper {
+  id: string;
+  title: string;
+  authors: string;
+  year: number | null;
+  venue: string;
+  source_url: string;
+  reading_status: ReadingStatus;
+  node_id: string | null;
+  node_title: string | null;
+  unmet_prerequisites: UnmetPrerequisite[];
+  summary_md: string;
+  tags: string[];
+  has_pdf: boolean;
+  pdf_filename: string | null;
+  pdf_size_bytes: number | null;
+  pdf_uploaded_at: string | null;
+  pdf_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaperListResponse {
+  items: Paper[];
+}
+
+export interface PaperFilterParams {
+  reading_status?: ReadingStatus | '';
+  node_id?: string;
+  tag?: string;
+  q?: string;
+}
+
+export interface CreatePaperPayload {
+  title: string;
+  authors?: string;
+  year?: number | null;
+  venue?: string;
+  source_url?: string;
+  reading_status?: ReadingStatus;
+  node_id?: string | null;
+  summary_md?: string;
+  tags?: string[];
+}
+
+export type UpdatePaperPayload = Partial<CreatePaperPayload>;
+
+export interface DeletePaperResponse {
+  deleted_id: string;
 }
 
 export interface KnowledgeNodePatchResponse extends KnowledgeNode {

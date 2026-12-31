@@ -3,6 +3,7 @@ import type {
   Domain,
   KnowledgeNode,
   KnowledgeNodeDetail,
+  Paper,
   ProgressOverview,
   StudyLog,
   TreeResponse,
@@ -105,6 +106,56 @@ export const mockNodeFft: KnowledgeNode = {
   updated_at: '2026-12-30T08:00:00Z',
 };
 
+export const mockPaperLabram: Paper = {
+  id: 'p_01',
+  title: 'Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI',
+  authors: 'Wei-Bang Jiang, Li-Ming Zhao, Bao-Liang Lu',
+  year: 2024,
+  venue: 'ICLR 2024',
+  source_url: 'https://arxiv.org/abs/2405.18765',
+  reading_status: 'reading',
+  node_id: 'dsp_fft',
+  node_title: '傅里叶变换与频谱直觉',
+  unmet_prerequisites: [
+    {
+      id: 'math_linear_algebra',
+      title: '向量、矩阵与点积直觉',
+      mastery_status: 'in_progress',
+    },
+  ],
+  summary_md: '核心思路：先训练 VQNSP，再做掩码脑电建模。',
+  tags: ['LaBraM', 'Foundation Model'],
+  has_pdf: true,
+  pdf_filename: 'labram-2024.pdf',
+  pdf_size_bytes: 4123456,
+  pdf_uploaded_at: '2026-12-31T16:40:00Z',
+  pdf_url: '/api/v1/papers/p_01/pdf',
+  created_at: '2026-12-31T16:35:00Z',
+  updated_at: '2026-12-31T16:40:00Z',
+};
+
+export const mockPaperNoPdf: Paper = {
+  id: 'p_02',
+  title: 'EEGNet: A Compact Convolutional Neural Network for EEG-based BCIs',
+  authors: 'Vernon J. Lawhern et al.',
+  year: 2018,
+  venue: 'J. Neural Eng.',
+  source_url: '',
+  reading_status: 'unread',
+  node_id: 'python_numpy',
+  node_title: 'NumPy 数组与向量化',
+  unmet_prerequisites: [],
+  summary_md: '',
+  tags: ['CNN', 'EEG'],
+  has_pdf: false,
+  pdf_filename: null,
+  pdf_size_bytes: null,
+  pdf_uploaded_at: null,
+  pdf_url: null,
+  created_at: '2026-12-31T10:00:00Z',
+  updated_at: '2026-12-31T10:00:00Z',
+};
+
 export const mockNodeFftDetail: KnowledgeNodeDetail = {
   ...mockNodeFft,
   dependents: [
@@ -116,6 +167,9 @@ export const mockNodeFftDetail: KnowledgeNodeDetail = {
   ],
   linked_tasks: [],
   recent_study_logs: [],
+  note_md: '',
+  note_updated_at: null,
+  linked_papers: [],
 };
 
 export const mockTreeResponse: TreeResponse = {

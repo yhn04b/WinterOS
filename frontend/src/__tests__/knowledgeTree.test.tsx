@@ -280,4 +280,160 @@ describe('M1-P2-005: drawer session isolation', () => {
     expect(drawer().queryByText(/旧节点请求失败|旧节点警告/)).toBeNull();
     expect(drawer().getByText(mockNodeNumpy.title)).toBeVisible();
   });
+
+  it.each([
+    ['PATCH', true],
+    ['PATCH', false],
+    ['DELETE', false],
+  ] as const)(
+    'ignores late %s (success=%s) after closing and reopening the same node',
+    async (operation, success) => {
+      const pending = createDeferred<Response>();
+      const failure = () =>
+        jsonResponse({ error: { code: 'CONFLICT', message: '旧会话请求失败' } }, 409);
+      let treeReads = 0;
+      let started = false;
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.startsWith('/api/v1/tree')) {
+          treeReads++;
+          return jsonResponse(mockTreeResponse);
+        }
+        if (url === '/api/v1/nodes/dsp_fft') {
+          if (init?.method === operation) {
+            started = true;
+            return pending.promise;
+          }
+          return jsonResponse(mockNodeFftDetail);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      });
+
+      const user = userEvent.setup();
+      render(<KnowledgeTreePage />);
+      await user.click(await screen.findByText(mockNodeFft.title));
+      const drawer = () => within(screen.getByRole('dialog', { name: '知识节点详情' }));
+      const button = (name: string) => drawer().getByRole('button', { name });
+
+      await drawer().findByText(mockNodeFft.title);
+      if (operation === 'DELETE') await user.click(button('删除节点'));
+      await user.click(button(operation === 'DELETE' ? '确认删除' : '学习中'));
+      expect(started).toBe(true);
+
+      // Close and reopen the SAME node before old request resolves
+      await user.click(button('关闭节点详情'));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await user.click(screen.getByText(mockNodeFft.title));
+      await drawer().findByText(mockNodeFft.title);
+
+      if (operation === 'DELETE') {
+        await user.click(button('删除节点'));
+        expect(drawer().queryByText('删除中…')).toBeNull();
+        expect(button('确认删除')).not.toBeDisabled();
+      }
+      expect(button('学习中')).not.toBeDisabled();
+
+      const beforeTreeReads = treeReads;
+      await act(async () => {
+        pending.resolve(
+          success
+            ? jsonResponse({
+                ...mockNodeFftDetail,
+                mastery_status: 'in_progress',
+                warning: '旧会话警告残留',
+              })
+            : failure(),
+        );
+      });
+
+      if (success && operation === 'PATCH') {
+        await waitFor(() => expect(treeReads).toBeGreaterThan(beforeTreeReads));
+      }
+      expect(screen.getByRole('dialog', { name: '知识节点详情' })).toBeInTheDocument();
+      expect(drawer().queryByText(/旧会话请求失败|旧会话警告残留/)).toBeNull();
+      expect(drawer().getByRole('button', { name: '学习中' })).not.toBeDisabled();
+      if (operation === 'DELETE') {
+        expect(drawer().getByRole('button', { name: '确认删除' })).not.toBeDisabled();
+      }
+    },
+  );
+
+  it.each([
+    ['PATCH', true],
+    ['PATCH', false],
+    ['DELETE', false],
+  ] as const)(
+    'does not clear pending disabled state on new node when stale %s (success=%s) from previous node settles',
+    async (operation, success) => {
+      const oldPending = createDeferred<Response>();
+      const newPending = createDeferred<Response>();
+      const failure = () =>
+        jsonResponse({ error: { code: 'CONFLICT', message: '旧节点错误' } }, 409);
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.startsWith('/api/v1/tree')) {
+          return jsonResponse(mockTreeResponse);
+        }
+        if (url === '/api/v1/nodes/dsp_fft') {
+          if (init?.method === operation) return oldPending.promise;
+          return jsonResponse(mockNodeFftDetail);
+        }
+        if (url === '/api/v1/nodes/' + mockNodeNumpy.id) {
+          if (init?.method === operation) return newPending.promise;
+          return jsonResponse({ ...mockNodeFftDetail, ...mockNodeNumpy });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      });
+
+      const user = userEvent.setup();
+      render(<KnowledgeTreePage />);
+      await user.click(await screen.findByText(mockNodeFft.title));
+      const drawer = () => within(screen.getByRole('dialog', { name: '知识节点详情' }));
+      const button = (name: string) => drawer().getByRole('button', { name });
+
+      // Start write on node A
+      await drawer().findByText(mockNodeFft.title);
+      if (operation === 'DELETE') await user.click(button('删除节点'));
+      await user.click(button(operation === 'DELETE' ? '确认删除' : '学习中'));
+
+      // Switch to node B and start a pending write on node B
+      await user.click(button('关闭节点详情'));
+      await user.click(screen.getByText(mockNodeNumpy.title));
+      await drawer().findByText(mockNodeNumpy.title);
+      if (operation === 'DELETE') await user.click(button('删除节点'));
+      await user.click(button(operation === 'DELETE' ? '确认删除' : '学习中'));
+
+      const pendingBtnLabel = operation === 'DELETE' ? '删除中…' : '学习中';
+      expect(button(pendingBtnLabel)).toBeDisabled();
+
+      // Now old node A write settles — node B MUST stay disabled!
+      await act(async () => {
+        oldPending.resolve(
+          success
+            ? jsonResponse({ ...mockNodeFftDetail, warning: '旧节点警告' })
+            : failure(),
+        );
+      });
+
+      expect(button(pendingBtnLabel)).toBeDisabled();
+      expect(drawer().queryByText(/旧节点错误|旧节点警告/)).toBeNull();
+
+      // Now settle node B's own write — disabled state should release
+      await act(async () => {
+        newPending.resolve(
+          success
+            ? jsonResponse({ ...mockNodeFftDetail, ...mockNodeNumpy, warning: null })
+            : jsonResponse({ error: { code: 'CONFLICT', message: '新节点错误' } }, 409),
+        );
+      });
+
+      await waitFor(() => {
+        expect(
+          button(operation === 'DELETE' ? '确认删除' : '学习中'),
+        ).not.toBeDisabled();
+      });
+    },
+  );
 });
