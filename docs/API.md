@@ -535,15 +535,15 @@
 > `actual_minutes` 按该周 `[week_start, week_start + 6天]` 内的 `study_logs` 动态聚合（若绑定 `node_id` 则统计该节点在该周的累计分钟，否则统计全站该周累计分钟）。
 
 #### `GET /api/v1/weekly-goals`
-- **查询参数（均可选）**：`week_start`（`YYYY-MM-DD`）、`status`（`goal_status`）
+- **查询参数（均可选）**：`week_start`（`YYYY-MM-DD`，须为合法周一）、`status`（`goal_status`）
 - **响应 `200`**：`{ "items": [ "...WeeklyGoal[]" ] }`
 
 #### `POST /api/v1/weekly-goals`
-- **请求体**：必填 `week_start`, `title`；可选 `target_minutes`（默认 `0`）、`node_id`（`null`）、`status`（默认 `active`）、`note`（`""`）、`sort_order`（`0`）。
+- **请求体**：必填 `week_start`（须为合法**周一**日期 `weekday == 0` 且 `week_start + 6天` 不得超出 `9999-12-31`，即最晚 `9999-12-20`，否则返回 `422 VALIDATION_ERROR`）, `title`；可选 `target_minutes`（默认 `0`）、`node_id`（`null`）、`status`（默认 `active`）、`note`（`""`）、`sort_order`（`0`）。
 - **响应 `201`**：`WeeklyGoal`。
 
 #### `PATCH /api/v1/weekly-goals/{goal_id}`
-- **请求体**：部分更新字段（省略字段严格保留数据库值）。
+- **请求体**：部分更新字段（省略字段严格保留数据库值；若显式修改 `week_start`，须满足与 `POST` 相同的周一与上界校验，否则返回 `422 VALIDATION_ERROR`）。
 - **响应 `200`**：`WeeklyGoal`。
 
 #### `DELETE /api/v1/weekly-goals/{goal_id}`
@@ -608,10 +608,11 @@
 
 #### `PUT /api/v1/reflections/{period_type}/{period_key}`
 - **请求体**：`{ "content_md": "...", "mood": "" }`
-- **校验**：`period_type` 为 `daily` 或 `weekly`，`period_key` 须为合法 `YYYY-MM-DD`。
+- **校验**：`period_type` 为 `daily` 或 `weekly`，`period_key` 须为合法 `YYYY-MM-DD`；当 `period_type == "weekly"` 时，`period_key` 须为合法**周一**日期（`weekday == 0`），否则返回 `422 VALIDATION_ERROR`（`GET` 范围筛选参数 `key_from` / `key_to` 保持任意合法 `YYYY-MM-DD`）。
 - **响应 `200`**：upsert 后的 `Reflection`。
 
 #### `DELETE /api/v1/reflections/{period_type}/{period_key}`
+- **校验**：当 `period_type == "weekly"` 时，`period_key` 须为合法**周一**日期（`weekday == 0`），否则返回 `422 VALIDATION_ERROR`。
 - **响应 `200`**：`{ "deleted": true, "period_type": "daily", "period_key": "2026-12-31" }`
 
 ### 4.13 学习统计分析（M2 Step 2：`M2-BE-2` / `M2-FE-2`）
@@ -639,7 +640,8 @@
 - **口径说明**：
   - `daily_minutes` 固定返回 `[end_date - (days - 1), end_date]` 共 `days` 条升序记录，无学习或任务记录的日期补 `0`。
   - `tasks_completed` 统计 `task_date == date` 且 `status == 'done'` 的任务数。
-  - `current_streak_days` 计算规则：若 `end_date` 当天累计学习分钟 `> 0`，则从 `end_date` 向前连续统计分钟数 `> 0` 的天数；若当天为 `0`，则从 `end_date - 1` 向前统计（方便当天尚未打卡时保留既有连续学习天数）。
+  - `current_streak_days` 计算规则：若 `end_date` 当天累计学习分钟 `> 0`，则从 `end_date` 向前连续统计分钟数 `> 0` 的天数；若当天为 `0`，则从 `end_date - 1` 向前统计（方便当天尚未打卡时保留既有连续学习天数）。遇最小日期 `0001-01-01` 时安全终止，不得抛出 500。
+  - **极端日期边界**：当 `end_date - (days - 1)` 早于最小日期 `0001-01-01` 时，返回 `422 VALIDATION_ERROR`。
 
 ## 5. 关键联调与边界测试用例清单
 

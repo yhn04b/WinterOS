@@ -219,3 +219,66 @@
   - `M2-FE-2`（Antigravity 前端，`worktrees/frontend` / `dev/frontend`）：`frontend/**`、`docs/handoff/antigravity.md`
   - 因双方分支已有 Step 1 提交，请确认工作区干净后执行 `git merge --no-ff <本次main派发完整40位哈希>`（零冲突，严禁 `reset`/`rebase`/`git push`）。
 - **下一步**：等待用户将 `M2-BE-2` 与 `M2-FE-2` 分别转发给对应的 Antigravity 独立开发会话并回传交付哈希；Step 2 交付后先执行全新只读 agy 快速复审，通过后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。
+
+## 2026-12-31 · M2 Step 2 已集成至 `integration`（`M2-Step2-Review` 待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-BE-2`、`M2-FE-2` **待快速复审**；`M2-Step2-Review` **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - Step 1 复审结论基线（`integration`）：`51d2f467c2c1264f20466c5a41af612c9ad1b799`
+  - Step 2 派发基线（`main`）：`05e370106da6a4debbb03fc2731be996b622bbd3`
+  - `M2-BE-2`（`dev/backend`）：交接 `1737ed118a43e76e1f904cfaaeaed70574138132`（实现 `41d15cf27fe32732161a30cc796e465e5367fe33`）
+  - `M2-FE-2`（`dev/frontend`）：交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`）
+  - `integration` 代码合并：`cb0dca63a28cef75c0f773f98b7f5b530de2450b`（无冲突、零越界）
+  - `integration` 复审目标（记录于 `docs/handoff/review.md`）：`de8c30e2415b61af5dfb1ab8919c6634c0ea3716`
+- **协调者隔离验证摘要**（与独立快速复审证据严格分离）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（13 文件 / 74 passed；本地打包 `pdf.worker.min`；12 条上游 npm 审计告警及 chunk > 500 kB 提示留待后续评估）。
+  - 后端：临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（41 passed, 1 warning：`test_api.py` 23/23、`test_m2_step1.py` 7/7、`test_m2_step2.py` 7/7、`test_start.py` 4/4）。
+  - 单源 `./scripts/start.sh`（端口 `18099`）9 项端到端冒烟全通（health v1.1/schema 2、SPA `/` `/focus` `/plan` `/papers`、`M2-S1-P2-3` 纯中文文件名兜底与早退 `422`、每周目标聚合、专注 `start`/`409`/`finish` 不改掌握且任务+目标累加/`cancel` 不记日志、复盘 CRUD、统计 14 天序列与连续天数、导出 v1.1 齐全无 `pdf_storage_key`、`SIGINT` 退出 `0` 端口释放）。
+- **下一步 / 停止条件**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 2 快速复审；通过后进入 `M2-INT`（**全新只读 Codex `gpt-6.3-astra`** 全栈工程正式复审）。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · M2 Step 2 快速复审 `FAIL` 与 `M2-FE-2-R1` 返修派单（待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step2-Review` 首轮 **`FAIL`**；`M2-FE-2-R1` **待转发（等待回执）**｜主仓库协调会话
+- **复审结果摘要**（复审目标 `de8c30e2415b61af5dfb1ab8919c6634c0ea3716`，差异基准 `51d2f467c2c1264f20466c5a41af612c9ad1b799`）：
+  - Step 1 全部 3 项 P2（`M2-S1-P2-1/2/3`）均已彻底收口；
+  - 后端（`M2-BE-2`）：**0 缺陷通过**（`pytest` 41/41 通过），无需后端返修；
+  - 前端（`M2-FE-2`）：发现 1 P1 + 2 P2 — `M2-S2-P1-1`（复盘切换日期/周期未清草稿且加载中/失败未禁用保存删除）、`M2-S2-P2-1`（仅查最近 30 条导致超限历史空白覆盖风险）、`M2-S2-P2-2`（总览领域分布 `.slice(0, 6)` 丢弃 `transformer_pretrain`/`labram_repro`）。
+- **返修派单**：`M2-FE-2-R1` 交由 **Antigravity 前端会话**（`worktrees/frontend` / `dev/frontend`，起点 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`），要求**强制先红后绿**，仅改 `frontend/**` 与 `docs/handoff/antigravity.md`，使用 `git merge --no-ff <本次main派发完整40位哈希>` 同步。
+- **下一步**：`M2-FE-2-R1` 交付集成后，重新执行全新只读 agy 快速复审；`PASS` 后再进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · `M2-FE-2-R1` 已集成至 `integration`（Step 2 R1 快速复审待转发）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-FE-2-R1` **待快速复审**；`M2-Step2-Review` R1 **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - Step 2 首审结论基准（`integration`）：`714270a23a2bf556ebec5ec53464186f80a5e587`
+  - `M2-FE-2-R1`（`dev/frontend`）：交接 `8204dab224857edb9ec539b60e2881b779d64380`（实现 `9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`）
+  - `integration` 代码合并：`cd9c615f60daf67b10bffe5871b2a61d231d2795`（无冲突、零后端改动）
+  - `integration` 复审目标：`52af98943ac8e8995059450ec06d51bad2859558`（记录于 `docs/handoff/review.md`）
+- **协调者隔离验证摘要**（不替代独立复审证据）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（13 文件 / 78 passed）；
+  - 后端：临时 `WINTER_DATA_DIR` 下 `pytest -v backend/tests --tb=short` 退出码 `0`（41 passed, 1 warning）；
+  - 单源 `./scripts/start.sh`（端口 `18100`）4/4 靶向冒烟通过（health+SPA、31 条每日复盘下 `limit=30` 缺旧日期而精确查询命中、`labram_repro` 30 分钟在 8 领域分析中可见、`SIGINT` 退出 `0` 释放端口）。
+- **下一步**：等待用户新开**全新独立只读 Antigravity（agy）会话**执行 Step 2 R1 快速复审；`PASS` 后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。**暂不合入 `main`，禁止 `git push`。**
+
+## 2026-12-31 · M2 Step 2 R1 快速复审 `PASS` 与 `M2-INT` 全栈收官复审就绪（待转发 Codex）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step2-Review` R1 **`PASS`**；教学内容复核 **`PASS`**；`M2-INT` **待转发（等待回执）**｜主仓库协调会话
+- **关键核实哈希**：
+  - M1 合入祖先：`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`
+  - M2 全量业务代码起始基线：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`
+  - Step 2 R1 通过提交（`integration`）：`52af98943ac8e8995059450ec06d51bad2859558`（`M2-S2-P1-1`/`P2-1`/`P2-2` 全关闭，P0=0/P1=0/P2=0）
+  - **`M2-INT` 正式复审目标提交（`integration`）**：`0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`（已记录于 `docs/handoff/review.md`）
+- **教学内容复核（协调会话）**：**`PASS`** — `integration:backend/app/data/bci_seed_tree.json` 与 `main:docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致。
+- **下一步 / 红线**：由用户新开**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT` 全栈工程正式复审（不可用须暂停汇报，未经确认不得自动切换备选模型）。`PASS` 后整理 M2 四件套待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT` 首审 `FAIL` · 契约澄清与 `M2-BE-R1` / `M2-FE-R1` 派单（待转发 Codex）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-INT` 首审 **`FAIL`**；`M2-BE-R1`、`M2-FE-R1` **待转发（等待回执）**｜主仓库协调会话
+- **首审结论摘要**（复审目标 `0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`，精确模型标识由调用方核实）：
+  - **`FAIL`**（P0=0，P1=1，P2=5；M1 原 8 项缺陷零回归；M1 五表无损升级、专注并发与三写原子性、超限量导出 v1.1、Markdown/KaTeX 安全与 `.mjs` worker MIME 验证通过）。
+  - 6 项缺陷：`M2-INT-P1-001`（PDF 替换提交前删旧导致回滚丢附件）、`M2-INT-P2-001`（PDF 落盘长持 SQLite 写锁）、`M2-INT-P2-002`（Dashboard 基础 `loadData` 缺防乱序）、`M2-INT-P2-003`（周目标与每周复盘缺周一约束）、`M2-INT-P2-004`（极端合法日期 500）、`M2-INT-P2-005`（文献/周目标单值忙碌态跨记录误解锁）。
+- **契约澄清（API v1.1）**：在 `docs/API.md` 4.10/4.12 明确周一约束与 `week_start <= 9999-12-20`，在 4.13 明确 `end_date - (days - 1) >= 0001-01-01`（越界返回 `422`）及连续天数遇 `date.min` 安全终止。
+- **返修派单（依 D-009 / D-011）**：
+  - `M2-BE-R1`（**Codex**，`worktrees/backend` / `dev/backend`，起点 `1737ed118a43e76e1f904cfaaeaed70574138132`）：`P1-001`、`P2-001`、`P2-003`（后端）、`P2-004`，强制先红后绿。
+  - `M2-FE-R1`（**Codex**，`worktrees/frontend` / `dev/frontend`，起点 `8204dab224857edb9ec539b60e2881b779d64380`）：`P2-002`、`P2-003`（前端）、`P2-005`，强制先红后绿。
+- **下一步 / 红线**：等待用户新开两个独立**可写 Codex 会话**（严禁复用只读审查会话）执行返修；完成后集成至 `worktrees/integration` 并交**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R1`。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
