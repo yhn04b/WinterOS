@@ -1,0 +1,159 @@
+#!/usr/bin/python3
+"""winter list | demo [ID] | start ID REPO CONTRACT FRONTEND BACKEND
+Use absolute local trusted Git repo path, clean HEAD, frontend/ and backend/.
+Quote each text argument separately. Use unique ID (letters digits _ -).
+winter status|wait|pause|resume|stop|retry ID
+wait blocks up to 45 seconds. retry keeps completed roles. No push or merge."""
+
+import json
+import os
+import re
+import subprocess as sp
+import sys
+import time
+from pathlib import Path
+
+from pipeline import git, pipeline, save
+
+os.umask(0o077)
+root = Path(__file__).resolve().parent
+runs = root / ".runs"
+runs.mkdir(exist_ok=True)
+cmd, *args = sys.argv[1:] or ["help"]
+
+
+def read(p):
+    return p.read_text().strip() if p.exists() else ""
+
+
+def ctl(*a):
+    return sp.run(
+        ["systemctl", "--user", *a, unit], check=False, capture_output=True, text=True
+    )
+
+
+def status(j):
+    unitname = "winter-" + j.name + ".service"
+    result = sp.run(
+        [
+            "systemctl",
+            "--user",
+            "show",
+            "-p",
+            "ActiveState",
+            "-p",
+            "FreezerState",
+            "--value",
+            unitname,
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    vals = result.stdout.split()
+    phase = read(j / "state") or "starting"
+    if "frozen" in vals:
+        return "paused"
+    if phase in ("passed", "needs-human", "stopped") or phase.startswith("failed"):
+        return phase
+    return phase if "active" in vals or "activating" in vals else "interrupted " + phase
+
+
+if cmd == "help":
+    print(__doc__)
+    sys.exit()
+if cmd == "list":
+    for p in sorted(runs.glob("*/task.json")):
+        print(p.parent.name, status(p.parent))
+    sys.exit()
+if cmd == "demo" and not args:
+    args = ["demo"]
+if not args or not re.fullmatch("[a-zA-Z0-9_-]{1,48}", args[0]):
+    sys.exit(__doc__)
+name = args[0]
+j = runs / name
+unit = "winter-" + name + ".service"
+if cmd in ("start", "demo"):
+    if cmd == "demo":
+        d = json.loads((root / "demo.json").read_text())
+        d.update(repo=str(root / "smoke"), demo=True)
+    else:
+        if len(args) != 5 or not Path(args[1]).is_absolute():
+            sys.exit(__doc__)
+        d = dict(zip(["repo", "contract", "fe", "be"], args[1:]))
+    repo = d["repo"]
+    if git(repo, "status", "--porcelain"):
+        sys.exit("dirty repo")
+    d["base"] = git(repo, "rev-parse", "HEAD").decode().strip()
+    if j.exists():
+        if json.loads((j / "task.json").read_text()) != d:
+            sys.exit("ID collision")
+        cmd = "status"
+    else:
+        j.mkdir()
+        save(j / "task.json", json.dumps(d, ensure_ascii=False))
+elif not (j / "task.json").exists():
+    sys.exit("unknown ID")
+if cmd == "_run":
+    import fcntl
+
+    lock = (j / "lock").open("a")
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if read(j / "state") in ("passed", "needs-human"):
+        sys.exit()
+    try:
+        pipeline(j)
+    except Exception as e:
+        save(j / "state", "failed " + read(j / "state") + " " + str(e)[:350])
+        raise
+    sys.exit()
+if cmd in ("demo", "start", "retry"):
+    if cmd == "retry" and not status(j).startswith(
+        ("interrupted", "failed", "stopped")
+    ):
+        sys.exit("not retryable")
+    if cmd == "retry":
+        if ctl("is-active").returncode == 0:
+            sys.exit("already running")
+        save(j / "state", "starting")
+    sp.run(
+        [
+            "systemd-run",
+            "--user",
+            "--collect",
+            "--unit=" + unit,
+            "--property=TimeoutStopSec=5",
+            "--property=RuntimeMaxSec=4500",
+            "--working-directory=" + str(root),
+            str(root / "winter"),
+            "_run",
+            name,
+        ],
+        check=True,
+    )
+elif cmd in ("pause", "resume", "stop"):
+    op = {"pause": "freeze", "resume": "thaw", "stop": "stop"}[cmd]
+    if ctl(op).returncode:
+        sys.exit("systemd " + op + " failed")
+    if cmd == "stop" and read(j / "state") != "passed":
+        save(j / "state", "stopped")
+elif cmd == "wait":
+    for _ in range(45):
+        if status(j) not in [
+            "starting",
+            "development",
+            "review",
+            "testing",
+            "integration",
+        ]:
+            break
+        time.sleep(1)
+elif cmd != "status":
+    sys.exit(__doc__)
+print(name, status(j), j)
+for role in ["fe", "be", "review"]:
+    files = sorted(j.glob(role + ".*.out"))
+    if files:
+        print(role, files[-1].name, read(files[-1])[:1300])
+if (j / "tests").exists():
+    print(read(j / "tests")[-1500:])

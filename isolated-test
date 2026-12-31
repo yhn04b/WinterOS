@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+exec /usr/bin/bwrap --unshare-all --die-with-parent --new-session --clearenv \
+ --setenv HOME /tmp --setenv PATH /usr/bin:/bin --setenv LANG C.UTF-8 \
+ --ro-bind /usr /usr \
+ --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+ --ro-bind /etc/fonts /etc/fonts --ro-bind /etc/ld.so.cache /etc/ld.so.cache \
+ --dev /dev --proc /proc --tmpfs /tmp --tmpfs /dev/shm \
+ --ro-bind "$PWD" /app --ro-bind "$(dirname "$0")/demo_server.py" /test.py \
+ --chdir /app /usr/bin/python3 -B /test.py
