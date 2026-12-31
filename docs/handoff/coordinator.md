@@ -96,3 +96,17 @@
   - `M1-FE-R2`：起点 `96afd422d9ca3d7394c826bce8c800a3b677147c`，先用 `git merge --no-ff <本条提交完整40位哈希>` 同步；要求**先红后绿**，完成 `M1-P1-001` 与 `M1-P2-004`（含关联检查 `StudyLogsPage.tsx:118-120`）。
   - `M1-INT-R2`：草拟，待 `M1-FE-R2` 交付回执后重新集成并安排全新只读 Codex 复审。
 - **真实状态 / 红线**：本会话无法直接操作 Codex 会话，派单状态为**待用户转发（等待回执）**。**暂停 M2，不得提前合入 main，禁止 git push。**
+
+## 2026-12-31 · M1-FE-R2 预审结论与剩余 P2 补修派单（等待回执）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M1-FE-R2` 预审 `CONDITIONAL PASS`，剩余 P2 补修**待转发（等待回执）**；正式集成复审 `BLOCKED`（尚未集成 R2）｜主仓库协调会话
+- **已核实回执与分支状态**：
+  - `M1-FE-R2` 首轮交付（`dev/frontend`，干净）：交接 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`（实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055`），严格仅改动 `frontend/**` 与 `docs/handoff/antigravity.md`。
+  - `integration`（干净）：仍停在 R1 `ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`。
+  - `dev/backend`（干净）：停在 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（无返修要求）。
+- **前端预审结论**（来源：`/home/canjia/Documents/ChatGPT/Winter-OS-M1-R2-PreReview-AGY.md`）：
+  - `M1-P1-001`：**已解决**（`probe.test.tsx` 在 R1 失败、R2 通过；**当前 P0=0，P1=0**）。
+  - `M1-P2-004`：**部分解决（剩余 1 项 P2）**——写后按最新筛选重查已解决（`all → todo → done → done`）；独立 `lateerror.test.tsx` 复现 `TasksPage.tsx` 晚到的 PATCH 失败错误覆盖了当前筛选的 GET 失败提示（`StudyLogsPage.tsx:88,124` 同构）。
+  - 预审隔离验证：R2 仓库 43 项 + 2 项独立用例共 45/45 通过、`tsc --noEmit` 与构建通过；仅 `lateerror.test.tsx` 失败。未验证 R2 集成后端、真机 iPad 或私网。
+- **协调决策**：改动极小且边界清晰，先交由 Codex 在 `dev/frontend`（起点 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`）拆分 `loadError` 与 `actionError` 彻底消除该 P2（不新增缺陷编号），再一次性推进 `M1-INT-R2` 重新集成、全栈隔离回归与全新只读 Codex（`gpt-6.3-astra`）正式复审。
+- **真实状态 / 红线**：等待用户转发补修指令给 Codex（`worktrees/frontend`）并回传交付哈希。**暂停 M2，不得提前合入 main，禁止 git push。**
