@@ -66,3 +66,20 @@
 - **API v1.0 契约决策**：已写入 `docs/API.md` 与 `docs/DECISIONS.md`（D-007），明确 PATCH 局部更新语义、`mastery_updated_at` 行为、`study-logs` 截断显示、不按内容去重与 `WINTER_PORT` 开发代理对齐。
 - **分支同步方案**：因 `dev/backend`、`dev/frontend` 与 `main` 已分叉（仅共享文档差异、零路径重叠），双端确认目录干净后使用 `git merge --no-ff <本条提交完整40位哈希>` 同步。
 - **阻塞项 / 真实状态**：协调会话无法直接向 Codex 与 Antigravity 前端会话发令，本派单提交后真实状态为**等待用户转发至两会话并回传回执**。**暂停 M2，禁止提前合入 main，禁止 git push。**
+
+## 2026-12-31 · M1-INT-R1 · 已重新集成，待独立工程复审
+
+- **日期 / 状态 / 负责方**：2026-12-31｜待独立工程复审｜主仓库协调会话
+- **已核实完整哈希**：
+  - R0 首审目标：`1216ddd708403157798037d1af64ed93d92f9948`
+  - R1 派发提交（`main`）：`27ec43efa6a28fc7af0a2b179e066dec76baa3cf`
+  - `M1-BE-R1`（`dev/backend`）：交接 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`）
+  - `M1-FE-R1`（`dev/frontend`）：交接 `96afd422d9ca3d7394c826bce8c800a3b677147c`（实现 `e63de1829043365385a791032519bbf85cd22d0f`）
+  - R1 代码合并提交（`integration`）：`a3b10ce9e769b64caab3e799de619936ef7744cd`（`--no-ff` 零冲突合入，确认 R0 为其祖先）
+  - **复审目标 R1（`integration` HEAD）**：`ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（证据位置：`docs/handoff/review.md`）
+- **教学内容复核结论**：**PASS**（`M1-P2-003` 两节点练习拆分为纸笔必做 + 可选编程/绘图核对，原前置与 8/32/47 结构及 `1320/645/285` 分钟保持不变）。
+- **协调者隔离集成验证摘要**（不替代独立工程复审）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（Vitest 7 个文件 36 项通过）。
+  - 后端：`backend/.venv/bin/pytest -v backend/tests --tb=short` 退出码 `0`（`test_api.py` 23/23、`test_start.py` 4/4，1 条 Starlette/httpx 弃用警告）。
+  - 真实联调：单源 `./scripts/start.sh`（`18092`）A1–A9b 全通（含双客户端交叉 PATCH、105 条日志截断与导出、环检测回滚、重启持久化与端口释放）；真实 `--dev`（`WINTER_PORT=18093`）Vite 代理（`5173`）转发 `/api/v1/health` 与 `/api/v1/tasks` 均 200，`SIGINT` 释放双端口。
+- **审查红线**：由全新只读 Codex（`gpt-6.3-astra`）会话复审 `git diff 1216ddd708403157798037d1af64ed93d92f9948..ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`；调用方核实精确模型标识；若 Codex 不可用必须先暂停并向用户汇报，未经确认不得切换其他模型。**暂停 M2，不得提前合入 main，禁止 git push。**
