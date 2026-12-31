@@ -158,3 +158,29 @@ grep -rnEi 'localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|https?://' --exclude-d
 集成后从仓库根目录运行 `scripts/start.sh --dev`。人工核对多行节点仅改标题时的 PATCH、无修改零请求、另一客户端更新保留。限速后切换任务日期、状态、节点并完成或删除，核对最后 GET 与列表。核对学习记录删除、知识树保存后筛选一致。
 
 本次仅前端模拟请求验证，未跑后端、真机、真实双客户端或独立复审。知识树及表单保存未单独模拟延迟切筛选。导出测试出现 jsdom 不支持导航提示，未验证真实下载。主动编辑多行框仍逐行解析，同字段并发覆盖按 D-007 保留。交协调者集成并安排全新只读会话复审，未推送。
+
+## M1-FE-R2 · M1-P2-004 补修 · 2026-12-31
+
+工作区 `/home/canjia/Projects/Winter-OS/worktrees/frontend`，dev/frontend 干净起点 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`。执行 `git merge --no-ff 924e6156e2f6afe72a6dc6ddcc675980083a7998 --no-edit` 退出 0，生成 `218dc4c4fe075c7620939e2330ad4fb88b3440c2`。实现与测试提交 `44c21070b705ac83acad8bda1d5745462d342a8b`。
+
+- frontend/src/pages/TasksPage.tsx、frontend/src/pages/StudyLogsPage.tsx 分离 loadError 和 actionError。筛选与重试仅重置列表错误，发起写入和关闭仅清除操作错误。
+- frontend/src/components/StatusBadges.tsx 为 ErrorBanner 增加可选操作说明，保留服务端消息、错误码和详情。API v1.0 与 /api/v1 不变。
+- frontend/src/__tests__/lateerror.test.tsx 覆盖任务完成、任务删除和学习记录删除。仅新增测试时，列表先失败的 3 项在第 53 行找不到 current-list-error，写入先失败的 2 项在第 54 行找不到 old-write-error。修后同时可见，关闭操作错误仍可重试列表，列表重试成功也保留未关闭的操作错误。
+
+在上述工作区的 frontend/ 下运行，计数为通过 / 失败 / 跳过。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| npm run test -- lateerror（修前） | 1 | 0 / 5 / 0 |
+| npm run test -- lateerror（修后） | 0 | 5 / 0 / 0 |
+| npm run typecheck | 0 | 通过 |
+| npm run test | 0 | 48 / 0 / 0，8 文件 |
+| npm run build | 0 | 通过 |
+
+运行时扫描退出 1，零匹配。
+
+```sh
+grep -rnEi 'localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|https?://' --exclude-dir=__tests__ --exclude-dir=test src
+```
+
+集成后从根目录运行 `scripts/start.sh --dev`。人工验收时分别延迟任务 PATCH 和学习记录 DELETE，切换筛选并模拟 GET 与写入先后失败，核对操作对象、关闭按钮及列表重试。每页仅保留一条操作错误。未验证真实网络、真机、后端及独立复审。导出测试仍有 jsdom 导航未实现提示。未推送，待协调者集成。
