@@ -275,3 +275,21 @@
   3. 独立只读 agy Step 2 快速复审与后续 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）全栈里程碑正式复审均尚未执行。
 - **阻塞项**：无。
 - **下一步及接收人**：按 D-009 / D-011 交由**全新独立只读 Antigravity（agy）会话**快速复审 `git diff 51d2f467c2c1264f20466c5a41af612c9ad1b799..HEAD`（严禁复用前端开发、后端开发或协调会话）。通过后进入 `M2-INT` 全新只读 Codex（`gpt-6.3-astra`）大环节全栈正式复审。
+
+## 2026-12-31 · M2 Step 2 独立只读 agy 快速复审结论 · FAIL
+
+- **日期 / 任务 ID / 裁定**：2026-12-31｜`M2-Step2-Review`｜**`FAIL`（P0=0，P1=1，P2=2；后端 0 缺陷，Step 1 三项 P2 全部彻底收口）**
+- **复审目标与核验**：
+  - 分支：`integration`｜复审目标：`de8c30e2415b61af5dfb1ab8919c6634c0ea3716`｜差异基准：`51d2f467c2c1264f20466c5a41af612c9ad1b799`（祖先关系通过）
+  - 严格只读：所有动态测试与构建均在隔离临时副本与临时 `WINTER_DATA_DIR` 内完成并在结束后清理；审查前后工作区保持干净。
+- **缺陷清单（全部位于前端，后端无需返修）**：
+  1. **`M2-S2-P1-1`（P1 · 前端）**：`PlanReviewPage.tsx:177-234,857-977` — 切换日期/周期未重置 `contentDraft`、`savedContent`、`moodDraft`、`savedMood`、`reflUpdatedAt`（切 `periodType` 未清空 `reflectionsList`），且保存/删除按钮未在 `reflLoading || Boolean(reflLoadError)` 时禁用；慢请求或失败请求导致跨日期串稿及误写/误删风险。
+  2. **`M2-S2-P2-1`（P2 · 前端）**：`PlanReviewPage.tsx:197-219` — `loadReflections` 仅请求 `limit: 30` 再在列表内 `find`，翻看超 30 条历史时显示空白并有 `PUT` 静默覆盖风险。
+  3. **`M2-S2-P2-2`（P2 · 前端）**：`DashboardPage.tsx:477-509` — 「按领域时长分布」固定 `.slice(0, 6)` 且未按 `minutes` 排序，固定丢弃第 7、8 领域（`transformer_pretrain`、`labram_repro`）。
+- **独立验证证据摘要**（与协调者集成验证严格分离）：
+  - `M2-S1-P2-1`、`M2-S1-P2-2`、`M2-S1-P2-3` 均已验证彻底收口；
+  - 隔离副本后端 `pytest`：`41 passed, 1 warning in 5.44s`（`test_api` 23、`test_m2_step1` 7、`test_m2_step2` 7、`test_start` 4）；
+  - 隔离副本前端：`npm run typecheck` 通过、`vitest run` `13 files / 74 tests passed`、`npm run build` 通过（含本地 `pdf.worker.min-*.mjs`）；
+  - 运行时源码安全扫描：`frontend/src` 零硬编码主机/IP/CDN、零 `rehype-raw`/`dangerouslySetInnerHTML`；`backend/app` 未向 `format_paper` 或导出响应泄露 `pdf_storage_key`。
+- **证据边界**：未启动真实浏览器或 iPad Chrome / Tailscale Serve 实机端到端触控与视觉回归。
+- **停止条件**：派发前端小范围返修 **`M2-FE-2-R1`**（强制先红后绿），修复重新集成并经全新只读 agy 复审 `PASS` 后，方可进入 **`M2-INT`**（全新只读 Codex `gpt-6.3-astra` 全栈正式复审）。**暂不合入 `main`，禁止 `git push`。**
