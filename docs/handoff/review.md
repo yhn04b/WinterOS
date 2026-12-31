@@ -180,3 +180,43 @@
 - **非阻断性测试建议**：后续 M2 将「同一节点关闭重开」及「新写入挂起期间按钮保护」补充入正式回归集，防止未来误删会话代次校验。
 - **证据边界**：静态代码审查、隔离前后端自动化测试、独立竞态补测及反向验证均已完成；真实浏览器 E2E、iPad 真机触控及真实数据库未在本次独立复审中验证；测试期间 jsdom 导航未实现提示与 Starlette 弃用警告均未造成失败。
 - **放行意见**：`M1` 工程复审 **PASS**（教学内容复核亦已 **PASS**），进入 **M1 人工体验与验收阶段**。**仍须等待用户验收及明确授权后方可合入 `main` 和进入 M2；禁止未授权推送远程。**
+
+## 2026-12-31 · M2 Step 1 集成记录（`M2-BE-1` + `M2-FE-1`，待独立只读 agy 快速复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-Step1-Review` **待独立只读 Antigravity（agy）快速复审**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - `main` 派发基线（`D-011`）：`fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`
+  - `M2-BE-1`（`dev/backend`）：交接 `de927347c32316facfb64bb894c9e9b526273379`（实现 `64ad2b08fda9406a646a6852cc82657cb01e6061`）
+  - `M2-FE-1`（`dev/frontend`）：交接 `e4670f459fae6bbf94a2e38f38653f7c159b4a0f`（实现 `a2f0c7ab348a751db947a337303ab0bbbde73b09`）
+  - `integration` 代码合并提交：`a9946eacfd0b3e1fbae053532dd46537f667a773`（先 `--ff-only` 同步基线，再依次 `--no-ff` 无冲突合入前后端；`diff --name-status` 确认仅改 `backend/**`、`frontend/**`、`docs/handoff/backend.md`、`docs/handoff/antigravity.md`，零越界）
+- **复审差异范围命令**：
+  ```bash
+  git diff fa4b18f70e61c483292abcfd3484a3f28c4c8ac0..HEAD
+  ```
+- **教学内容复核（协调会话执行）**：**`PASS`** — `backend/app/data/bci_seed_tree.json` 与 `main:docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致（`diff -u` 空输出；8 领域 / 32 节点 / 47 边 / 每节点附定制 `GPT 提问卡`）。
+- **协调者隔离集成验证报告**（注：**以下为协调者集成验证，不得替代独立快速复审证据**）：
+  - 环境：Ubuntu｜Python 3.14.4｜Node v22.22.1｜npm 9.2.0
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）
+     - `typecheck`：通过（0 错误）
+     - `vitest run`：`Test Files 10 passed (10)`｜`Tests 67 passed (67)`｜0 failed｜0 skipped（耗时 2.82s）
+     - `vite build`：通过（含本地 `dist/assets/pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB、`dist/assets/pdf-AVAxhmeW.js` 501.34 kB、`dist/assets/index-BOvyzAS3.js` 735.49 kB 及 KaTeX 字体；注：`index`/`pdf` 超过 500 kB 建议阈值，`npm ci` 报告 12 条上游依赖树审计告警，未执行破坏性升级）
+  2. **后端隔离测试**（`worktrees/integration`，`pip install -q -r backend/requirements.txt` 后用独立临时 `WINTER_DATA_DIR` 运行 `pytest -v backend/tests --tb=short`）：退出码 `0`，**34 passed, 1 warning in 5.12s**（`test_api.py` 23/23、`test_m2_step1.py` 7/7、`test_start.py` 4/4；1 条既有 `StarletteDeprecationWarning`）。
+  3. **真实单源 `./scripts/start.sh` 端到端冒烟**（临时 `WINTER_DATA_DIR`，端口 `18098`，测完清理）：10 项全通
+     - `PASS 1` `/api/v1/health` → `200`，`app_version: "0.2.0"`、`api_version: "1.1"`、`db_schema_version: 2`、`node_count: 32`；
+     - `PASS 2` `/` 与 `/papers` SPA 回退均 `200`；
+     - `PASS 3` `/api/v1/tree` → 8/32/47 且首节点首条资源含 `GPT 提问卡`；
+     - `PASS 4` `PUT/GET` 节点 `dsp_fft` Markdown+LaTeX 笔记持久化且 `mastery_status` 保持 `not_started`；
+     - `PASS 5` `POST /api/v1/papers` 关联 `dsp_fft` → `201` 且返回非空 `unmet_prerequisites`（不阻断）；
+     - `PASS 6` 非 PDF 上传 → `422`；
+     - `PASS 7` 合法最小 `%PDF-1.4` 上传 → `200`（`has_pdf: true`，未暴露 `pdf_storage_key`）；
+     - `PASS 8` `GET /api/v1/papers/{id}/pdf` → `200`，响应头含 `Content-Type: application/pdf`、`Content-Disposition: inline`、`X-Content-Type-Options: nosniff`，磁盘 `<WINTER_DATA_DIR>/uploads/pdfs/` 存在 1 个文件；
+     - `PASS 9` `DELETE /api/v1/papers/{id}` → `200`，磁盘 PDF 目录已清空无残余；
+     - `PASS 10` `SIGINT` 优雅退出码 `0` 且端口 `18098` 已释放。
+  4. 冒烟后 `git -C worktrees/integration status -sb` 干净。
+- **未验证项与风险**：
+  1. 真实浏览器端到端渲染（Markdown/KaTeX 视觉效果、`pdfjs-dist` Canvas 真实 PDF 翻页缩放与接近 50 MiB 文件内存占用）；
+  2. 真机 iPad Chrome 触控热区、软键盘遮挡、移动端 6 项导航与 Tailscale Serve HTTPS 访问；
+  3. 上游 npm 12 条依赖树审计告警、Vite chunk > 500 kB 提示、既有 Starlette/httpx 弃用警告；
+  4. 独立只读 Antigravity（agy）快速复审尚未执行（本提交即复审目标）。
+- **阻塞项**：无。
+- **下一步及接收人**：按 D-009 / D-011 交由**全新独立只读 Antigravity（agy）会话**快速复审 `git diff fa4b18f70e61c483292abcfd3484a3f28c4c8ac0..HEAD`（严禁复用前端开发、后端开发或协调会话）。通过后再派发 M2 Step 2（`M2-BE-2` / `M2-FE-2`）。
