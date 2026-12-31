@@ -93,32 +93,50 @@ export function DashboardPage({ onNavigate, onRefreshHealth }: DashboardPageProp
     [today],
   );
 
+  const dataSeqRef = useRef(0);
+  const dataAbortRef = useRef<AbortController | null>(null);
+
   const loadData = useCallback(async () => {
+    dataAbortRef.current?.abort();
+    const controller = new AbortController();
+    dataAbortRef.current = controller;
+    const seq = ++dataSeqRef.current;
+    const { signal } = controller;
+    const isCurrent = () => seq === dataSeqRef.current && !signal.aborted;
+
+
     setLoading(true);
     setError(null);
     try {
       const [ov, taskRes, treeRes] = await Promise.all([
-        getProgressOverview(today),
-        getTasks({ task_date: today }),
-        getTree(),
+        getProgressOverview(today, { signal }),
+        getTasks({ task_date: today }, { signal }),
+        getTree({}, { signal }),
       ]);
+      if (!isCurrent()) return;
       setOverview(ov);
       setTodayTasks(taskRes.items);
       setAllNodes(treeRes.nodes);
     } catch (err) {
+      if (!isCurrent() || isAbortError(err)) return;
       setError(formatApiError(err));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
 
     // Non-blocking check for running focus session
-    getFocusSessions({ status: 'running', limit: 1 })
-      .then((res) => setActiveFocus(res.active_session))
-      .catch(() => setActiveFocus(null));
+    getFocusSessions({ status: 'running', limit: 1 }, { signal })
+      .then((res) => {
+        if (isCurrent()) setActiveFocus(res.active_session);
+      })
+      .catch((err) => {
+        if (isCurrent() && !isAbortError(err)) setActiveFocus(null);
+      });
   }, [today]);
 
   useEffect(() => {
     loadData();
+    return () => dataAbortRef.current?.abort();
   }, [loadData]);
 
   useEffect(() => {

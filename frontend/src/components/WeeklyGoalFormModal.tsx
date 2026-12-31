@@ -1,3 +1,4 @@
+import { getWeekStartDateString, LAST_GOAL_WEEK } from '../utils/format';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { createWeeklyGoal, formatApiError, updateWeeklyGoal } from '../api/client';
@@ -102,6 +103,11 @@ export function WeeklyGoalFormModal({
     e.preventDefault();
     if (submittingRef.current) return;
     setError(null);
+
+    if (!weekStart || weekStart > LAST_GOAL_WEEK) {
+      setError({ message: '请选择起始周一不晚于 9999-12-20 的完整周' });
+      return;
+    }
 
     const nextTitle = title.trim();
     if (!nextTitle) {
@@ -232,7 +238,11 @@ export function WeeklyGoalFormModal({
                 type="date"
                 required
                 value={weekStart}
-                onChange={(e) => setWeekStart(e.target.value)}
+                max={LAST_GOAL_WEEK}
+                onChange={(e) => {
+                  const date = e.target.value;
+                  setWeekStart(date ? getWeekStartDateString(date) : '');
+                }}
                 className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
               />
             </div>

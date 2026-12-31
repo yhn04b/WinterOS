@@ -1,3 +1,4 @@
+import { useRecordBusy } from '../utils/useRecordBusy';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -77,7 +78,7 @@ export function PapersPage({
     context: string;
     error: FormattedApiError;
   } | null>(null);
-  const [busyPaperId, setBusyPaperId] = useState<string | null>(null);
+  const { isBusy, beginWrite, endWrite } = useRecordBusy();
   const [toast, setToast] = useState<string | null>(null);
 
   const [paperModalOpen, setPaperModalOpen] = useState(false);
@@ -193,8 +194,8 @@ export function PapersPage({
 
   // IMPORTANT: Never call updateNode when changing paper reading_status!
   const handleStatusChange = async (paper: Paper, nextStatus: ReadingStatus) => {
-    if (busyPaperId === paper.id || paper.reading_status === nextStatus) return;
-    setBusyPaperId(paper.id);
+    if (isBusy(paper.id) || paper.reading_status === nextStatus) return;
+    beginWrite(paper.id);
     setActionError(null);
     try {
       const updated = await updatePaper(paper.id, { reading_status: nextStatus });
@@ -225,7 +226,7 @@ export function PapersPage({
         error: formatApiError(err),
       });
     } finally {
-      setBusyPaperId(null);
+      endWrite(paper.id);
     }
   };
 
@@ -236,7 +237,7 @@ export function PapersPage({
       }`,
     );
     if (!confirmed) return;
-    setBusyPaperId(paper.id);
+    beginWrite(paper.id);
     setActionError(null);
     try {
       await deletePaper(paper.id);
@@ -251,7 +252,7 @@ export function PapersPage({
         error: formatApiError(err),
       });
     } finally {
-      setBusyPaperId(null);
+      endWrite(paper.id);
     }
   };
 
@@ -270,7 +271,7 @@ export function PapersPage({
       return;
     }
 
-    setBusyPaperId(paper.id);
+    beginWrite(paper.id);
     try {
       const updated = await uploadPaperPdf(paper.id, file);
       setPapers((prev) => prev.map((p) => (p.id === paper.id ? updated : p)));
@@ -287,7 +288,7 @@ export function PapersPage({
         error: formatApiError(err),
       });
     } finally {
-      setBusyPaperId(null);
+      endWrite(paper.id);
     }
   };
 
@@ -296,7 +297,7 @@ export function PapersPage({
       `确认删除文献「${paper.title}」的 PDF 附件（文献记录会保留）？`,
     );
     if (!confirmed) return;
-    setBusyPaperId(paper.id);
+    beginWrite(paper.id);
     setActionError(null);
     try {
       const updated = await deletePaperPdf(paper.id);
@@ -310,7 +311,7 @@ export function PapersPage({
         error: formatApiError(err),
       });
     } finally {
-      setBusyPaperId(null);
+      endWrite(paper.id);
     }
   };
 
@@ -530,7 +531,7 @@ export function PapersPage({
       ) : (
         <div className="space-y-4">
           {papers.map((paper) => {
-            const busy = busyPaperId === paper.id;
+            const busy = isBusy(paper.id);
             const highlighted = highlightedPaperId === paper.id;
             const pdfUrl = paper.pdf_url || getPaperPdfUrl(paper.id);
             const hasSafeSourceUrl = isSafeHttpUrl(paper.source_url);

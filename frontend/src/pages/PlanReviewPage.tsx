@@ -1,3 +1,4 @@
+import { useRecordBusy } from '../utils/useRecordBusy';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -51,6 +52,7 @@ import {
   formatIsoDateTime,
   formatMinutes,
   formatWeekRange,
+  LAST_GOAL_WEEK,
   getTodayDateString,
   getWeekStartDateString,
   shiftDateString,
@@ -78,7 +80,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
     context: string;
     error: FormattedApiError;
   } | null>(null);
-  const [busyGoalId, setBusyGoalId] = useState<string | null>(null);
+  const { isBusy, beginWrite, endWrite } = useRecordBusy();
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<WeeklyGoal | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -287,8 +289,8 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
 
   // Weekly Goal actions
   const handleGoalStatusChange = async (goal: WeeklyGoal, nextStatus: GoalStatus) => {
-    if (busyGoalId === goal.id || goal.status === nextStatus) return;
-    setBusyGoalId(goal.id);
+    if (isBusy(goal.id) || goal.status === nextStatus) return;
+    beginWrite(goal.id);
     setGoalsActionError(null);
     try {
       await updateWeeklyGoal(goal.id, { status: nextStatus });
@@ -300,13 +302,13 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
         error: formatApiError(err),
       });
     } finally {
-      setBusyGoalId(null);
+      endWrite(goal.id);
     }
   };
 
   const handleGoalDelete = async (goal: WeeklyGoal) => {
     if (!window.confirm(`确认删除每周目标「${goal.title}」？`)) return;
-    setBusyGoalId(goal.id);
+    beginWrite(goal.id);
     setGoalsActionError(null);
     try {
       await deleteWeeklyGoal(goal.id);
@@ -319,7 +321,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
         error: formatApiError(err),
       });
     } finally {
-      setBusyGoalId(null);
+      endWrite(goal.id);
     }
   };
 
@@ -462,6 +464,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             <button
               type="button"
               aria-label="上一周"
+              disabled={selectedWeekStart === "0001-01-01"}
               onClick={() =>
                 setSelectedWeekStart((w) => shiftWeekStartString(w, -1))
               }
@@ -475,6 +478,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             <button
               type="button"
               aria-label="下一周"
+              disabled={selectedWeekStart >= LAST_GOAL_WEEK}
               onClick={() =>
                 setSelectedWeekStart((w) => shiftWeekStartString(w, 1))
               }
@@ -548,7 +552,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
                   : goal.actual_minutes > 0
                     ? 100
                     : 0;
-              const busy = busyGoalId === goal.id;
+              const busy = isBusy(goal.id);
 
               return (
                 <article
