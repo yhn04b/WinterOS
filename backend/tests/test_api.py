@@ -395,3 +395,104 @@ def test_progress_options(client):
     check(load(client, package, preserve=False))
     n = check(client.get(API + "/nodes/" + NODE))
     assert n["mastery_status"] == "not_started" and n["mastery_updated_at"] is None
+
+
+def test_node_patch_confirmation_and_partial_edits(client):
+    path = API + "/nodes/" + NODE
+    # Simulate an existing assessment so an unintended manual reset is observable.
+    stamp = "2025-01-01T00:00:00Z"
+    with db.transaction(True) as conn:
+        conn.execute(
+            "UPDATE knowledge_nodes SET mastery_status='in_progress', "
+            "mastery_source='assessment', mastery_updated_at=? WHERE id=?",
+            (stamp, NODE),
+        )
+    with TestClient(app) as other:
+        initial = check(other.get(path))
+        assert initial["unmet_prerequisites"]
+        patch(client, sort_order=0, why_learn="另一端的说明")
+        edited = patch(other, title="新标题")
+        assert edited["warning"] is None
+        saved = check(client.get(path))
+        assert saved["title"] == "新标题" and saved["sort_order"] == 0
+        assert saved["why_learn"] == "另一端的说明"
+        for key in ("mastery_status", "mastery_source", "mastery_updated_at"):
+            assert saved[key] == edited[key] == initial[key]
+        confirmed = patch(other, mastery_status="in_progress")
+        assert confirmed["warning"] is None
+        saved = check(client.get(path))
+        assert saved["mastery_source"] == "manual"
+        assert saved["mastery_updated_at"] == confirmed["mastery_updated_at"] > stamp
+        assert patch(client, mastery_status="mastered")["warning"]
+        assert patch(other, mastery_status="mastered")["warning"] is None
+        assert patch(client, mastery_status="review_needed")["warning"] is None
+
+
+def test_task_patch_two_clients(client):
+    path = API + "/tasks/" + task(client)["id"]
+    with TestClient(app) as other:
+        assert check(other.get(API + "/tasks"))["items"][0]["status"] == "todo"
+        done = check(
+            client.patch(
+                path, json={"status": "done", "planned_minutes": 50, "sort_order": 5}
+            )
+        )
+        log(client, task_id=done["id"])
+        edited = check(other.patch(path, json={"title": "只改标题"}))
+        assert edited["actual_minutes"] == 30 and edited["node_id"] == NODE
+        assert edited["planned_minutes"] == 50 and edited["sort_order"] == 5
+        assert not edited["mastery_reminder"]
+        check(
+            other.patch(
+                path,
+                json={
+                    "node_id": None,
+                    "planned_minutes": 0,
+                    "actual_minutes": 0,
+                    "sort_order": 0,
+                },
+            )
+        )
+        saved = check(client.get(API + "/tasks"))["items"][0]
+        assert saved["title"] == "只改标题" and saved["status"] == "done"
+        assert saved["completed_at"] == done["completed_at"]
+        assert saved["node_id"] is None and saved["node_title"] is None
+        assert (
+            saved["planned_minutes"]
+            == saved["actual_minutes"]
+            == saved["sort_order"]
+            == 0
+        )
+
+
+def test_seed_revision(client):
+    data = check(client.get(API + "/tree"))
+    assert (
+        len(data["domains"]) == 8
+        and len(data["nodes"]) == 32
+        and len(data["edges"]) == 47
+    )
+    assert [
+        sum(n["estimated_minutes"] for n in data["nodes"] if n["priority"] == p)
+        for p in ("core", "recommended", "advanced")
+    ] == [1320, 645, 285]
+    for key, parents, tool in [
+        ("math_linear_algebra", [], "python_numpy"),
+        ("eeg_channels", ["dsp_sample"], "python_plot"),
+    ]:
+        n = next(n for n in data["nodes"] if n["id"] == key)
+        assert n["prerequisite_ids"] == parents
+        required, optional = n["practice_tasks"]
+        assert (
+            required.startswith("纸笔必做练习")
+            and optional.startswith("可选")
+            and tool in optional
+        )
+        old = patch(client, key, mastery_status="mastered", practice_tasks=["自定义"])
+        db.initialize()
+        assert check(client.get(API + "/nodes/" + key))["practice_tasks"] == ["自定义"]
+        check(client.post(API + "/tree/seed/reset", json={"mode": "merge"}))
+        restored = check(client.get(API + "/nodes/" + key))
+        assert restored["practice_tasks"] == n["practice_tasks"]
+        for field in ("mastery_status", "mastery_source", "mastery_updated_at"):
+            assert restored[field] == old[field]

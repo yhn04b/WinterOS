@@ -39,10 +39,15 @@ def wait_for(proc, port, path):
     reason="needs npm and a Python venv",
 )
 @pytest.mark.parametrize(
-    ("flag", "stop"),
-    [("--build", signal.SIGINT), ("--dev", signal.SIGTERM), ("--dev", signal.SIGINT)],
+    ("flag", "stop", "scenario"),
+    [
+        ("--build", signal.SIGINT, "custom"),
+        ("--dev", signal.SIGTERM, "custom"),
+        ("--dev", signal.SIGINT, "default"),
+        ("--dev", signal.SIGTERM, "conflict"),
+    ],
 )
-def test_launcher(tmp_path, flag, stop):
+def test_launcher(tmp_path, flag, stop, scenario):
     root = tmp_path / "repo with spaces"
     for name in ("scripts/start.sh", "backend/requirements.txt", "backend/__init__.py"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -71,24 +76,51 @@ def test_launcher(tmp_path, flag, stop):
         )
     )
     (fixture / "server.js").write_text(
-        "require('http').createServer((req,res)=>res.end('dev')).listen("
+        "require('http').createServer((req,res)=>res.end(process.env.WINTER_PORT)).listen("
         + str(ui)
         + ",'127.0.0.1')"
     )
-    proc = subprocess.Popen(
-        [root / "scripts/start.sh", flag],
-        cwd=tmp_path,
-        env=dict(
-            os.environ,
-            WINTER_HOST="127.0.0.1",
-            WINTER_PORT=str(port),
-            WINTER_DATA_DIR=str(tmp_path / "db"),
-        ),
+    env = dict(
+        os.environ, WINTER_HOST="127.0.0.1", WINTER_DATA_DIR=str(tmp_path / "db")
     )
+    if scenario == "default":
+        env.pop("WINTER_PORT", None)
+        # Verify the launcher supplied 8000, then remap only the test listener.
+        interpreter.write_text(
+            "#!/usr/bin/env bash\n"
+            "if [[ $2 == uvicorn ]]; then\n"
+            "  [[ $6 == --port && $7 == 8000 ]] || exit 2\n"
+            f'  set -- "${{@:1:6}}" {port} "${{@:8}}"\n'
+            "fi\n"
+            f'exec {shlex.quote(sys.executable)} "$@"\n'
+        )
+    else:
+        env["WINTER_PORT"] = str(port)
+    command = [root / "scripts/start.sh", flag]
+    if scenario == "conflict":
+        with socket.socket() as owner:
+            owner.bind(("127.0.0.1", port))
+            owner.listen()
+            result = subprocess.run(
+                command,
+                check=False,
+                cwd=tmp_path,
+                env=env,
+                capture_output=True,
+                timeout=15,
+            )
+            assert result.returncode == 3 and b"Address already in use" in result.stderr
+            assert owner.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
+            with socket.socket() as probe:
+                assert probe.connect_ex(("127.0.0.1", ui)) != 0
+        return
+    proc = subprocess.Popen(command, cwd=tmp_path, env=env)
     try:
         assert json.loads(wait_for(proc, port, "/api/v1/health"))["node_count"] == 32
         if flag == "--dev":
-            assert wait_for(proc, ui, "/") == b"dev"
+            assert wait_for(proc, ui, "/") == (
+                b"8000" if scenario == "default" else str(port).encode()
+            )
         else:
             assert wait_for(proc, port, "/route").strip() == b"built"
     finally:
