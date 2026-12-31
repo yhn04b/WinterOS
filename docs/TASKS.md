@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 R2 返修 **`M2-BE-R2`** 与 **`M2-FE-R2`** 已集成至 `integration`（`dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`），进入 **`M2-INT-R2` 全新只读 Codex（`gpt-6.3-astra`）正式复审**（待转发）。**
+**当前阶段：V1 / M1 已验收合入 `main`（`9b5791fc6c4121a4a74ac246a4dbb5f526dc96c0`）；V1 / M2 补充返修（`M2-INT-P2-006`、`M2-INT-P2-007`）已集成至 `integration`（`174a943fc30991b8ef8006702069e76f2fd621e8`），进入 **`M2-INT-R3` 全新只读 Codex（`gpt-6.3-astra`）正式复审**（待转发）。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -30,7 +30,10 @@
 | M2-INT-R1 | M2 R1 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 复审未通过（`FAIL`：0 P0 / 1 P1 / 1 P2，转 R2 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823`；原 6 项关闭 4 项 |
 | M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 待正式复审（已集成至 `integration` `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`） |
 | M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 待正式复审（已集成至 `integration` `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`） |
-| M2-INT-R2 | M2 R2 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 待转发（等待回执） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`；差异对比 R1 目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823` |
+| M2-INT-R2 | M2 R2 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 已发现 2 项新 P2，转 `M2-INT-R3` 复审 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | R2 目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`；Codex 已修复 `P2-006`/`P2-007` 未自签 PASS |
+| M2-BE-R3 | M2 后端 R3：`M2-INT-P2-006`（`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件） | 待正式复审（已集成至 `integration` `174a943fc30991b8ef8006702069e76f2fd621e8`） | Codex（`worktrees/backend` / `dev/backend`） | 提交 `add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（2 文件） |
+| M2-FE-R3 | M2 前端 R3：`M2-INT-P2-007`（`historySeqRef` 防旧周复盘删除后过期历史快照回流） | 待正式复审（已集成至 `integration` `174a943fc30991b8ef8006702069e76f2fd621e8`） | Codex（`worktrees/frontend` / `dev/frontend`） | 提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`（2 文件） |
+| M2-INT-R3 | M2 R3 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 待转发（等待回执） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `174a943fc30991b8ef8006702069e76f2fd621e8`；差异对比 R2 目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4` |
 
 ---
 
@@ -368,12 +371,14 @@
 
 | 缺陷编号 | 级别 | 责任方 | 位置 | 状态 |
 |---|---|---|---|---|
-| M2-INT-P1-001 | P1 | 后端（Codex） | `services/papers.py:260-275` | 部分解决（转 `M2-BE-R2`） |
+| M2-INT-P1-001 | P1 | 后端（Codex） | `services/papers.py:199-304` | 待 `M2-INT-R3` 复审确认（含 `P2-006` 排队取消修复） |
 | M2-INT-P2-001 | P2 | 后端（Codex） | `db.py:25-35`、`routers/papers.py:44-46`、`services/papers.py:220` | 已解决（`M2-INT-R1` 复审确认） |
 | M2-INT-P2-002 | P2 | 前端（Codex） | `DashboardPage.tsx:96-140` | 已解决（`M2-INT-R1` 复审确认） |
-| M2-INT-P2-003 | P2 | 后端 + 前端 + 文档 | `PlanReviewPage.tsx:729-735,763-769,987-999`、`format.ts:104-106` | 部分解决（转 `M2-BE-R2` / `M2-FE-R2`，依 D-012） |
+| M2-INT-P2-003 | P2 | 后端 + 前端 + 文档 | `learning.py`、`PlanReviewPage.tsx`、`format.ts` | 待 `M2-INT-R3` 复审确认（含 `P2-007` 历史列表快照保护） |
 | M2-INT-P2-004 | P2 | 后端（Codex） | `services/learning.py` | 已解决（`M2-INT-R1` 复审确认） |
 | M2-INT-P2-005 | P2 | 前端（Codex） | `useRecordBusy.ts`、`PapersPage.tsx`、`PlanReviewPage.tsx` | 已解决（`M2-INT-R1` 复审确认） |
+| M2-INT-P2-006 | P2 | 后端（Codex） | `services/papers.py:199-304`、`test_m2_step2.py` | 待 `M2-INT-R3` 复审确认（`add5175`） |
+| M2-INT-P2-007 | P2 | 前端（Codex） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 待 `M2-INT-R3` 复审确认（`5da5b30`） |
 
 ### `M2-BE-R1` · 后端收官返修（Codex · `worktrees/backend` · 分支 `dev/backend`）
 
@@ -453,10 +458,10 @@
   3. 补测：旧版周二记录 `2026-12-29` 进入历史列表 → 点击不污染 `weeklyKey` → 点前/后周始终发合法周一请求 → 「切换到所属周一」`2026-12-28` 不覆盖已有周一复盘 → 删除旧周二记录成功刷新 → `0001-01-01` 前一周禁用与 `9999-12-27` 后一周禁用边界断言。
 - **验证与回执**：在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描。先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；严禁 `git push`。
 
-### `M2-INT-R2`（待转发（等待回执））
+### `M2-INT-R3`（待转发（等待回执））
 
-- **当前状态**：待转发（等待回执）—— **复审目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`**（集成代码 `a742bae46de0e962f1ff7b288239682bedf21d35`），差异对比 R1 目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823`。
-- 交由**全新只读 Codex（`gpt-6.3-astra`）会话**正式复审（严禁复用返修或历史审查会话；不可用须暂停汇报，不自动切换备选模型）；`PASS` 后整理 M2 四件套待用户人工验收与授权。
+- **当前状态**：待转发（等待回执）—— **复审目标 `174a943fc30991b8ef8006702069e76f2fd621e8`**（集成代码 `4e48159c4db2bc9da84861a43d434c98bdd25308`），差异对比 R2 目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`（仅 4 个文件：`services/papers.py`、`test_m2_step2.py`、`PlanReviewPage.tsx`、`planReview.test.tsx`）。
+- 交由**全新只读 Codex（`gpt-6.3-astra`）会话**正式复审（严禁复用刚才执行修复的 Codex 会话或任何历史会话；不可用须暂停汇报，不自动切换备选模型）；`PASS` 后立即整理 M2 四件套待用户人工验收与授权。
 
 ---
 

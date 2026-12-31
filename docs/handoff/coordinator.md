@@ -326,3 +326,18 @@
   - 后端：临时 `WINTER_DATA_DIR` 下前台 `pytest -v backend/tests --tb=short` 退出码 `0`（64 passed, 1 warning，含 `test_start.py` 4/4 与 R2 4 项）；
   - 单源 `./scripts/start.sh`（端口 `18102`）D-012 冒烟 5/5 通过（`GET` 返回周一+旧周二、`PUT` 周二 `422`、`DELETE` 已存在周二 `200`/重复 `DELETE` `422`、周一完好、`SIGINT` 退出 `0` 释放端口）。
 - **下一步 / 红线**：等待用户新开**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R2` 正式复审（严禁复用返修或历史审查会话；不可用暂停汇报，不自动切换模型）。`PASS` 后出具 M2 四件套待用户人工验收与授权。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT-R3` 重新集成（Codex R3 两项 P2 修复，待全新只读 Codex 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-BE-R3`、`M2-FE-R3` **待正式复审**；`M2-INT-R3` **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - R2 目标 `M2-INT-R2`：`dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`
+  - `M2-BE-R3`（`dev/backend`）：`add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（`M2-INT-P2-006`：`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件）
+  - `M2-FE-R3`（`dev/frontend`）：`5da5b3085480cd0a8d5f46818d44aa65e46610fb`（`M2-INT-P2-007`：`historySeqRef` 防旧周复盘删除后过期历史快照回流）
+  - `integration` 代码合并：`4e48159c4db2bc9da84861a43d434c98bdd25308`（无冲突、精确 4 文件）
+  - `integration` **复审目标 `M2-INT-R3`**：`174a943fc30991b8ef8006702069e76f2fd621e8`（已记录于 `docs/handoff/review.md`）
+- **协调者隔离验证摘要**（不替代独立正式复审证据）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（14 文件 / 87 passed）；
+  - 后端：临时 `WINTER_DATA_DIR` 下前台 `pytest -v backend/tests --tb=short` 退出码 `0`（65 passed, 1 warning，含 `test_start.py` 4/4 与 `test_r2_cancel_pdf[queued]`）；
+  - `ruff` 未在当前 venv/PATH 中找到，协调者未重跑（由 Codex 回执自述通过）。
+- **下一步 / 红线**：等待用户新开**全新只读 Codex（`gpt-6.3-astra`）会话**执行 `M2-INT-R3` 正式复审（严禁复用返修或历史会话；不可用暂停汇报，不自动切换模型）。`PASS` 后立即出具 M2 四件套待用户人工验收与授权。**禁止 `git push`，暂不进入 M3。**
