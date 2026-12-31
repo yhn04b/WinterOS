@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   formatApiError,
   getTasks,
   getTree,
+  isAbortError,
   updateTask,
 } from '../api/client';
 import type { FormattedApiError } from '../api/client';
@@ -66,29 +67,55 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
     useState<MasteryReminderState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const filtersRef = useRef({ selectedDate, statusFilter, nodeFilter });
+  filtersRef.current = { selectedDate, statusFilter, nodeFilter };
+
   const loadData = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++requestSeqRef.current;
+
     setLoading(true);
     setError(null);
     try {
       const [taskRes, treeRes] = await Promise.all([
-        getTasks({
-          task_date: selectedDate || undefined,
-          status: statusFilter || undefined,
-          node_id: nodeFilter || undefined,
-        }),
-        getTree(),
+        getTasks(
+          {
+            task_date: selectedDate || undefined,
+            status: statusFilter || undefined,
+            node_id: nodeFilter || undefined,
+          },
+          { signal: controller.signal },
+        ),
+        getTree({}, { signal: controller.signal }),
       ]);
+      if (reqId !== requestSeqRef.current || controller.signal.aborted) return;
       setTasks(taskRes.items);
       setNodes(treeRes.nodes);
     } catch (err) {
+      if (
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        reqId !== requestSeqRef.current
+      ) {
+        return;
+      }
       setError(formatApiError(err));
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current && !controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [selectedDate, statusFilter, nodeFilter]);
 
   useEffect(() => {
     loadData();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [loadData]);
 
   const showToast = (msg: string) => {
@@ -105,7 +132,23 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
     setError(null);
     try {
       const updated = await updateTask(task.id, { status: nextStatus });
-      setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
+      const activeFilters = filtersRef.current;
+      setTasks((prev) =>
+        prev
+          .map((t) => (t.id === task.id ? updated : t))
+          .filter((t) => {
+            if (activeFilters.selectedDate && t.task_date !== activeFilters.selectedDate) {
+              return false;
+            }
+            if (activeFilters.statusFilter && t.status !== activeFilters.statusFilter) {
+              return false;
+            }
+            if (activeFilters.nodeFilter && t.node_id !== activeFilters.nodeFilter) {
+              return false;
+            }
+            return true;
+          }),
+      );
       if (updated.mastery_reminder && updated.node_id) {
         setMasteryReminder({
           taskTitle: updated.title,
@@ -114,6 +157,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
         });
       }
       onRefreshHealth?.();
+      await loadData();
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -194,7 +238,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                 onClick={() =>
                   onNavigate('tree', { node: masteryReminder.nodeId })
                 }
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 前往查看掌握标准
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -202,7 +246,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
               <button
                 type="button"
                 onClick={() => setMasteryReminder(null)}
-                className="min-h-[40px] rounded-xl border border-emerald-300 bg-white px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-emerald-300 bg-white px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
               >
                 暂不修改
               </button>
@@ -314,20 +358,44 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
         <LoadingCard text="正在加载任务列表…" />
       ) : tasks.length === 0 ? (
         <EmptyState
-          title={selectedDate ? `${selectedDate} 暂无任务` : '暂无符合条件的任务'}
-          description="点击「新建任务」添加今日计划，自由任务或关联知识节点均可。"
+          title={
+            statusFilter || nodeFilter
+              ? '当前筛选条件下暂无任务'
+              : selectedDate
+                ? `${selectedDate} 暂无任务`
+                : '暂无符合条件的任务'
+          }
+          description={
+            statusFilter || nodeFilter
+              ? '可清除筛选查看全部任务，或新建一条任务。'
+              : '点击「新建任务」添加今日计划，自由任务或关联知识节点均可。'
+          }
           action={
-            <button
-              type="button"
-              onClick={() => {
-                setEditingTask(null);
-                setTaskModalOpen(true);
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
-            >
-              <Plus className="h-4 w-4" />
-              新建任务
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {(statusFilter || nodeFilter) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('');
+                    setNodeFilter('');
+                  }}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  清除筛选
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTask(null);
+                  setTaskModalOpen(true);
+                }}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
+              >
+                <Plus className="h-4 w-4" />
+                新建任务
+              </button>
+            </div>
           }
         />
       ) : (
@@ -381,7 +449,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                           onClick={() =>
                             onNavigate('tree', { node: task.node_id ?? undefined })
                           }
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-2.5 text-xs font-medium text-sky-800 hover:bg-sky-100"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-medium text-sky-800 hover:bg-sky-100"
                         >
                           <Network className="h-3.5 w-3.5" />
                           <span>{task.node_title ?? task.node_id}</span>
@@ -410,7 +478,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                                 key={p.id}
                                 type="button"
                                 onClick={() => onNavigate('tree', { node: p.id })}
-                                className="rounded-lg border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100"
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-amber-300 bg-white px-3 text-xs font-medium text-amber-900 hover:bg-amber-100"
                               >
                                 {p.title}
                               </button>
@@ -429,7 +497,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                           type="button"
                           disabled={busy}
                           onClick={() => handleStatusChange(task, 'done')}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-4 w-4" />
                           标为完成
@@ -439,7 +507,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                           type="button"
                           disabled={busy}
                           onClick={() => handleStatusChange(task, 'todo')}
-                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                         >
                           改回待办
                         </button>
@@ -450,7 +518,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                           type="button"
                           disabled={busy}
                           onClick={() => handleStatusChange(task, 'in_progress')}
-                          className="min-h-[44px] rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-60"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-60"
                         >
                           开始进行
                         </button>
@@ -464,7 +532,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                           setLogDefaultTask(task);
                           setLogModalOpen(true);
                         }}
-                        className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
                       >
                         <Clock3 className="h-3.5 w-3.5 text-sky-600" />
                         记时长
@@ -476,7 +544,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                           setEditingTask(task);
                           setTaskModalOpen(true);
                         }}
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -485,7 +553,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                         aria-label={`删除任务 ${task.title}`}
                         disabled={busy}
                         onClick={() => handleDelete(task)}
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-60"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-60"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

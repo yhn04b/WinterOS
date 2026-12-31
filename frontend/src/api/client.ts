@@ -57,6 +57,15 @@ export interface FormattedApiError {
   details?: Record<string, unknown>;
 }
 
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+export function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  return 'name' in err && (err as { name?: unknown }).name === 'AbortError';
+}
+
 export function formatApiError(err: unknown): FormattedApiError {
   if (err instanceof ApiError) {
     return {
@@ -123,6 +132,9 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       headers,
     });
   } catch (err) {
+    if (init?.signal?.aborted || isAbortError(err)) {
+      throw err;
+    }
     throw new ApiError(
       0,
       'NETWORK_ERROR',
@@ -165,18 +177,26 @@ export function getHealth(): Promise<HealthResponse> {
 }
 
 // 2. Knowledge Tree & Nodes
-export function getTree(params: TreeFilterParams = {}): Promise<TreeResponse> {
+export function getTree(
+  params: TreeFilterParams = {},
+  options?: RequestOptions,
+): Promise<TreeResponse> {
   const qs = buildQuery({
     domain: params.domain,
     priority: params.priority,
     mastery_status: params.mastery_status,
     q: params.q?.trim(),
   });
-  return requestJson<TreeResponse>(`/tree${qs}`);
+  return requestJson<TreeResponse>(`/tree${qs}`, { signal: options?.signal });
 }
 
-export function getNodeDetail(nodeId: string): Promise<KnowledgeNodeDetail> {
-  return requestJson<KnowledgeNodeDetail>(`/nodes/${encodeURIComponent(nodeId)}`);
+export function getNodeDetail(
+  nodeId: string,
+  options?: RequestOptions,
+): Promise<KnowledgeNodeDetail> {
+  return requestJson<KnowledgeNodeDetail>(`/nodes/${encodeURIComponent(nodeId)}`, {
+    signal: options?.signal,
+  });
 }
 
 export function createNode(payload: CreateNodePayload): Promise<KnowledgeNode> {
@@ -228,13 +248,16 @@ export function resetSeedTree(mode: ImportMode = 'merge'): Promise<TreeImportRes
 // 4. Daily Tasks
 export function getTasks(
   params: TaskFilterParams = {},
+  options?: RequestOptions,
 ): Promise<DailyTaskListResponse> {
   const qs = buildQuery({
     task_date: params.task_date,
     status: params.status,
     node_id: params.node_id,
   });
-  return requestJson<DailyTaskListResponse>(`/tasks${qs}`);
+  return requestJson<DailyTaskListResponse>(`/tasks${qs}`, {
+    signal: options?.signal,
+  });
 }
 
 export function createTask(payload: CreateTaskPayload): Promise<DailyTask> {
@@ -263,6 +286,7 @@ export function deleteTask(taskId: string): Promise<DeleteTaskResponse> {
 // 5. Study Logs
 export function getStudyLogs(
   params: StudyLogFilterParams = {},
+  options?: RequestOptions,
 ): Promise<StudyLogListResponse> {
   const qs = buildQuery({
     date_from: params.date_from,
@@ -271,7 +295,9 @@ export function getStudyLogs(
     task_id: params.task_id,
     limit: params.limit,
   });
-  return requestJson<StudyLogListResponse>(`/study-logs${qs}`);
+  return requestJson<StudyLogListResponse>(`/study-logs${qs}`, {
+    signal: options?.signal,
+  });
 }
 
 export function createStudyLog(payload: CreateStudyLogPayload): Promise<StudyLog> {
@@ -291,9 +317,14 @@ export function deleteStudyLog(logId: string): Promise<DeleteStudyLogResponse> {
 }
 
 // 6. Progress Overview
-export function getProgressOverview(date?: string): Promise<ProgressOverview> {
+export function getProgressOverview(
+  date?: string,
+  options?: RequestOptions,
+): Promise<ProgressOverview> {
   const qs = buildQuery({ date });
-  return requestJson<ProgressOverview>(`/progress/overview${qs}`);
+  return requestJson<ProgressOverview>(`/progress/overview${qs}`, {
+    signal: options?.signal,
+  });
 }
 
 // 7. Full Data Export (M1 JSON snapshot)

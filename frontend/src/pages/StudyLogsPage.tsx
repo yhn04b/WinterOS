@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Clock3,
+  Info,
   Network,
   Plus,
   RotateCcw,
@@ -12,6 +13,7 @@ import {
   getStudyLogs,
   getTasks,
   getTree,
+  isAbortError,
 } from '../api/client';
 import type { FormattedApiError } from '../api/client';
 import type { DailyTask, KnowledgeNode, StudyLog } from '../api/types';
@@ -19,6 +21,8 @@ import type { AppRoute } from '../components/Layout';
 import { EmptyState, ErrorBanner, LoadingCard } from '../components/StatusBadges';
 import { StudyLogFormModal } from '../components/StudyLogFormModal';
 import { formatMinutes, getTodayDateString } from '../utils/format';
+
+const STUDY_LOGS_LIMIT = 100;
 
 interface StudyLogsPageProps {
   onNavigate: (route: AppRoute, params?: Record<string, string | undefined>) => void;
@@ -40,34 +44,58 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
   const loadData = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++requestSeqRef.current;
+
     setLoading(true);
     setError(null);
     try {
       const [logRes, treeRes, taskRes] = await Promise.all([
-        getStudyLogs({
-          date_from: dateFrom || undefined,
-          date_to: dateTo || undefined,
-          node_id: nodeFilter || undefined,
-          task_id: taskFilter || undefined,
-          limit: 100,
-        }),
-        getTree(),
-        getTasks(),
+        getStudyLogs(
+          {
+            date_from: dateFrom || undefined,
+            date_to: dateTo || undefined,
+            node_id: nodeFilter || undefined,
+            task_id: taskFilter || undefined,
+            limit: STUDY_LOGS_LIMIT,
+          },
+          { signal: controller.signal },
+        ),
+        getTree({}, { signal: controller.signal }),
+        getTasks({}, { signal: controller.signal }),
       ]);
+      if (reqId !== requestSeqRef.current || controller.signal.aborted) return;
       setLogs(logRes.items);
       setTotalMinutes(logRes.total_minutes);
       setNodes(treeRes.nodes);
       setTasks(taskRes.items);
     } catch (err) {
+      if (
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        reqId !== requestSeqRef.current
+      ) {
+        return;
+      }
       setError(formatApiError(err));
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current && !controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [dateFrom, dateTo, nodeFilter, taskFilter]);
 
   useEffect(() => {
     loadData();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [loadData]);
 
   const showToast = (msg: string) => {
@@ -139,34 +167,57 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
       )}
 
       {/* Total Minutes Card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/70 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-600 text-white">
-            <Clock3 className="h-5 w-5" />
+      <div className="space-y-3 rounded-2xl border border-sky-200 bg-sky-50/70 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-white">
+              <Clock3 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-sky-800">
+                全部筛选结果累计时长
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-sky-950">
+                {totalMinutes} 分钟
+                <span className="ml-2 text-sm font-normal text-sky-700">
+                  （{formatMinutes(totalMinutes)}）
+                </span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-sky-800/80">
+                统计当前筛选条件下全部匹配记录，不受列表显示条数上限影响
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-medium text-sky-800">当前筛选累计时长</p>
-            <p className="text-2xl font-bold tabular-nums text-sky-950">
-              {totalMinutes} 分钟
-              <span className="ml-2 text-sm font-normal text-sky-700">
-                （{formatMinutes(totalMinutes)}）
-              </span>
-            </p>
-          </div>
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-sky-800 ring-1 ring-inset ring-sky-200">
+            当前显示 {logs.length} 条
+          </span>
         </div>
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-sky-800 ring-1 ring-inset ring-sky-200">
-          共 {logs.length} 条记录
-        </span>
+
+        {logs.length >= STUDY_LOGS_LIMIT && (
+          <div
+            role="note"
+            className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              列表最多显示最近 {STUDY_LOGS_LIMIT} 条记录；上方累计时长仍统计全部筛选结果。如需查看更早记录，请缩小日期范围或添加筛选条件。
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Filters */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label
+              htmlFor="logs-date-from"
+              className="mb-1 block text-xs font-medium text-slate-600"
+            >
               开始日期
             </label>
             <input
+              id="logs-date-from"
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
@@ -174,10 +225,14 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label
+              htmlFor="logs-date-to"
+              className="mb-1 block text-xs font-medium text-slate-600"
+            >
               结束日期
             </label>
             <input
+              id="logs-date-to"
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
@@ -185,10 +240,14 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label
+              htmlFor="logs-node-filter"
+              className="mb-1 block text-xs font-medium text-slate-600"
+            >
               关联知识节点
             </label>
             <select
+              id="logs-node-filter"
               value={nodeFilter}
               onChange={(e) => setNodeFilter(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
@@ -202,10 +261,14 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label
+              htmlFor="logs-task-filter"
+              className="mb-1 block text-xs font-medium text-slate-600"
+            >
               关联任务
             </label>
             <select
+              id="logs-task-filter"
               value={taskFilter}
               onChange={(e) => setTaskFilter(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
