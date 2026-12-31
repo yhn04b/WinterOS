@@ -135,3 +135,62 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 - [ ] 创建文献并关联未掌握前置节点，上传合法 PDF 后检查响应头、替换旧文件、删除 PDF/文献后检查 `<WINTER_DATA_DIR>/uploads/pdfs/` 无残余文件。
 
 请协调会话安排全新独立 Antigravity（agy）只读会话对 Step 1（`M2-BE-1` / `M2-FE-1`）执行快速复审。
+
+## 2026-12-31 · M2-BE-2 · Antigravity 后端 · 已交付，待独立快速复审
+
+- 工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`，分支 `dev/backend`。
+- 启动同步：原 `HEAD` 为 `de927347c32316facfb64bb894c9e9b526273379`，执行 `git merge --no-ff 05e370106da6a4debbb03fc2731be996b622bbd3` 同步 M2 Step 2 派发基线，合并提交 `f527574d870ec06c7d721ffa714c6d0cd0bc54b8`（API v1.1，D-010 / D-011）。
+- 实现与测试提交：`41d15cf27fe32732161a30cc796e465e5367fe33`。
+- 严格遵守文件归属边界（仅修改 `backend/**` 与 `docs/handoff/backend.md`）。未推送远程仓库。
+
+### 改动摘要与文件清单
+
+1. **收口 `M2-S1-P2-3`（`backend/app/services/papers.py`、`backend/tests/test_m2_step1.py`）**：
+   - `content_disposition` 在非纯安全 ASCII 分支先剥离 `.pdf` 后缀再清洗 stem 并 `.strip("._ ")`，纯中文文件名 ASCII 兜底回退为 `<paper_id>.pdf`（同时保留 `filename*=UTF-8''...`）。
+   - `save_paper_pdf` 在流式读取循环中一旦 `len(head) >= len(PDF_MAGIC)` 立即校验 `%PDF-` 魔数，不合法提前返回 `422 VALIDATION_ERROR` 且不留临时文件；相应更新 `test_m2_step1.py` 中 `oversized_raw` 断言为 `422 VALIDATION_ERROR`（`oversized_pdf` 继续验证 `413 PAYLOAD_TOO_LARGE`）。
+2. **Pydantic 模型扩展（`backend/app/schemas.py`）**：新增 `GoalStatus`、`FocusMode`、`FocusStatus`、`ReflectionPeriod`、`WeeklyGoal`、`WeeklyGoalPatch`、`FocusStart`（`pomodoro` 校验 `planned_minutes` `1..180`）、`FocusFinish`、`ReflectionInput`（`content_md` 最高 200,000 字符）。
+3. **业务服务与路由（`backend/app/services/learning.py`、`backend/app/routers/learning.py`、`backend/app/main.py`）**：
+   - 4.10 每周目标：`GET/POST /api/v1/weekly-goals`、`PATCH/DELETE /api/v1/weekly-goals/{goal_id}`；`actual_minutes` 按 `[week_start, week_start + 6天]` 动态聚合 `study_logs`（绑定 `node_id` 仅统计该节点，否则全站该周）；支持显式 `node_id: null` 与省略字段保留原值；绝不修改 `mastery_status`。
+   - 4.11 专注计时：`GET /api/v1/focus-sessions`、`POST /start`、`POST /{id}/finish`、`POST /{id}/cancel`；单运行会话约束（已有 `running` 再 `start` 返回 `409 CONFLICT`）；`finish` 仅允许 `running` 状态（否则 `409`），单事务内写入 `study_logs`、累加 `daily_tasks.actual_minutes`、置会话 `completed` 并关联 `study_log_id`，严禁修改节点 `mastery_status`；`cancel` 仅允许 `running` 状态（否则 `409`），不生成 `study_logs`。
+   - 4.12 每日/每周复盘：`GET /api/v1/reflections`、`PUT/DELETE /api/v1/reflections/{period_type}/{period_key}`，校验 `period_type` 与合法 `YYYY-MM-DD`。
+   - 4.13 学习统计：`GET /api/v1/analytics/learning?days=14&end_date=...`，严格按 API v1.1 口径返回 `days`（`1..90`）升序补 `0` 的 `daily_minutes`、`tasks_completed`（`task_date == date` 且 `status == 'done'`）、`current_streak_days`（当天 > 0 从当天起算，否则从前一天起算）、`by_domain` 与 `papers_summary`。
+4. **全量导出 v1.1（`backend/app/routers/overview.py`）**：`GET /api/v1/export/data` 升级为 `export_version: "1.1"`、`db_schema_version: 2`，补齐 `node_notes`、`papers`（不含 `pdf_storage_key` 或绝对路径）、`weekly_goals`、`focus_sessions`（不截断）、`reflections`（不截断）。
+5. **测试（`backend/tests/test_m2_step2.py`）**：新增 7 项 M2 Step 2 综合测试。
+
+### 测试报告
+
+- 环境：Ubuntu，Python 3.14.4，pytest 9.2.0，ruff 0.17.8。工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`。
+- 命令与退出码：
+  - `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/pytest -v backend/tests --tb=short` → 退出码 `0`（41 passed, 1 warning in 5.27s；每例独立 `tmp_path`）
+  - `backend/.venv/bin/ruff check backend/app backend/tests` → 退出码 `0`（`All checks passed!`）
+  - `backend/.venv/bin/pip check` → 退出码 `0`（`No broken requirements found.`）
+  - `git diff --check` → 退出码 `0`
+- 首轮修正记录：初跑 `finish_focus_session` 与 `cancel_focus_session` 传给 `fail(...)` 的关键字参数 `status=` 与形参冲突，已改为 `current_status=`；清理 `ruff` 报告的 2 处 `FURB162`（移除 `.replace("Z", "+00:00")`）与 2 处 `SIM117`（合并嵌套 `with`）；复跑全量通过。
+
+| 文件 | 收集 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|---:|
+| `backend/tests/test_api.py` | 23 | 23 | 0 | 0 |
+| `backend/tests/test_m2_step1.py` | 7 | 7 | 0 | 0 |
+| `backend/tests/test_m2_step2.py` | 7 | 7 | 0 | 0 |
+| `backend/tests/test_start.py` | 4 | 4 | 0 | 0 |
+| **合计** | **41** | **41** | **0** | **0** |
+
+### 已知问题、未验证项与风险
+
+- 保留 1 条既有 `StarletteDeprecationWarning`（httpx 与 `starlette.testclient` 适配弃用提示）。
+- `POST /api/v1/papers/{paper_id}/pdf` 经过 FastAPI multipart 解析后才进入 `save_paper_pdf` 流式魔数早退，因此超大非 PDF 仍会在中间件层面受 `52 MiB` 原始体上限保护；在服务层首块 ≥ 5 字节即提前返回 `422` 且不落盘。
+- 尚未与 `M2-FE-2` 真实前端联调，未验证浏览器端专注计时跨刷新恢复、SVG 统计图交互及 iPad Chrome / Tailscale Serve 实机表现。
+- 并发双请求同时调用 `POST /api/v1/focus-sessions/start` 由 SQLite 事务与 `focus_single_running` 唯一部分索引兜底返回 `409 CONFLICT`；当前单进程 SQLite `BEGIN IMMEDIATE` 已覆盖常规并发，未做多进程压测。
+
+### 启动方式与人工验收建议
+
+```bash
+WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
+```
+
+- [ ] 上传纯中文 PDF 文件名（如 `脑电论文.pdf`），检查 `GET /api/v1/papers/{id}/pdf` 响应头包含 `filename="<paper_id>.pdf"` 与 `filename*=UTF-8''...`。
+- [ ] 创建节点绑定与全站每周目标，录入本周与跨周学习记录核对 `actual_minutes` 动态聚合。
+- [ ] 开启专注会话后二次开启确认返回 `409`；结束后确认写入 `study_logs`、累加任务时长且节点 `mastery_status` 不变；取消会话确认不写入 `study_logs`。
+- [ ] 验证每日/每周复盘读写与删除；查看 `/api/v1/analytics/learning` 当天无打卡时连续天数保留；下载 `/api/v1/export/data` 确认 `export_version: "1.1"` 且无 `pdf_storage_key` 或路径泄露。
+
+请协调会话在 `M2-FE-2` 交付后集成并安排全新独立 Antigravity（agy）只读会话对 Step 2 执行快速复审，再进入 `M2-INT` 全量 Codex 工程复审。
