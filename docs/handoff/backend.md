@@ -215,3 +215,24 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 清理失败或进程崩溃可能遗留孤立文件。用 SQLite 授权回调拒绝 COMMIT、模拟写入阻塞与权限失败，未做真实断电、磁盘故障、多进程压测或前端联调。由协调会话集成后安排全新只读 Codex 复审。
 
 交接时 shell 误执行启动脚本，产生被忽略的 frontend/node_modules 和 frontend/dist，未改动受跟踪的前端文件。8000 端口被占用，启动退出。后端可在空闲端口运行 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8011`。人工核验替换与删除后下载结果、上传期间保存每日复盘、周二拒绝与周一通过，以及最小日期统计 1 天成功和 14 天拒绝。
+
+## M2-BE-R2 · 2026-12-31
+
+从干净的 dev/backend `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b` 以 --no-ff 合入 `0e6a6be253219506209967eb0c769d341d062a8c`，合并基线 `723df87fa34330b342cac6fa6a35aebb33f129ea`。实现与测试 `033870c97236a11bb103f429ab70c0749e7ba290`。
+
+- M2-INT-P1-001 在提交前取消时清理临时及新文件。进入 AnyIO 屏蔽区后由 _commit_pdf 独占清理责任，回滚删新件，成功后尽力删旧件。ASGI 请求分别在改名后、事务写入后（线程屏障）、提交返回后取消，核对 SQLite 键、磁盘文件集合及内容和 GET 下载。
+- M2-INT-P2-003 保留 Day 校验与 PUT 周一限制。精确匹配旧周二记录后允许删除，重复删除返回 422，同周周一内容保持不变。
+
+### 前台验证
+
+使用 backend/.venv、PYTHONPATH 指向工作区，WINTER_DATA_DIR 为独立临时目录。以下为开发自测。
+
+- 修复前 `pytest -v backend/tests/test_m2_step2.py -k r2_ --tb=short` 退出 1，收集 30，选中 4，通过 0，失败 4，跳过 0，未选 26。提交前多出文件，提交中及提交后文件集合与数据库不符，旧记录首次删除实得 422。调整 AnyIO 导入后用最终测试在合并基线临时副本再次确认 4 项失败。
+- 修复后 `pytest -v backend/tests --tb=short` 退出 0，收集 64，通过 64，失败 0，跳过 0，含 test_start.py 4 项，5.72 秒。既有 Starlette TestClient/httpx 弃用警告 1 条。
+- `ruff check backend/app backend/tests`、`pip check`、`git diff --check` 均退出 0。
+
+### 风险与验收
+
+未测真实网络断连、断电、磁盘故障与前端联调。进程崩溃或清理权限不足可能遗留孤立文件。待协调者集成并安排全新只读 Codex 复审。
+
+启动可用 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8011`。人工验收时在隔离数据中替换附件并取消，核对下载与存储键，再用含旧周二和同周周一记录的测试库核验只读、精准删除、重复删除及周一记录保留。
