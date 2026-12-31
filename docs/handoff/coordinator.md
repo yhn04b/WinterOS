@@ -179,3 +179,14 @@
   - `M2-FE-1`（Antigravity 前端，`worktrees/frontend` / `dev/frontend`）：`frontend/**`、`docs/handoff/antigravity.md`
 - **分支同步方式**：本条提交位于 `M1_MERGE_SHA` 之上，已包含 `dev/backend`（`0a487c5`）与 `dev/frontend`（`1b93881`），双端确认工作区干净后执行 `git merge --ff-only <M2派发完整40位哈希>`（若无法快进再改 `--no-ff`，严禁 `reset`/`rebase`/`git push`）。
 - **真实状态 / 下一步**：协调会话无法直接向 Codex 与 Antigravity 前端会话发令，当前状态为**等待用户转发并回传交付哈希**。Step 1 双方均交付后，先新开**全新只读 Antigravity（agy）会话**快速复审 Step 1，通过后再派发 Step 2（`M2-BE-2` / `M2-FE-2`）。
+
+## 2026-12-31 · 分工更新（D-011）：`M2-BE-1` 改由 Antigravity 独立后端会话负责
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-BE-1`、`M2-FE-1` **待转发（等待回执）**｜主仓库协调会话
+- **调整原因与依据**：用户在 M2 启动前确认由 **Antigravity（agy）** 同时接手后端日常开发，详见 [DECISIONS.md](DECISIONS.md) `D-011`。
+- **最新责任分配**：
+  - `M2-BE-1`（`worktrees/backend` / `dev/backend`）：由 `Codex` 调整为 **Antigravity 独立后端会话**；允许改动路径仍为 `backend/**`、`docs/handoff/backend.md`。
+  - `M2-FE-1`（`worktrees/frontend` / `dev/frontend`）：仍由 **Antigravity 前端会话** 负责；允许改动路径仍为 `frontend/**`、`docs/handoff/antigravity.md`。
+  - 小环节快速复审：每步完成后新开**全新只读 Antigravity（agy）会话**（严禁复用前端/后端开发或协调会话）。
+  - 大环节收官复审与修复：维持不变，由**全新只读 Codex（`gpt-6.3-astra`）会话**全栈工程复审，发现问题由 Codex 在对应工作区修改至通过。
+- **同步提示**：双端请以本次 `D-011` 更新后的最新 `main` 提交哈希（`git log -1 --format=%H main -- docs/TASKS.md`）为准执行 `git merge --ff-only`。严禁 `git push`。

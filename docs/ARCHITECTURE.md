@@ -118,7 +118,7 @@
 
 ```text
 Winter-OS/
-├─ backend/                  # 归属：Codex (dev/backend)
+├─ backend/                  # 归属：Antigravity 后端 (dev/backend)；大环节收官修复时可由 Codex 修改
 │  ├─ app/
 │  │  ├─ main.py             # FastAPI 应用入口、异常处理器、SPA 静态托管
 │  │  ├─ config.py           # 环境变量读取（WINTER_HOST/PORT/DATA_DIR）
@@ -133,7 +133,7 @@ Winter-OS/
 │  ├─ tests/
 │  └─ requirements.txt
 ├─ scripts/
-│  └─ start.sh               # 归属：Codex (dev/backend) 一键启动脚本
+│  └─ start.sh               # 归属：Antigravity 后端 (dev/backend) 一键启动脚本；大环节收官修复时可由 Codex 修改
 ├─ frontend/                 # 归属：Antigravity 前端 (dev/frontend)
 │  ├─ src/
 │  │  ├─ api/                # 统一封装 /api/v1 调用与 TS 类型
