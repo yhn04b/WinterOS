@@ -447,3 +447,20 @@
   2. **`M2-INT-P2-009`（P2 · 前端 · 已复现）**：`PlanReviewPage.tsx:337-387` — 新建并保存普通周复盘期间切周，原 `isCurrent()` 阻断导致新保存记录缺失。
 - **独立动态验证摘要**：前端 `typecheck` 通过、Vitest `14 files / 87 tests passed`、`vite build` 通过；后端前台 `pytest` `65/65` 通过（含 `test_start.py` 4/4）；R2 基线反测 2/2 预期失败；扩展反例 2/2 复现 `P2-008`/`P2-009`。
 - **用户明确授权启用备选收官路径**：因 Codex 额度已耗尽，经向用户暂停汇报并获得明确确认：派发 **`M2-FE-R4`** 由 Antigravity（agy）前端会话修复上述 2 项前端 P2；集成后启用备选审查模型——**全新只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 复审（严禁复用开发或协调会话）。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · M2-INT-R4 重新集成记录（`M2-FE-R4`，待全新只读 Antigravity Claude Opus 5.5 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-INT-R4` **待全新只读 Antigravity Claude Opus 5.5 正式复审**（用户明确授权备选审查模型）｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - R3 目标 `M2-INT-R3`（`integration`）：`174a943fc30991b8ef8006702069e76f2fd621e8`（结论提交 `433c0871d1e86ae57376425a44ac45746bc724ec`）
+  - `M2-FE-R4`（`dev/frontend`）：交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`，派发合并 `297c27bbcd8791101c038b49a16f8094901b37e0`）
+  - `integration` 代码合并提交：`0c9495433093b16631757f234398c50dda75feae`（无冲突、零后端改动；业务改动仅 `PlanReviewPage.tsx` 与 `planReview.test.tsx`）
+- **复审差异范围命令**：
+  ```bash
+  git diff 174a943fc30991b8ef8006702069e76f2fd621e8..HEAD
+  ```
+- **协调者隔离集成验证报告**（注：**不得替代独立正式复审证据**）：
+  1. **前端验证**（`worktrees/integration/frontend`）：`npm ci && npm run typecheck && npm run test && npm run build`（退出码 `0`）— `tsc --noEmit` 0 错误、Vitest **14 files / 89 tests passed**（0 失败 / 0 跳过）、构建成功（`index-k-fIDNSt.js` 793.18 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB）。
+  2. **后端前台回归测试**（临时 `WINTER_DATA_DIR`）：`pytest -v backend/tests --tb=short`（退出码 `0`，**65 passed, 1 warning in 5.70s**，含 `test_start.py` 4/4）。
+- **未验证项与证据边界**：真机 iPad Chrome 触控/缩放/2×4 导航、真实浏览器端到端操作与网络抓包、Tailscale Serve HTTPS 与原用户库原地升级；`M2-INT-R4` 独立只读复审尚未执行。
+- **下一步及接收人**：交由**全新独立只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 正式复审（严禁复用前端开发会话或协调会话）。`PASS` 后立即出具 **M2 四件套**待用户人工验收与授权后再合入 `main`。**禁止 `git push`，暂不进入 M3。**
