@@ -72,3 +72,66 @@
 - [ ] 在新测试库查看两节点的必做与可选练习，核对图谱前置，标记掌握后合并模板并回读进度。
 
 请协调会话集成后安排独立工程复审与教学复核，再交用户验收。未推送。
+
+## 2026-12-31 · M2-BE-1 · Antigravity 后端 · 已交付，待独立快速复审
+
+- 工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`，分支 `dev/backend`。
+- 启动同步：原 `HEAD` 为 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`，执行 `git merge --ff-only fa4b18f70e61c483292abcfd3484a3f28c4c8ac0` 快进至最新 `main` 派发基线 `fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`（API v1.1 / Step 1，D-010、D-011）。
+- 实现与测试提交：`64ad2b08fda9406a646a6852cc82657cb01e6061`。
+- 严格遵守 Step 1 边界：未添加 Step 2 的 `weekly-goals` / `focus-sessions` / `reflections` / `analytics` 空桩路由，`/api/v1/export/data` 仍保持 `export_version: "1.0"`。未推送远程仓库。
+
+### 改动摘要与文件清单
+
+1. **纯增量迁移 `backend/migrations/0002_m2_learning_features.sql`**：新增 `node_notes`、`papers`、`weekly_goals`、`focus_sessions`、`reflections` 共 5 张表及对应索引（含 `focus_single_running` 唯一部分索引），未 `DROP TABLE` 或重建任何 M1 表；升级后 `db_schema_version == 2`。
+2. **内置种子升级 `backend/app/data/bci_seed_tree.json`**：与 `docs/seeds/bci_freshman_gpt_v2.json` 逐字节同步（`diff -u` 无差异；8 领域 / 32 节点 / 47 边 / `core=18, recommended=10, advanced=4` / 1320+645+285 分钟 / 全部 32 节点附 `GPT 提问卡`）。保留 `db.py` 不覆盖策略：仅空库初始化或显式调用 `POST /api/v1/tree/seed/reset` 时写入；M1 已有数据升级到 schema v2 绝不被覆盖。
+3. **依赖更新 `backend/requirements.txt`**：新增 `python-multipart==0.0.37`（并已安装至本地 `backend/.venv`）。
+4. **模型与校验 `backend/app/schemas.py`**：新增 `MarkdownInput`（无全局 16k 限制，支持 Markdown 字段最高 200,000 字符）、`NodeNote`、`Paper`、`PaperPatch`（`partial(model, base=Input)` 支持显式 `node_id: null` / `year: null` 与省略字段保留原值）。
+5. **文献与 PDF 服务/路由 `backend/app/services/papers.py`、`backend/app/routers/papers.py`**：
+   - 实现 `GET/POST /api/v1/papers`、`GET/PATCH/DELETE /api/v1/papers/{paper_id}`（筛选 `reading_status` / `node_id` / `tag` / `q`，跨前置不阻断并返回 `unmet_prerequisites`，不暴露 `pdf_storage_key` 或磁盘路径，严禁修改 `mastery_status`）。
+   - 实现 `POST/GET/DELETE /api/v1/papers/{paper_id}/pdf`：文件落盘 `<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`；通过 `anyio.to_thread.run_sync` 与 `ExitStack` 流式写入临时文件并原子 `os.replace`；限制 ≤ 50 MiB（`52_428_800` 字节，超限返回 `413 PAYLOAD_TOO_LARGE` 且无残留）；校验 `%PDF-` 魔数（空文件或非法文件返回 `422 VALIDATION_ERROR` 且不覆盖旧文件）；`GET` 固定返回 `Content-Type: application/pdf`、`Content-Disposition: inline; filename="..."`（中文文件名含 `filename*=UTF-8''...`）与 `X-Content-Type-Options: nosniff`；替换/删除 PDF 或删除文献同步清理磁盘旧文件。
+6. **既有路由与中间件 `backend/app/routers/overview.py`、`backend/app/routers/tree.py`、`backend/app/main.py`**：
+   - `GET /api/v1/health` 更新为 `app_version: "0.2.0"`、`api_version: "1.1"`、`db_schema_version: 2`。
+   - `GET /api/v1/nodes/{node_id}` 扩展返回 `note_md`、`note_updated_at`、`linked_papers`（按 `updated_at DESC` 排序）。
+   - 新增 `PUT /api/v1/nodes/{node_id}/note`（upsert，严禁修改 `mastery_status`）。
+   - `main.py` 注册 `papers` 路由并扩展 `BodyLimit`：覆盖 `PUT`（8 MiB）；对 `POST /api/v1/papers/{paper_id}/pdf` 放宽至 52 MiB 原始请求体上限（给 multipart 边界预留空间，超限直接返回 `413 PAYLOAD_TOO_LARGE`）。
+   - 核对 `backend/app/services/tree.py`：`replace` 导入通过 `ON CONFLICT(id) DO UPDATE` 原位更新保留节点、仅删除导入包中不存在的节点，保留节点 `node_notes` 不被级联删除，被删节点的 `papers` / `weekly_goals` / `focus_sessions` 外键自动置为 `null`。
+7. **测试 `backend/tests/test_api.py`、`backend/tests/test_m2_step1.py`**：同步 M1 既有断言至 schema v2 / v2 种子格式，并新增 7 项 M2 Step 1 测试用例。
+
+### 测试报告
+
+- 环境：Ubuntu，Python 3.14.4，pytest 9.2.0，ruff 0.17.8，python-multipart 0.0.37。工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`。
+- 执行命令与退出码：
+  - `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/pytest -v backend/tests --tb=short` → 退出码 `0`（34 passed, 1 warning in 5.10s；每例独立 `tmp_path`）
+  - `backend/.venv/bin/ruff check backend/app backend/tests` → 退出码 `0`（`All checks passed!`）
+  - `backend/.venv/bin/pip check` → 退出码 `0`（`No broken requirements found.`）
+  - `git diff --check` → 退出码 `0`
+- 首轮修正记录：初跑 `test_m2_step1.py` 存在 2 处测试夹具 SQL 占位符个数笔误（`daily_tasks` 12 列 / `weekly_goals` 10 列），`ruff` 检出 3 处规范问题（`B008` `File(...)` 改为 `Annotated[UploadFile, File()]`，`ASYNC230`/`SIM115` 改为 `ExitStack` + `anyio.to_thread.run_sync`）；修复后全量通过。
+
+| 文件 | 收集 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|---:|
+| `backend/tests/test_api.py` | 23 | 23 | 0 | 0 |
+| `backend/tests/test_m2_step1.py` | 7 | 7 | 0 | 0 |
+| `backend/tests/test_start.py` | 4 | 4 | 0 | 0 |
+| **合计** | **34** | **34** | **0** | **0** |
+
+### 已知问题、未验证项与风险
+
+- 存在 1 条既有 `StarletteDeprecationWarning`（httpx 与 `starlette.testclient` 适配弃用提示）。
+- `BodyLimit` 对 PDF 上传的原始 multipart 请求体上限设为 `52 MiB`，服务层对实际文件字节数执行精确 `50 MiB (52,428,800 B)` 上限；极端情况下若 multipart 额外表单头超过 `2 MiB` 会由中间件提前返回 `413`。
+- 尚未与 `M2-FE-1` 真实前端联调，未验证 `pdfjs-dist` 浏览端渲染、iPad Chrome 触控缩放/新标签打开 PDF 及 Tailscale Serve 代理下的响应行为。
+- Step 2 接口（`weekly-goals`、`focus-sessions`、`reflections`、`analytics/learning`）及 `export/data` v1.1 扩展留待 `M2-BE-2` 实现。
+
+### 启动方式与人工验收建议
+
+在工作区根目录使用独立临时目录启动：
+
+```bash
+WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
+```
+
+- [ ] `GET /api/v1/health` 返回 `app_version: "0.2.0"`、`api_version: "1.1"`、`db_schema_version: 2`、`node_count: 32`。
+- [ ] 使用旧 M1 数据库副本启动确认数据与进度完整保留、不被新种子覆盖且自动升至 schema v2。
+- [ ] 读写节点 Markdown/LaTeX 笔记并核对 `mastery_status` 不变；执行 `replace` 导入确认保留节点笔记未丢失。
+- [ ] 创建文献并关联未掌握前置节点，上传合法 PDF 后检查响应头、替换旧文件、删除 PDF/文献后检查 `<WINTER_DATA_DIR>/uploads/pdfs/` 无残余文件。
+
+请协调会话安排全新独立 Antigravity（agy）只读会话对 Step 1（`M2-BE-1` / `M2-FE-1`）执行快速复审。
