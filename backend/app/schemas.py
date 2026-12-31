@@ -11,6 +11,7 @@ from pydantic import (
     StringConstraints,
     TypeAdapter,
     create_model,
+    model_validator,
 )
 
 
@@ -59,6 +60,10 @@ Order = Annotated[int, Field(ge=-2147483648, le=2147483647)]
 Minutes = Annotated[int, Field(ge=0, le=2147483647)]
 Items = Annotated[list[Text], Field(max_length=500)]
 ReadingStatus = Literal["unread", "reading", "read"]
+GoalStatus = Literal["active", "completed", "archived"]
+FocusMode = Literal["pomodoro", "stopwatch"]
+FocusStatus = Literal["running", "completed", "cancelled"]
+ReflectionPeriod = Literal["daily", "weekly"]
 SourceUrl = Annotated[
     str, Field(max_length=16000, pattern=r"^(https?://\S+|)$"), AfterValidator(url)
 ]
@@ -165,6 +170,41 @@ class Paper(MarkdownInput):
     tags: Tags = []
 
 
+class WeeklyGoal(Input):
+    week_start: Day
+    title: Text
+    target_minutes: Minutes = 0
+    node_id: ID | None = None
+    status: GoalStatus = "active"
+    note: str = ""
+    sort_order: Order = 0
+
+
+class FocusStart(Input):
+    mode: FocusMode
+    planned_minutes: Annotated[int, Field(ge=1, le=180)] | None = None
+    node_id: ID | None = None
+    task_id: ID | None = None
+    note: str = ""
+
+    @model_validator(mode="after")
+    def validate_planned_minutes(self):
+        if self.mode == "pomodoro" and self.planned_minutes is None:
+            raise ValueError("番茄钟模式必须设置计划时长（1..180 分钟）")
+        return self
+
+
+class FocusFinish(Input):
+    study_date: Day | None = None
+    duration_minutes: Annotated[int, Field(ge=1, le=1440)] | None = None
+    summary: str | None = None
+
+
+class ReflectionInput(MarkdownInput):
+    content_md: Markdown
+    mood: Annotated[str, Field(max_length=64)] = ""
+
+
 def partial(model, base=Input):
     # Missing fields are excluded on dump. Explicit null still requires a nullable type.
     return create_model(
@@ -177,3 +217,4 @@ def partial(model, base=Input):
 NodePatch = partial(Node)
 TaskPatch = partial(Task)
 PaperPatch = partial(Paper, base=MarkdownInput)
+WeeklyGoalPatch = partial(WeeklyGoal)

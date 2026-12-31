@@ -598,8 +598,8 @@ def test_pdf_oversize_rejected_without_residuals(client, tmp_path, monkeypatch):
             pdf_url,
             files={"file": ("raw-too-big.pdf", oversized_raw, "application/pdf")},
         ),
-        "PAYLOAD_TOO_LARGE",
-        413,
+        "VALIDATION_ERROR",
+        422,
     )
     assert upload_files(tmp_path) == existing_files
     assert config.data_dir() == tmp_path

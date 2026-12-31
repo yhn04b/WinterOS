@@ -4,6 +4,7 @@ from fastapi import APIRouter, Response
 
 from ..db import DB, now, version
 from ..schemas import Day
+from ..services import learning, papers
 from ..services.tree import read_tree, summary
 from .activity import logs, tasks
 
@@ -77,10 +78,20 @@ def export(db: DB, response: Response):
     )
     tree = read_tree(db)
     return dict(
-        export_version="1.0",
+        export_version="1.1",
         db_schema_version=version(db),
         exported_at=now(),
         tasks=tasks(db),
         study_logs=logs(db)["items"],
+        node_notes=[
+            dict(r)
+            for r in db.execute(
+                "SELECT node_id, content_md, updated_at FROM node_notes ORDER BY node_id"
+            )
+        ],
+        papers=papers.list_papers(db),
+        weekly_goals=learning.list_weekly_goals(db),
+        focus_sessions=learning.list_focus_sessions(db),
+        reflections=learning.list_reflections(db),
         **{k: tree[k] for k in ("domains", "nodes", "edges")},
     )
