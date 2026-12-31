@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M1-FE-R2 前端预审为 `CONDITIONAL PASS`（`M1-P1-001` 已解决，P0=0/P1=0；仅剩 `M1-P2-004` 一项 P2：旧写入错误覆盖新查询错误），正式集成复审为 `BLOCKED`（尚未集成 R2）。已安排 Codex 在 `dev/frontend` 补修该 P2 后一次性执行 `M1-INT-R2` 重新集成与全新只读正式复审。暂停 M2，不得提前合入 main。**
+**当前阶段：V1 / M1-R2 已完成正式重新集成与全栈隔离回归，待全新只读 Codex（`gpt-6.3-astra`）大环节正式复审。新路线 D-009 已落盘。暂停 M2，不得提前合入 main。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。每个里程碑完成后须经独立 Codex（`gpt-6.3-astra`）只读审查、修复并经用户人工体验和验收后，再进入下一里程碑。
 
@@ -15,8 +15,8 @@
 | M1-BE-R1 | M1 后端返修：PATCH 语义验证、`--dev` 端口导出、教学前置拆分 | 已解决（R1 独立复审确认） | Codex（`dev/backend`） | API v1.0；交接 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`（实现 `65295cfd0dbfc1f01d80fd1af8d8b5ae1c910915`）；当前无后端业务返修要求。R1 独立前台重跑 `pytest` 27/27 通过，后台并行曾现一次默认端口 SIGINT 等待超时风险需后续观察 |
 | M1-FE-R1 | M1 前端返修：局部 PATCH、筛选刷新、截断显示、代理、触控热区、防乱序 | 复审未通过（转 R2 返修） | Antigravity 前端（`dev/frontend`） | API v1.0；交接 `96afd422d9ca3d7394c826bce8c800a3b677147c`（实现 `e63de1829043365385a791032519bbf85cd22d0f`）；`M1-P1-001` 与 `M1-P2-004` 部分解决，转 `M1-FE-R2` |
 | M1-INT-R1 | M1 R1 重新集成、隔离回归验证与独立 Codex 只读复审 | 复审未通过（待 R2 返修） | 协调会话 + 独立 Codex 工程复审 | 目标 R1 `ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（代码 `a3b10ce9e769b64caab3e799de619936ef7744cd`）；结论 **FAIL**（5 已解决、2 部分解决，无新增独立编号；精确模型标识由调用方核实） |
-| M1-FE-R2 | M1 小范围前端 R2 返修：多行条目快照对比、写后刷新最新条件与错误提示分离 | 预审有条件通过，P2 补修待转发（等待回执） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-008） | API v1.0；首轮交付 `bcfaa72c9d81a63123e10f4722825e72d3a4e31b`（实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055`）；预审确认 `M1-P1-001` 已解决，剩余 `M1-P2-004` 列表加载错误与写入操作错误分离待补修 |
-| M1-INT-R2 | M1 R2 重新集成、回归验证与全新只读 Codex 独立复审 | 草拟 | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 等待 `M1-FE-R2` 交付回执；禁止提前合入 `main`、暂停 M2 |
+| M1-FE-R2 | M1 小范围前端 R2 返修：多行条目快照对比、写后刷新最新条件与错误提示分离 | 待正式复审 | Codex（`worktrees/frontend` / `dev/frontend`） | API v1.0；最终交接 `42325bfbe7282761dc9680abae9014ebe80cc0db`（首轮实现 `0651c0051498f9dd2ee4db8f4799b08f5c07d055` / P2 补修实现 `44c21070b705ac83acad8bda1d5745462d342a8b`），已合入 `020d2b0f256186db5bea10bb63974b5ac729237e` |
+| M1-INT-R2 | M1 R2 重新集成、回归验证与全新只读 Codex 独立复审 | 待全新只读 Codex 正式复审 | 协调会话 + 独立 Codex（`gpt-6.3-astra`）工程复审 | 复审目标 R2 `1be71bf5850ebc04d17e3074f4764e501b9524ae`（代码 `020d2b0f256186db5bea10bb63974b5ac729237e`）；禁止提前合入 `main`、暂停 M2 |
 
 ---
 
@@ -80,13 +80,13 @@
 
 | 缺陷编号 | 级别 | 责任方 | 证据位置 | 状态 | 验收条件 |
 |---|---|---|---|---|---|
-| M1-P1-001 | P1 | 前端主责 / 后端配合（R2 返修交由 Codex，依 D-008） | `NodeFormModal.tsx:96,122-129,236-250`（`bcfaa72`） | 预审确认已解决（待正式集成复审） | 多行条目初始文本快照修复通过，仅改标题/无改动保存/只改单一教学数组均通过，独立 `probe.test.tsx` 在 R1 失败、R2 通过 |
+| M1-P1-001 | P1 | 前端主责 / 后端配合（R2 返修由 Codex 完成） | `NodeFormModal.tsx:96,122-129,236-250`（`42325bf`） | 已返修，待 R2 正式复审 | 多行条目初始文本快照修复通过（预审 `probe.test.tsx` 已通过），单源实测 `learning_topics: ["one\ntwo", "three"]` 仅改标题保持原样，待全新只读 Codex 正式复审确认 |
 | M1-P1-002 | P1 | 前端 | `TasksPage.tsx:130-160` | 已解决（R1 独立复审确认） | 普通完成、取消完成、最后一条退出筛选和提醒测试通过；交叉延迟操作见 `M1-P2-004` |
 | M1-P1-003 | P1 | 前端 | `StudyLogsPage.tsx:25,56-77,179-205` | 已解决（R1 独立复审确认） | 显示条数与全部匹配分钟分开，达到上限时正确提示 |
 | M1-P2-001 | P2 | 前端主责 / 后端配合 | `scripts/start.sh:40-43`、`frontend/vite.config.ts:8-20` | 已解决（R1 独立复审确认） | 默认及自定义端口配置、启动夹具测试通过 |
 | M1-P2-002 | P2 | 前端 | `TasksPage.tsx:241,249,452,481,500,510,521,535,547,556` | 已解决（R1 独立复审确认） | 核心操作声明最小 `44×44`，组件断言通过，真机待验 |
 | M1-P2-003 | P2 | 协调者定方案 / 后端改 | `backend/app/data/bci_seed_tree.json:215-216,487-488` | 已解决（R1 独立复审确认；教学复核 PASS） | 纸笔必做与编程选做分开，明确工具前置；种子测试在 R0 失败、R1 通过 |
-| M1-P2-004 | P2 | 前端（R2 返修交由 Codex，依 D-008） | `TasksPage.tsx:108,164,184,358`；关联核查 `StudyLogsPage.tsx:88,124`（`bcfaa72`） | 部分解决（剩余 P2 补修中） | 写后按最新筛选重查已解决（`all → todo → done → done`）；预审独立 `lateerror.test.tsx` 复现 `TasksPage.tsx` 晚到 PATCH 失败覆盖当前 GET 失败提示。补修分离 `loadError` 与 `actionError` 并关联加固 `StudyLogsPage.tsx:88,124` |
+| M1-P2-004 | P2 | 前端（R2 返修由 Codex 完成） | `TasksPage.tsx`、`StudyLogsPage.tsx`、`KnowledgeTreePage.tsx`、`StatusBadges.tsx`（`42325bf`） | 已返修，待 R2 正式复审 | 已修复写后重查最新条件及拆分 `loadError` / `actionError`（`lateerror.test.tsx` 先红 0/5 后绿 5/5），待全新只读 Codex 正式复审确认 |
 
 > 重复学习记录说明：同一内容两次 `POST /api/v1/study-logs` 返回 `201` 属预期（两次真实学习），不按内容去重；前端须核查提交中禁用按钮防重复点击，弱网响应丢失重复提交纳入人工验收核对。
 
