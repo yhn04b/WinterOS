@@ -38,4 +38,10 @@
 4. **开发联调代理对齐**：`scripts/start.sh --dev` 导出 `WINTER_PORT`（默认 `8000`），`frontend/vite.config.ts` 读取 `process.env.WINTER_PORT || '8000'`，前端源码仍严格使用相对路径 `/api/v1`。
 5. **`M1-P2-003` 教学内容修订方案（教学审查结论）**：`math_linear_algebra` 与 `eeg_channels` 维持原前置集合（`[]` 与 `["dsp_sample"]`），不将核心必学节点挂到 `recommended` 工具节点上；将两节点 `practice_tasks` 明确拆分为「纸笔必做练习」与「可选编程/绘图核对（标明建议前置节点）」，继续保持允许提前学习及 8 领域 / 32 节点 / 47 边结构不变。
 
+## D-008 · 2026-12-31 · 已确认
+
+确立审查后返修归属与独立性红线：
+1. **审查后返修统一交由 Codex 执行**：自 M1 R2 起，独立工程审查或复审发现的代码问题（含前端与后端）统一由 **Codex** 执行返修。前端返修须在 `worktrees/frontend`（分支 `dev/frontend`）进行，仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；后端返修须在 `worktrees/backend`（分支 `dev/backend`）进行，仅修改 `backend/**`、`scripts/start.sh` 与 `docs/handoff/backend.md`；严禁跨工作区越界修改。
+2. **审查独立性不变**：独立工程审查/复审仍须新开**全新只读 Codex（`gpt-6.3-astra`）会话**，不得复用开发或返修会话。若 Codex 审查不可用，仍须先暂停并向用户汇报，未经用户明确确认不得自动切换其他审查模型。教学内容审查继续由主仓库协调会话负责。
+
 后续每项记录日期、状态、背景、选项、选择依据、影响、替代或撤销条件。

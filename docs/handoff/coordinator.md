@@ -83,3 +83,16 @@
   - 后端：`backend/.venv/bin/pytest -v backend/tests --tb=short` 退出码 `0`（`test_api.py` 23/23、`test_start.py` 4/4，1 条 Starlette/httpx 弃用警告）。
   - 真实联调：单源 `./scripts/start.sh`（`18092`）A1–A9b 全通（含双客户端交叉 PATCH、105 条日志截断与导出、环检测回滚、重启持久化与端口释放）；真实 `--dev`（`WINTER_PORT=18093`）Vite 代理（`5173`）转发 `/api/v1/health` 与 `/api/v1/tasks` 均 200，`SIGINT` 释放双端口。
 - **审查红线**：由全新只读 Codex（`gpt-6.3-astra`）会话复审 `git diff 1216ddd708403157798037d1af64ed93d92f9948..ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`；调用方核实精确模型标识；若 Codex 不可用必须先暂停并向用户汇报，未经确认不得切换其他模型。**暂停 M2，不得提前合入 main，禁止 git push。**
+
+## 2026-12-31 · M1-INT-R1 复审结论与 M1-FE-R2 / M1-INT-R2 派单（等待回执）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M1-INT-R1` 复审未通过（待 R2 返修）；`M1-FE-R2` **待转发（等待回执）**｜主仓库协调会话
+- **R1 独立工程复审结果**（来源：`/home/canjia/Documents/ChatGPT/Winter-OS-M1-R1-Review-AGY.md`）：
+  - 复审目标 R1：`ca06b22dcf5c9dfac57c3e5f00181e1943cb3e09`（`worktrees/integration` 当前保持干净不动，R0 为 `1216ddd708403157798037d1af64ed93d92f9948`）
+  - 结论：**FAIL**（5 项已解决：`M1-P1-002`、`M1-P1-003`、`M1-P2-001`、`M1-P2-002`、`M1-P2-003`；2 项部分解决：`M1-P1-001`、`M1-P2-004`；剩余 P0=0、P1=1、P2=1，无新增独立编号，无后端业务返修要求）。精确模型标识由调用方核实。
+  - 独立复审测试证据（与协调者冒烟分开记录）：后台并行首跑 `pytest` 26/27（默认端口 `--dev` SIGINT 退出等待超时，R0 同样出现，原因未完全确定）；独立前台重跑 `pytest` 27/27 通过（1 条弃用警告）；前端 `npm test` 7 文件 36/36 通过、`npm run build` 通过；补充临时测试 `probe.test.tsx` 与 `race.test.tsx` 均失败并精准复现两个剩余问题。未独立执行真实浏览器 E2E、iPad 真机、Tailscale Serve 或弱网响应丢失验证。
+- **新协作决策（D-008）**：自 M1 R2 起，独立工程审查/复审后的代码返修（含前端与后端）统一由 **Codex** 在对应工作区执行（前端返修在 `worktrees/frontend` / `dev/frontend`，仅改 `frontend/**` 与 `docs/handoff/antigravity.md`）；独立工程复审仍须新开**全新只读 Codex（`gpt-6.3-astra`）会话**，不得复用返修会话。
+- **派单信息**：
+  - `M1-FE-R2`：起点 `96afd422d9ca3d7394c826bce8c800a3b677147c`，先用 `git merge --no-ff <本条提交完整40位哈希>` 同步；要求**先红后绿**，完成 `M1-P1-001` 与 `M1-P2-004`（含关联检查 `StudyLogsPage.tsx:118-120`）。
+  - `M1-INT-R2`：草拟，待 `M1-FE-R2` 交付回执后重新集成并安排全新只读 Codex 复审。
+- **真实状态 / 红线**：本会话无法直接操作 Codex 会话，派单状态为**待用户转发（等待回执）**。**暂停 M2，不得提前合入 main，禁止 git push。**
