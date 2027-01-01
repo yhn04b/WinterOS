@@ -1,5 +1,7 @@
-// @ts-expect-error Node built-ins are available in Vitest, outside the browser typings.
-import { readFileSync } from 'node:fs';
+// @ts-expect-error Node types are absent from the browser project.
+import { readFileSync } from "node:fs";
+// @ts-expect-error Node types are absent from the browser project.
+import { fileURLToPath, URL as NodeURL } from "node:url";
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -604,7 +606,7 @@ describe('KnowledgeTreePage', () => {
   });
 
   it('M2-UX1-R1-P2-1: clips horizontal overflow on html and body for sticky bars', () => {
-    const globalCss: string = readFileSync("src/index.css", "utf8");
+    const globalCss: string = readFileSync(fileURLToPath(new NodeURL("../index.css", import.meta.url)), "utf8");
     const rule = globalCss.match(/\bhtml\s*,\s*body\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/overflow-x\s*:\s*clip\b/);
     expect(rule).not.toMatch(/overflow-x\s*:\s*hidden\b/);
