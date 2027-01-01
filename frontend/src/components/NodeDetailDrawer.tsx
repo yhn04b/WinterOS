@@ -298,7 +298,7 @@ export function NodeDetailDrawer({
   const retryLoad = () => setRetryTick((tick) => tick + 1);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-5">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
@@ -311,9 +311,7 @@ export function NodeDetailDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="知识节点详情"
-        className={`relative z-10 flex h-full w-full flex-col bg-white shadow-2xl transition-[max-width] ${
-          noteViewMode === 'split' ? 'max-w-[560px] lg:max-w-[820px]' : 'max-w-[560px]'
-        }`}
+        className="relative z-10 flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl md:h-[88dvh] md:w-[92vw] lg:h-[72dvh] lg:w-[68vw]"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
