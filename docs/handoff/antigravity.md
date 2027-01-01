@@ -569,3 +569,6 @@ b237aad 固定遮罩用 !m-0 覆盖父层 space-y-5。类型检查、构建、97
 
 ## M3-FE-R1 待独立复审
 基线 0c01ce0。修复 PDF 斜滑、多指与取消，按需加载阅读器（独立块 8.21 kB），加强恢复摘要校验、触控下载，新增滑动测试并扩展周日周与专注预选断言。frontend 下 npm run typecheck、npm run test（99 通过）、npm run build、git diff --check 通过。仍有大块警告，npm run dev 人工检查 iPad 取消、多指、备份异常及真实恢复，真机未验证。
+
+## M3-FE-R2 待复审
+首次阅读器失败局部关闭，重开重新创建 lazy，粗指针按钮、链接和选项标签最小 44px，超 600ms 长按不翻页，双指清空起点。frontend 下 npm run typecheck、npm run test（100 通过）、npm run build、git diff --check 通过，仍有大块告警。npm run dev 检查断网开 PDF、恢复网络重试、iPad 长按双指，真机和浏览器模块缓存失败未实测，测试模拟子组件异常。
