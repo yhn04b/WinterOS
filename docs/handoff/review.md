@@ -485,3 +485,27 @@
   - 跨类型探针 A/B/C：R4 上 A/B 通过、C 复现 `M2-INT-R4-P2-001`。
 - **证据边界**：未在真实浏览器或 iPad Chrome 上做人工交互，未连接真实数据库，未覆盖 Tailscale Serve HTTPS；本次由用户授权备选审查模型执行。
 - **放行意见**：M2 全量自动化回归 **154/154** 通过，工程复审与教学内容复核均已放行，正式进入 **M2 人工体验与验收阶段**。**仍须等待用户人工验收及明确授权后再合入 `main` 和进入 M3；禁止 `git push`。**
+
+## 2027-01-01 · `M2-FE-UX1` 独立只读 Antigravity（agy）快速复审结论 · `CONDITIONAL PASS`
+
+- **日期 / 任务 ID / 裁定**：2027-01-01｜`M2-FE-UX1`｜**`CONDITIONAL PASS`（P0=0 / P1=0 / P2=3）**
+- **复审目标与范围核验**：
+  - 工作区：`/home/canjia/Projects/Winter-OS/worktrees/integration`（分支 `integration`）
+  - 审查对象：`6dc0b358823991358c7227b24b61e8930f46fb8c`｜对比基线：`b79e529158e2bf2d4b9cfdf5d2b11d3c1057694f`（祖先校验通过）
+  - 变更范围：仅 6 个文件（业务改动严格限于 `TreeGraphView.tsx`、`KnowledgeTreePage.tsx`、`knowledgeTree.test.tsx`，其余为协调/交接文档），零后端/数据库/接口/脚本改动。
+- **已验证通过项**：
+  - 8 领域 4 阶段映射完整，自定义导入领域（每 2 个一组）与孤立节点（`stage_other`）降级不丢节点；
+  - 「只看寒假主线（核心必学）」以 `priorityFilter === 'core'` 为单一数据源，双向同步无冲突；
+  - 卡片主体 `<button>` 与底部「查关系」/「取消聚焦」`<button>` 为同级兄弟节点，无嵌套 `<button>` 且事件分离；
+  - 「可开始」徽章与「建议先看 N 项」温和提示不锁死点击，零 API 写入调用；
+  - 安全扫描：运行时源码零硬编码主机/IP/CDN、零 `rehype-raw`，`git diff --check` 退出码 `0`。
+- **3 项非阻断 P2 问题**：
+  1. **`M2-UX1-P2-1`**：`TreeGraphView.tsx:211-225` — 切换筛选隐藏已聚焦节点后，仅由派生值屏蔽未清除 `focusedNodeId`；关闭「只看寒假主线」/清除筛选时旧聚焦关系条会「幽灵复活」（已在 `/tmp` 探针中动态复现）。删除已聚焦节点同样会滞留 ID。
+  2. **`M2-UX1-P2-2`**：`TreeGraphView.tsx:343-348` 与既有 `Layout.tsx:61`（`overflow-x-hidden`）及 `Layout.tsx:149`（`sticky top-0 z-30 lg:hidden`）— `overflow-x-hidden` 会导致后代 `position: sticky` 在真实浏览器失效；改用 `overflow-x-clip` 后 `<lg`（iPad 竖屏）关系条需匹配顶栏偏移防遮挡。
+  3. **`M2-UX1-P2-3`**：`TreeGraphView.tsx:376-431` — 吸顶关系条双列 Grid 子项缺 `min-w-0`（超长自定义标题可能撑宽列宽），跳转按钮建议补 `min-w-[44px]` 兜底极短标题热区。
+- **独立动态验证摘要**（`/tmp` 隔离副本，`trap EXIT` 清理，审查前后原工作区干净）：
+  - `npm run typecheck`：退出码 `0`；
+  - `npm run test`：退出码 `0` — **`14 passed (14)` / `94 passed (94)`**（含 `knowledgeTree.test.tsx` `20/20`，0 failed / 0 skipped）；
+  - `npm run build`：退出码 `0`（`✓ built in 2.23s`，保留既有 >500 kB chunk 提示）；
+  - 临时聚焦探针：探针 2 通过（点「查关系」不弹抽屉、切列表再切回清空聚焦），探针 1 复现 `M2-UX1-P2-1`。
+- **未验证项**：真实桌面浏览器与真机 iPad Chrome 视觉/滚动/吸顶/触控手感、真实 FastAPI+SQLite 后端 32/47 种子数据联调。
