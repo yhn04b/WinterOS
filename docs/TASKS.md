@@ -37,7 +37,7 @@
 | M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待验收（复审放行） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
 | M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待验收（`CONDITIONAL PASS` 放行：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；已出具 M2 四件套待用户人工验收 |
 | M2-FE-UX1 | 科研知识树「通俗学习路线图」可视化重做（阶段闯关地图 + 寒假主线聚焦 + 按需高亮前后置，取代 47 线蜘蛛网画布） | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 3 项小 P2 可选顺手收口或留待 M3） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端/接口改动）；交接 `6d3d328f162a89bc21283e6da9042f534576b92d`（实现 `514560e1cee1610b34bb4e3f47a2adee5682c001`）；集成目标 `6dc0b358823991358c7227b24b61e8930f46fb8c`；94/94 通过 |
-| M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；先红后绿补测；Vitest + typecheck + build + 安全扫描 |
+| M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 待审查（已集成 `390a664`，待全新只读 agy 快速复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；交接 `1521efbe44dc6e3864305d16d8e8014d54bee910`（实现 `4409ae8005a38b2542709bf5d256581c76e05d36`）；集成目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；96/96 通过 |
 
 ---
 
@@ -537,7 +537,7 @@
 
 ### `M2-FE-UX1-R1` · 路线图 3 项小 P2 极小范围收口（Antigravity 前端 · `worktrees/frontend` · 分支 `dev/frontend`）
 
-- **当前状态**：待转发（等待回执）
+- **当前状态**：待审查（已集成至 `integration` `390a6642c1bf748ce20bcc69e08d49de5fec79b3`，待全新只读 agy 快速复审）
 - **起点提交**：`6d3d328f162a89bc21283e6da9042f534576b92d`（确认 `worktrees/frontend` 干净后执行 `git merge --no-ff <本次main派发完整40位哈希>`；严禁 `reset`/`rebase`/`git push`）
 - **允许改动路径**：`frontend/**`、`docs/handoff/antigravity.md`
 - **禁止改动路径**：`backend/**`、`scripts/**`、`docs/`（除 `docs/handoff/antigravity.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
