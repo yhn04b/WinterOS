@@ -348,3 +348,37 @@
 - **复审摘要**（目标 `174a943fc30991b8ef8006702069e76f2fd621e8`）：`M2-INT-P1-001`、`P2-003`、`P2-006`、`P2-007` 全部关闭（原 8 项缺陷全闭环，后端 65/65 零缺陷）；新增 2 项纯前端 P2（无数据库损坏）：`M2-INT-P2-008`（普通周一复盘删除期间切周）与 `M2-INT-P2-009`（新建普通周复盘保存期间切周）。
 - **备选路径授权记录**：Codex 额度已耗尽；按协作红线暂停汇报后，用户明确授权启用备选收官方案：由 **Antigravity 前端会话**（`worktrees/frontend` / `dev/frontend`，起点 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`）完成 `M2-FE-R4`，集成后交**全新只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 复审（严禁复用前端开发或协调会话）。
 - **下一步 / 红线**：等待用户将 `M2-FE-R4` 转发给 agy 前端会话并回传哈希；`M2-INT-R4` `PASS` 后立即出具 M2 四件套待用户人工验收与授权。**暂不合入 `main`，禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT-R4` 重新集成（待全新只读 Antigravity Claude Opus 5.5 正式复审）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜`M2-FE-R4` **待正式复审**；`M2-INT-R4` **待转发（等待回执）**｜主仓库协调会话
+- **已核实分支与完整哈希**：
+  - R3 目标 `M2-INT-R3`：`174a943fc30991b8ef8006702069e76f2fd621e8`（结论 `433c0871d1e86ae57376425a44ac45746bc724ec`）
+  - `M2-FE-R4`（`dev/frontend`）：交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`）
+  - `integration` 代码合并：`0c9495433093b16631757f234398c50dda75feae`（无冲突、零后端改动）
+  - `integration` **复审目标 `M2-INT-R4`**：`8fea9979601209bb98e1250fdaaa58754e7261f6`（已记录于 `docs/handoff/review.md`）
+- **协调者隔离验证摘要**（不替代独立正式复审证据）：
+  - 前端：`npm ci && npm run typecheck && npm run test && npm run build` 退出码 `0`（14 文件 / 89 passed）；
+  - 后端：临时 `WINTER_DATA_DIR` 下前台 `pytest -v backend/tests --tb=short` 退出码 `0`（65 passed, 1 warning，含 `test_start.py` 4/4）。
+- **下一步 / 红线**：等待用户新开**全新独立只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 正式复审（严禁复用前端开发会话或协调会话）；`PASS` 后立即出具 **M2 四件套**待用户人工验收与授权。**禁止 `git push`，暂不进入 M3。**
+
+## 2026-12-31 · `M2-INT-R4` `CONDITIONAL PASS` 放行 · 交付 M2 四件套（待用户人工验收与授权）
+
+- **日期 / 状态 / 负责方**：2026-12-31｜**待验收（工程复审 `CONDITIONAL PASS` 放行 + 教学内容复核 `PASS`）**｜主仓库协调会话
+- **最终关键哈希**：
+  - `integration` 复审代码目标 `M2-INT-R4`：`8fea9979601209bb98e1250fdaaa58754e7261f6`（合并 `0c9495433093b16631757f234398c50dda75feae`）
+  - `dev/backend`：`add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`｜`dev/frontend`：`1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`
+  - 教学内容复核（协调会话）：**`PASS`**（`bci_seed_tree.json` 与 `docs/seeds/bci_freshman_gpt_v2.json` 逐字节一致）
+- **最终工程复审结果**：
+  - 全量自动化回归 **154/154 通过**（前端 14 文件 / 89 passed + 后端 `pytest` 65 passed 含 `test_start.py` 4 项）；
+  - `M2-INT-P1-001`、`P2-001..009` 共 10 项与 M1 原 8 项均已闭环无回归；
+  - 1 项非阻断 P2 留待 M3 收口：`M2-INT-R4-P2-001`（保存周复盘期间「周→日→周」快速往返时历史列表暂缺其他周，不丢数据、刷新恢复）。
+- **停止条件**：已向用户交付 M2 四件套（测试报告、已知问题、启动方式、人工验收清单）。**未经用户人工验收与明确授权，不得将 `integration` 合入 `main`，不得推送远程，暂不启动 M3。**
+
+## 2027-01-01 · 派发 `M2-FE-UX1`（科研知识树「通俗学习路线图」可视化重做）
+
+- **日期 / 状态 / 负责方**：2027-01-01｜**待转发（等待回执）**｜Antigravity 前端（`worktrees/frontend` / `dev/frontend`）
+- **需求来源**：用户在 M2 人工验收体验期间反馈原知识树 DAG 图谱过于复杂，希望改用更通俗易懂的图表形式展示。
+- **范围与边界**：纯前端体验优化（`frontend/**` 与 `docs/handoff/antigravity.md`），零后端/数据库/共享接口变更（维持 `API v1.1`），不引入新第三方图表库；起点提交 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`。
+- **重做要点**：4 阶段闯关式学习路线图（内置 8 领域映射 + 自定义导入领域通用降级）、自然滚动免缩放拖拽、「只看寒假主线」一键开关与绿色「可开始」徽章、告别 47 条交叉连线改为按需聚焦高亮直接前置/后续并支持关系条跳转、默认路线图视图 + 保留列表视图与 `NodeDetailDrawer` 10 项教学详情体验、iPad Chrome 触控热区 ≥ `44×44px`。
+- **后续流程**：前端交付回执 → 协调会话集成至 `worktrees/integration` → 全新只读 Antigravity（agy）会话快速复审 → 提交用户继续 M2 人工验收与合入授权。**严禁 `git push`，暂不进入 M3。**
