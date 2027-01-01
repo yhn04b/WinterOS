@@ -395,3 +395,12 @@
   - 在 `worktrees/integration/frontend` 执行 `npm run typecheck && npm run test && npm run build`，退出码 `0`（14 文件 / 94 passed，`✓ built in 2.23s`，保留既有 >500 kB chunk 提示）。
   - 核验 `worktrees/integration` 工作区干净，未推送远端。
 - **下一步**：新开**全新独立只读 Antigravity（agy）会话**快速复审 `6dc0b358823991358c7227b24b61e8930f46fb8c`（对比 `b79e529158e2bf2d4b9cfdf5d2b11d3c1057694f`）；通过后继续 M2 人工体验验收与授权。**严禁 `git push`，暂不进入 M3。**
+
+## 2027-01-01 · `M2-FE-UX1` 快速复审结论 · `CONDITIONAL PASS`
+
+- **日期 / 状态 / 负责方**：2027-01-01｜**待验收（快速复审 `CONDITIONAL PASS`：P0=0 / P1=0 / P2=3）**｜主仓库协调会话 + 全新独立只读 Antigravity（agy）复审会话
+- **复审目标 / 基线**：`6dc0b358823991358c7227b24b61e8930f46fb8c`（基线 `b79e529158e2bf2d4b9cfdf5d2b11d3c1057694f`）
+- **实测结果**：隔离 `/tmp` 副本 `typecheck` 退出码 `0`、Vitest `14 files / 94 passed`（含 `knowledgeTree.test.tsx` `20/20`）、`vite build` 退出码 `0`、安全扫描零命中；审查前后原工作区干净。
+- **3 项非阻断 P2**：`M2-UX1-P2-1`（筛选隐藏聚焦节点后清除筛选复活旧聚焦态，已动态复现）、`M2-UX1-P2-2`（`Layout.tsx:61` `overflow-x-hidden` 导致关系条无法吸顶，且 `<lg` 恢复后需防顶栏遮挡）、`M2-UX1-P2-3`（关系条双列 Grid 缺 `min-w-0`、跳转按钮补 `min-w-[44px]`）。
+- **结论记录**：已写入 `integration:docs/handoff/review.md`。
+- **下一步**：等待用户选择——① 先启动体验新版「学习路线图」，满意后将 3 项小 P2 留待 M3 收口并继续 M2 验收合入；② 顺手派 `M2-FE-UX1-R1` 一次性修完 3 项 P2 后再体验。**严禁 `git push`，暂不进入 M3。**
