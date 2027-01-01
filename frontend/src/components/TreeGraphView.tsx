@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -218,6 +218,12 @@ export function TreeGraphView({
 
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
+  useEffect(() => {
+    if (focusedNodeId && !nodeMap.has(focusedNodeId)) {
+      setFocusedNodeId(null);
+    }
+  }, [focusedNodeId, nodeMap]);
+
   const stages = useMemo(() => buildRoadmapStages(domains, nodes), [domains, nodes]);
 
   const activeFocusId =
@@ -344,7 +350,7 @@ export function TreeGraphView({
         <div
           role="region"
           aria-label="当前节点上下游关系"
-          className="sticky top-2 z-20 rounded-2xl border border-sky-200 bg-sky-50/95 p-3.5 shadow-md backdrop-blur sm:p-4"
+          className="lg:sticky lg:top-2 z-20 rounded-2xl border border-sky-200 bg-sky-50/95 p-3.5 shadow-md backdrop-blur sm:p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -374,7 +380,7 @@ export function TreeGraphView({
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
                 <ArrowUp className="h-3.5 w-3.5 text-amber-600" />
                 前置（{prereqNodes.length}）
@@ -390,7 +396,7 @@ export function TreeGraphView({
                         key={item.id}
                         type="button"
                         onClick={() => jumpToFocusNode(item.id)}
-                        className={`inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl border px-3 text-left text-xs font-medium transition-colors ${
+                        className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1.5 rounded-xl border px-3 text-left text-xs font-medium transition-colors ${
                           mastered
                             ? 'border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                             : 'border-dashed border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -405,7 +411,7 @@ export function TreeGraphView({
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
                 <ArrowDown className="h-3.5 w-3.5 text-sky-600" />
                 解锁后续（{dependentNodes.length}）
@@ -419,7 +425,7 @@ export function TreeGraphView({
                       key={item.id}
                       type="button"
                       onClick={() => jumpToFocusNode(item.id)}
-                      className="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-3 text-left text-xs font-medium text-sky-800 transition-colors hover:bg-sky-100"
+                      className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-3 text-left text-xs font-medium text-sky-800 transition-colors hover:bg-sky-100"
                     >
                       <span className="shrink-0 font-semibold">↓</span>
                       <span className="truncate">{item.title}</span>

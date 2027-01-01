@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Layout } from '../components/Layout';
 import { KnowledgeTreePage } from '../pages/KnowledgeTreePage';
 import {
   jsonResponse,
@@ -525,6 +526,153 @@ describe('KnowledgeTreePage', () => {
     await user.click(within(relationBar).getByRole('button', { name: '取消聚焦' }));
     expect(screen.queryByRole('region', { name: '当前节点上下游关系' })).not.toBeInTheDocument();
     expect(getCard('node_other').className).not.toContain('opacity-40');
+  });
+
+  it('M2-FE-UX1-R1 / M2-UX1-P2-1: clears focused node when filtered out so relation bar does not resurrect and clicking 查关系 does not open detail drawer', async () => {
+    const coreNode = {
+      ...mockNodeNumpy,
+      id: 'core_node',
+      title: '核心主线节点',
+      priority: 'core' as const,
+      prerequisite_ids: [],
+      unmet_prerequisites: [],
+    };
+    const advNode = {
+      ...mockNodeFft,
+      id: 'adv_node',
+      title: '进阶非核心节点',
+      priority: 'advanced' as const,
+      prerequisite_ids: ['core_node'],
+      unmet_prerequisites: [],
+    };
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('priority=core')) {
+        return jsonResponse({
+          ...mockTreeResponse,
+          nodes: [coreNode],
+          edges: [],
+        });
+      }
+      if (url.startsWith('/api/v1/tree')) {
+        return jsonResponse({
+          ...mockTreeResponse,
+          nodes: [coreNode, advNode],
+          edges: [{ source_id: 'core_node', target_id: 'adv_node' }],
+        });
+      }
+      return jsonResponse({});
+    });
+
+    const user = userEvent.setup();
+    render(<KnowledgeTreePage />);
+    expect(await screen.findByText('进阶非核心节点')).toBeInTheDocument();
+
+    const getCard = (id: string) =>
+      document.querySelector(`[data-node-card="true"][data-node-id="${id}"]`) as HTMLElement;
+
+    const advCard = getCard('adv_node');
+    await user.click(within(advCard).getByRole('button', { name: '查关系' }));
+
+    expect(screen.queryByRole('dialog', { name: '知识节点详情' })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).startsWith('/api/v1/nodes/'))).toBe(false);
+
+    const relationBar = screen.getByRole('region', { name: '当前节点上下游关系' });
+    expect(within(relationBar).getByText('正在查看关系：进阶非核心节点')).toBeInTheDocument();
+    expect(advCard).toHaveAttribute('data-relation-role', 'focused');
+
+    const coreToggle = screen.getByRole('button', { name: /只看寒假主线（核心必学）/ });
+    await user.click(coreToggle);
+    expect(coreToggle).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => {
+      expect(screen.queryByText('进阶非核心节点')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('region', { name: '当前节点上下游关系' })).not.toBeInTheDocument();
+
+    await user.click(coreToggle);
+    expect(coreToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await screen.findByText('进阶非核心节点')).toBeInTheDocument();
+
+    expect(screen.queryByRole('region', { name: '当前节点上下游关系' })).not.toBeInTheDocument();
+    expect(getCard('adv_node')).not.toHaveAttribute('data-relation-role');
+    expect(getCard('core_node')).not.toHaveAttribute('data-relation-role');
+    expect(getCard('adv_node').className).not.toContain('opacity-40');
+    expect(getCard('core_node').className).not.toContain('opacity-40');
+  });
+
+  it('M2-FE-UX1-R1 / M2-UX1-P2-2 & M2-UX1-P2-3: uses overflow-x-clip in Layout, desktop-only lg:sticky relation bar, min-w-0 grid columns, and min-w-[44px] jump buttons', async () => {
+    const prereqNode = {
+      ...mockNodeNumpy,
+      id: 'n_pre',
+      title: 'A',
+      priority: 'core' as const,
+      prerequisite_ids: [],
+      unmet_prerequisites: [],
+    };
+    const centerNode = {
+      ...mockNodeFft,
+      id: 'n_mid',
+      title: '核心中间节点',
+      priority: 'core' as const,
+      prerequisite_ids: ['n_pre'],
+      unmet_prerequisites: [],
+    };
+    const depNode = {
+      ...mockNodeFft,
+      id: 'n_dep',
+      title: 'B',
+      priority: 'core' as const,
+      prerequisite_ids: ['n_mid'],
+      unmet_prerequisites: [],
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).startsWith('/api/v1/tree')) {
+        return jsonResponse({
+          ...mockTreeResponse,
+          nodes: [prereqNode, centerNode, depNode],
+          edges: [
+            { source_id: 'n_pre', target_id: 'n_mid' },
+            { source_id: 'n_mid', target_id: 'n_dep' },
+          ],
+        });
+      }
+      return jsonResponse({});
+    });
+
+    const user = userEvent.setup();
+    const { container } = render(
+      <Layout currentRoute="tree" onNavigate={vi.fn()} health={null} healthError={false}>
+        <KnowledgeTreePage />
+      </Layout>,
+    );
+
+    expect(container.firstElementChild).toHaveClass('overflow-x-clip');
+    expect(container.firstElementChild).not.toHaveClass('overflow-x-hidden');
+
+    expect(await screen.findByText('核心中间节点')).toBeInTheDocument();
+    const centerCard = document.querySelector(
+      '[data-node-card="true"][data-node-id="n_mid"]',
+    ) as HTMLElement;
+    await user.click(within(centerCard).getByRole('button', { name: '查关系' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    const relationBar = screen.getByRole('region', { name: '当前节点上下游关系' });
+    expect(relationBar).toHaveClass('lg:sticky', 'lg:top-2', 'z-20');
+    expect(relationBar.classList.contains('sticky')).toBe(false);
+    expect(relationBar.classList.contains('top-2')).toBe(false);
+
+    const grid = relationBar.querySelector('.grid');
+    expect(grid).not.toBeNull();
+    expect(grid!.children[0]).toHaveClass('min-w-0');
+    expect(grid!.children[1]).toHaveClass('min-w-0');
+
+    const prereqBtn = within(relationBar).getByRole('button', { name: /↑\s*A/ });
+    const depBtn = within(relationBar).getByRole('button', { name: /↓\s*B/ });
+    expect(prereqBtn).toHaveClass('min-w-[44px]', 'min-h-[44px]');
+    expect(depBtn).toHaveClass('min-w-[44px]', 'min-h-[44px]');
   });
 });
 
