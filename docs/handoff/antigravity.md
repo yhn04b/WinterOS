@@ -548,3 +548,6 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 
 ## M2-FE-UX1-R3
 合并 c24b828，API v1.1。使用 node:url 按测试模块定位 CSS。根目录 --root frontend 和 frontend 内 vitest run knowledgeTree.test.tsx 均 23/23，typecheck 与 git diff --check 通过。未跑全量和真机。
+
+## M2-FE-UX2
+实现 ebb5283。节点详情桌面居中 68vw × 72dvh，平板 92vw × 88dvh，小屏留边。类型检查、构建、97 项测试及 diff 检查通过，构建提示大包。浏览器待验证滚动、关闭和嵌套操作。
