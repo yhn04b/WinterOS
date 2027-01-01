@@ -251,3 +251,6 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 
 ## M3-BE-R4 294e3d9
 基线 c32df48。下载仅在生成独立 ZIP 时独占，请求结束或异常退出清理临时目录。暂停 ASGI 响应体发送时 health 在一秒内返回 200，注入断连后确认目录移除。后端全测 70 passed 5.92s，TestClient 弃用提示一条，变更文件 Ruff 通过。启动同上，人工限速下载期间检查健康接口和取消后的临时目录。真实网络限速与进程强杀未测。
+
+## M3-BE-R5 a756d14
+基线 da4cec4。导出与恢复共用 1 GiB 数据量及 10000 附件上限，上传请求体另留 4 MiB，超限提示 1028 MiB。复用 1 MiB 分块验证 validate 和 restore 中间件接受上限数据加 ZIP 开销及表单、接受 1028 MiB、超一字节报 422。全测 71 passed 5.86s，TestClient 弃用提示一条，变更文件 Ruff 通过。隔离启动同上，人工验收建议用大包往返，未实际创建或上传 GiB 文件。
