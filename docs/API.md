@@ -657,3 +657,8 @@
 10. **PDF 安全校验与清理**：非 PDF 内容上传返回 `422 VALIDATION_ERROR`；>50 MiB 文件返回 `413 PAYLOAD_TOO_LARGE` 且无残留文件；合法 PDF 响应含 `Content-Type: application/pdf`、`Content-Disposition: inline`、`X-Content-Type-Options: nosniff`；替换/删除 PDF 或删除文献后磁盘旧文件被清理。
 11. **专注计时单实例与不改掌握**：已有 `running` 会话时再次 `start` 返回 `409 CONFLICT`；`finish` 自动写入 `study_logs` 并累加任务 `actual_minutes`，但绝不修改节点 `mastery_status`；`cancel` 不写入 `study_logs`。
 12. **Markdown XSS 防护**：节点笔记与文献摘要输入 `<script>alert(1)</script>` 或 `<img src=x onerror=alert(1)>` 时，前端渲染绝不产生可执行脚本或危险事件节点（禁用 `rehype-raw`）。
+
+## M3 完整备份（API v1.1 增量）
+
+- GET /api/v1/backup 下载 ZIP（SQLite 一致快照、PDF、带格式版本和 SHA-256 的清单），禁止缓存。
+- POST /api/v1/backup/validate 和 /api/v1/backup/restore 均为 multipart，字段 file。校验返回 {sha256:string,node_count:number,task_count:number,pdf_count:number}，恢复另传 sha256 和 confirm=RESTORE，重新校验并返回相同摘要。恢复前自动留存可找回的本机备份。写入防跨站，错误沿用既有格式。恢复后刷新页面。
