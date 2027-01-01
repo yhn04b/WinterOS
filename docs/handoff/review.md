@@ -509,3 +509,24 @@
   - `npm run build`：退出码 `0`（`✓ built in 2.23s`，保留既有 >500 kB chunk 提示）；
   - 临时聚焦探针：探针 2 通过（点「查关系」不弹抽屉、切列表再切回清空聚焦），探针 1 复现 `M2-UX1-P2-1`。
 - **未验证项**：真实桌面浏览器与真机 iPad Chrome 视觉/滚动/吸顶/触控手感、真实 FastAPI+SQLite 后端 32/47 种子数据联调。
+
+## 2027-01-01 · `M2-FE-UX1-R1` 独立只读 Antigravity（agy）快速复审结论 · `CONDITIONAL PASS`
+
+- **日期 / 任务 ID / 裁定**：2027-01-01｜`M2-FE-UX1-R1`｜**`CONDITIONAL PASS`（P0=0 / P1=0 / P2=1 非阻断）**
+- **复审目标与范围核验**：
+  - 工作区：`/home/canjia/Projects/Winter-OS/worktrees/integration`（分支 `integration`）
+  - 审查对象：`390a6642c1bf748ce20bcc69e08d49de5fec79b3`｜文档基线：`efe1b3759e1ee8aaafd79e500ced6e0da5cd5930`｜代码对比基线：`6dc0b358823991358c7227b24b61e8930f46fb8c`（祖先关系均通过）
+  - 变更范围：`6dc0b35..390a664` 共 7 文件（业务代码与测试仅 `TreeGraphView.tsx`、`Layout.tsx`、`knowledgeTree.test.tsx`，零后端/API/脚本改动）。
+- **原 3 项 P2 闭环核验**：
+  1. `M2-UX1-P2-1`（聚焦态防幽灵复活）：**已闭环**（`TreeGraphView.tsx:221-225` 补 `useEffect` 清理不可见聚焦态；基线反测精准捕获）。
+  2. `M2-UX1-P2-2`（吸顶关系条生效且防 iPad 竖屏遮挡）：**部分闭环**（`Layout.tsx:61` 已改为 `overflow-x-clip`，关系条已改为 `lg:sticky lg:top-2 z-20`；但全局 `index.css:6-8` 仍存在 `html, body { overflow-x: hidden; }`，见下方 `M2-UX1-R1-P2-1`）。
+  3. `M2-UX1-P2-3`（关系条 Grid 防撑宽与热区兜底）：**已闭环**（双列补 `min-w-0`，跳转按钮补 `min-w-[44px]`）。
+- **新增非阻断缺陷**：
+  - **`M2-UX1-R1-P2-1`（P2 · `frontend/src/index.css:6-8`）**：全局规则 `html, body { overflow-x: hidden; }` 会导致真实 Chrome/Safari 中所有后代 `position: sticky`（含桌面端关系条 `lg:sticky lg:top-2` 与 `<lg` 顶栏 `sticky top-0`）继续吸顶失效。建议 1 行将 `overflow-x: hidden;` 改为 `overflow-x: clip;`（不阻断核心功能，可顺手收口或留待 M3）。
+- **独立动态验证与基线反测摘要**（`/tmp` 隔离副本，`trap EXIT` 清理，审查前后 4 个工作区干净）：
+  - `npm run typecheck`：退出码 `0`；
+  - `npm run test`：退出码 `0` — **`14 passed (14)` / `96 passed (96)`**（含 `knowledgeTree.test.tsx` `22/22`，0 failed / 0 skipped）；
+  - `npm run build`：退出码 `0`（`✓ built in 2.20s`，保留既有 >500 kB chunk 提示）；
+  - 安全扫描：零硬编码主机/IP/CDN、零 `rehype-raw`、`git diff --check` 退出码 `0`；
+  - 基线反测（`6dc0b35` 覆写 R1 测试运行 `-t M2-FE-UX1-R1`）：退出码 `1`（2/2 精准失败，验证先红后绿有效）。
+- **未验证项**：真实桌面 Chrome 及真机 iPad Chrome 视觉/滚动吸顶/超长标题截断/触控手感，真实 FastAPI+SQLite 后端 32/47 种子数据联调。
