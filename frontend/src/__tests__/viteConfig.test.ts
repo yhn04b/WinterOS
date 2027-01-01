@@ -24,6 +24,10 @@ describe('M1-P2-001 vite.config.ts proxy target', () => {
     return viteConfig;
   }
 
+  it("preserves the original Host for restore Origin checks", () => {
+    expect(resolveConfig()).toMatchObject({server: {proxy: {"/api": {changeOrigin: false}}}});
+  });
+
   it('defaults /api proxy target to http://127.0.0.1:8000 when WINTER_PORT is unset', () => {
     delete process.env.WINTER_PORT;
     const cfg = resolveConfig() as {

@@ -11,6 +11,7 @@ interface Summary {
 export function Backup(){
   const [file,select]=useState<File>()
   const [summary,setSummary]=useState<Summary>()
+  const [cleanupPending,setCleanupPending]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   async function submit(){
@@ -30,6 +31,10 @@ export function Backup(){
       const result=await response.json()
       if(!response.ok)throw Error(result?.error?.message || result?.detail || '备份处理失败 HTTP '+response.status)
       if(summary && result?.sha256 !== summary.sha256)throw Error('恢复返回摘要异常，请刷新核对数据')
+      if(summary && result.cleanup_pending===true){
+        setCleanupPending(true)
+        return
+      }
       if(summary)window.location.reload()
       else if(result.sha256)setSummary(result)
       else throw Error('缺少备份摘要')
@@ -38,6 +43,7 @@ export function Backup(){
       setSummary(undefined)
     }finally{setBusy(false)}
   }
+  if(cleanupPending)return <p role="alert">恢复成功。请先重启 Winter OS 服务以完成清理，再刷新此页面。无需重复恢复。</p>
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
     <h2 className="font-bold">完整备份与恢复</h2>
     <p>包含数据库及 PDF。恢复前系统自动留存本机备份。</p>
