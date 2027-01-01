@@ -91,3 +91,96 @@ def test_link_failure(tmp_path, monkeypatch):
         )
         assert set(folder.iterdir()) & old == {unrelated}
         assert len(list(folder.iterdir())) == 3
+
+
+def test_cleanup_retry(tmp_path, monkeypatch):
+    from backend.app import backup
+
+    monkeypatch.setenv("WINTER_DATA_DIR", str(tmp_path))
+    url = "/api/v1/backup"
+    journal = tmp_path / ".restore.json"
+    with TestClient(app) as client:
+        files = {"file": ("test.zip", client.get(url).content)}
+        result = client.post(url + "/validate", files=files).json()
+        paper = client.post("/api/v1/papers", json={"title": "later"}).json()
+        assert client.post(
+            "/api/v1/papers/" + paper["id"] + "/pdf",
+            files={"file": ("test.pdf", b"%PDF-old")},
+        ).is_success
+        old = next(backup.pdf_dir().iterdir())
+        unlink = backup.Path.unlink
+
+        def fail(path, *args, **kwargs):
+            if path == old:
+                raise PermissionError()
+            return unlink(path, *args, **kwargs)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(backup.Path, "unlink", fail)
+            response = client.post(
+                url + "/restore",
+                files=files,
+                data={"sha256": result["sha256"], "confirm": "RESTORE"},
+            )
+            assert response.status_code == 200
+            assert response.json() == {**result, "cleanup_pending": True}
+            assert journal.exists() and old.exists()
+            assert client.get("/api/v1/papers/" + paper["id"]).status_code == 404
+    with TestClient(app):
+        assert not journal.exists() and not old.exists()
+
+
+def test_bad_rows(tmp_path, monkeypatch):
+    import io
+    import json
+    import sqlite3
+    import zipfile
+    from contextlib import closing
+
+    from backend.app import backup
+
+    monkeypatch.setenv("WINTER_DATA_DIR", str(tmp_path))
+    url = "/api/v1/backup"
+    with TestClient(app) as client:
+        assert client.post(
+            "/api/v1/focus-sessions/start", json={"mode": "stopwatch"}
+        ).is_success
+        for title in ("A", "B"):
+            paper = client.post("/api/v1/papers", json={"title": title}).json()
+            assert client.post(
+                "/api/v1/papers/" + paper["id"] + "/pdf",
+                files={"file": ("test.pdf", b"%PDF-test")},
+            ).is_success
+        with zipfile.ZipFile(io.BytesIO(client.get(url).content)) as archive:
+            for sql in (
+                "UPDATE focus_sessions SET started_at='2026-01-01T12:00:00'",
+                "UPDATE focus_sessions SET ended_at=started_at",
+                "UPDATE focus_sessions SET status='completed', ended_at=started_at",
+                "UPDATE papers SET pdf_storage_key=(SELECT min(pdf_storage_key) FROM papers)",
+            ):
+                db = tmp_path / "test.db"
+                db.write_bytes(archive.read(backup.DB))
+                with closing(sqlite3.connect(db)) as conn:
+                    conn.execute(sql)
+                    conn.commit()
+                    keys = conn.execute(
+                        "SELECT DISTINCT pdf_storage_key FROM papers"
+                    ).fetchall()
+                payload = io.BytesIO()
+                manifest = json.loads(archive.read("manifest.json"))
+                hashes = manifest["files"]
+                hashes[backup.DB] = backup.digest(db)
+                with zipfile.ZipFile(payload, "w") as out:
+                    out.write(db, backup.DB)
+                    for (key,) in keys:
+                        name = "pdf/" + key
+                        out.writestr(name, archive.read(name))
+                    for name in set(hashes) - set(out.namelist()):
+                        del hashes[name]
+                    out.writestr("manifest.json", json.dumps(manifest))
+                files = {"file": ("test.zip", payload.getvalue())}
+                assert client.post(url + "/validate", files=files).status_code == 422
+        with closing(sqlite3.connect(tmp_path / backup.DB)) as live:
+            live.execute(sql)
+            live.commit()
+        assert client.get(url).status_code == 500

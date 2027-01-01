@@ -47,6 +47,7 @@ def attachments(conn):
             check(size is None)
             continue
         check(STORAGE_KEY_RE.fullmatch(key) and 5 <= size <= 52428800)
+        check(key not in files)
         files[key] = size
     return files
 
@@ -185,8 +186,9 @@ def install(source, live, folder, files):
         source.commit()
         live.execute("PRAGMA synchronous=FULL")
         source.backup(live)
-    finally:
+    except BaseException:
         cleanup(live)
+        raise
 
 
 def cleanup(live):
@@ -257,6 +259,20 @@ def validate_rows(conn):
                 check(row["id"])
             if table == "knowledge_nodes":
                 row["prerequisite_ids"] = []
+            if table == "focus_sessions":
+                start = datetime.fromisoformat(row["started_at"])
+                check(start.utcoffset() is not None)
+                status = row["status"]
+                check((status == "running") == (row["ended_at"] is None))
+                if row["ended_at"] is not None:
+                    end = datetime.fromisoformat(row["ended_at"])
+                    check(end.utcoffset() is not None and end >= start)
+                if status == "completed":
+                    check(type(row["duration_minutes"]) is int)
+                else:
+                    check(
+                        row["duration_minutes"] is None and row["study_log_id"] is None
+                    )
             if table == "papers":
                 check(
                     (row["pdf_storage_key"] is None)
@@ -276,6 +292,7 @@ def sync_dirs(target):
 
 
 def process(file, restore=False, expected=None, confirm=None):
+    committed = False
     try:
         with tempfile.TemporaryDirectory(dir=data_dir()) as temp:
             folder = Path(temp)
@@ -323,6 +340,8 @@ def process(file, restore=False, expected=None, confirm=None):
                 }
                 if restore:
                     install(source, live, folder, files)
+                    committed = True
+                    cleanup(live)
                 return result
     except (
         ValueError,
@@ -336,6 +355,9 @@ def process(file, restore=False, expected=None, confirm=None):
         OverflowError,
         EOFError,
     ):
+        if committed:
+            # SQLite has committed. Leave the journal for startup recovery.
+            return {**result, "cleanup_pending": True}
         raise HTTPException(
             422,
             {
