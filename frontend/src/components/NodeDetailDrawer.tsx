@@ -388,7 +388,7 @@ export function NodeDetailDrawer({
         )}
 
         {/* Scrollable Body */}
-        <div className="winter-scroll flex-1 space-y-5 overflow-y-auto px-5 py-5">
+        <div className="winter-scroll flex-1 space-y-3 overflow-y-auto px-4 py-3">
           {error && <ErrorBanner error={error} onRetry={!detail ? retryLoad : undefined} />}
 
           {loading && !detail && <LoadingCard text="正在读取节点详情…" />}
@@ -543,8 +543,8 @@ export function NodeDetailDrawer({
               </section>
 
               {/* Teaching Fields 1-10 */}
-              <section className="space-y-4">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <section className="grid grid-cols-1 gap-3 [overflow-wrap:anywhere] md:grid-cols-2 [&>div]:min-w-0">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <BookOpen className="h-4 w-4 text-sky-600" />
                     通俗概念介绍
@@ -554,7 +554,7 @@ export function NodeDetailDrawer({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <HelpCircle className="h-4 w-4 text-indigo-600" />
                     为什么需要学习
@@ -564,7 +564,7 @@ export function NodeDetailDrawer({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
+                <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-sky-900">
                     <Cpu className="h-4 w-4 text-sky-600" />
                     与 BCI/EEG 科研的具体联系
@@ -574,7 +574,7 @@ export function NodeDetailDrawer({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Compass className="h-4 w-4 text-amber-600" />
                     前置知识与后续依赖
@@ -638,7 +638,7 @@ export function NodeDetailDrawer({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Layers className="h-4 w-4 text-teal-600" />
                     建议学习内容
@@ -657,7 +657,7 @@ export function NodeDetailDrawer({
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <ExternalLink className="h-4 w-4 text-sky-600" />
                     推荐学习资源
@@ -698,7 +698,7 @@ export function NodeDetailDrawer({
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-emerald-900">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     掌握标准（自测清单）
@@ -717,7 +717,7 @@ export function NodeDetailDrawer({
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Wrench className="h-4 w-4 text-orange-600" />
                     建议实践任务
@@ -880,7 +880,7 @@ export function NodeDetailDrawer({
               </section>
 
               {/* Linked Papers, Tasks & Recent Study Logs */}
-              <section className="space-y-4 border-t border-slate-100 pt-4">
+              <section className="grid gap-3 md:grid-cols-2 [&>div:first-child]:col-span-full border-t border-slate-100 pt-4">
                 <div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
