@@ -239,3 +239,6 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 
 ## M3-BE 46f4397
 隔离 test_backup.py 1 passed，覆盖下载校验恢复和跨站拒绝。启动 uvicorn backend.app.main:app。人工检查带附件往返、before-*.zip、异常中断。限制 Linux flock，展开 1 GiB，仅 STORE，旧 PDF 保留。业务字段语义校验、复杂恶意 SQLite、并发断电及性能回归仍待验证完善。
+
+## M3-BE-R1 b2471ba
+后端全套 67 passed (5.77s)，两个 1 MiB PDF 下载加校验样本 33ms。第二次链接 ENOSPC、并发下载恢复、无关文件保留及旧引用回收通过。启动 uvicorn backend.app.main:app，人工验收中断后重启核对附件与 before 包。真实掉电、极限大包未实测。上传解析后持独占锁，Linux 本地文件系统。启动按恢复日志与 SQLite 有效引用清理。
