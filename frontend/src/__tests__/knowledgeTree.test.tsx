@@ -1,3 +1,5 @@
+// @ts-expect-error Node built-ins are available in Vitest, outside the browser typings.
+import { readFileSync } from 'node:fs';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -599,6 +601,13 @@ describe('KnowledgeTreePage', () => {
     expect(getCard('core_node')).not.toHaveAttribute('data-relation-role');
     expect(getCard('adv_node').className).not.toContain('opacity-40');
     expect(getCard('core_node').className).not.toContain('opacity-40');
+  });
+
+  it('M2-UX1-R1-P2-1: clips horizontal overflow on html and body for sticky bars', () => {
+    const globalCss: string = readFileSync("src/index.css", "utf8");
+    const rule = globalCss.match(/\bhtml\s*,\s*body\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/overflow-x\s*:\s*clip\b/);
+    expect(rule).not.toMatch(/overflow-x\s*:\s*hidden\b/);
   });
 
   it('M2-FE-UX1-R1 / M2-UX1-P2-2 & M2-UX1-P2-3: uses overflow-x-clip in Layout, desktop-only lg:sticky relation bar, min-w-0 grid columns, and min-w-[44px] jump buttons', async () => {
