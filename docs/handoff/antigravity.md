@@ -440,3 +440,51 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，集成至 `worktrees/integration` 后交**全新只读 Antigravity Claude Opus 5.5 会话**执行 `M2-INT-R4` 正式复审（严禁复用开发或协调会话）。未推送。
+
+## 2027-01-01 · M2-FE-UX1 · 前端「学习路线图」可视化体验优化交付，待集成与快速复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2027-01-01｜`M2-FE-UX1`｜交付待集成与独立快速复审｜Antigravity 前端（`worktrees/frontend` / `dev/frontend`）
+- **起点与同步**：起点提交 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`；执行 `git merge --no-ff ebce74d1c32ad537939213b0804a8c144fe40b36 --no-edit` 同步 `main` 派发基线，合并提交 `4918bd49bb12439bc7ec9654f3be4edea3645b01`｜契约版本 `API v1.1`（零后端/接口改动，继续使用相对路径 `/api/v1/...`，未引入新第三方图表库）
+- **实现与测试提交**：`514560e1cee1610b34bb4e3f47a2adee5682c001`（仅 `frontend/src/components/TreeGraphView.tsx`、`frontend/src/pages/KnowledgeTreePage.tsx`、`frontend/src/__tests__/knowledgeTree.test.tsx`，3 文件 `+915/-427`）
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `reset`/`rebase`/`git push`。
+
+### 实现摘要
+
+1. **分阶段「学习路线图」布局（零缩放拖拽、自上而下自然滚动）**：
+   - 重写 `frontend/src/components/TreeGraphView.tsx`，移除原自由拖拽缩放画布与满屏交叉贝塞尔曲线，改为闯关式阶段地图，阶段间以向下箭头连接。
+   - 内置 8 个 BCI 领域映射为 4 个通俗阶段（阶段 1 `打好工具与数学直觉`、阶段 2 `看懂脑电波与信号`、阶段 3 `机器学习与 PyTorch 动手练`、阶段 4 `读懂 Transformer 与 LaBraM 复现`），各阶段展示域名标签、已掌握进度条（`已掌握 X / Y`）与预计总时长。
+   - 通用降级：非内置自定义导入领域按 `sort_order`（及名称）自动每 2 个一组生成后续阶段，缺失领域信息的孤立节点归入「其他领域」阶段，不丢弃任何节点。
+2. **「现在可学」与「寒假主线」引导**：
+   - 顶部工具条新增「只看寒假主线（核心必学）」一键开关（与 `KnowledgeTreePage` 的 `priorityFilter === 'core'` 双向同步）及图例（已掌握 / 学习中 / 现在可开始 / 有未掌握前置）。
+   - 对 `not_started` / `review_needed` 且 `unmet_prerequisites.length === 0` 的节点展示绿色「可开始」徽章；存在未掌握前置时展示温和「建议先看 N 项」提示，绝不禁用点击。
+3. **「按需看关系」告别蜘蛛网**：
+   - 卡片主体 `<button>` 与同级底部「查关系」/「取消聚焦」`<button>` 分离（避免嵌套按钮及可访问性名称冲突）。
+   - 聚焦节点时仅高亮直接前置（「↑ 前置」，已掌握绿框 / 未掌握琥珀虚线框）与直接后续（「↓ 解锁」，蓝框），淡化无关卡片（`opacity-40`）。
+   - 吸顶关系条（`role="region"`、`aria-label="当前节点上下游关系"`）列出可点击跳转的前置与解锁后续按钮，并提供「打开详情」与「取消聚焦」。
+4. **默认视图与触控热区**：
+   - `frontend/src/pages/KnowledgeTreePage.tsx` 默认 `viewMode` 切换为路线图（`'graph'`），切换按钮文案由「图谱视图」更新为「路线图」，保留「列表视图」切换。
+   - 视图切换、「清除筛选」、「只看寒假主线（核心必学）」、「查关系」及吸顶关系条所有按钮均满足 `min-h-[44px]` 触控规范。
+
+### 验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`（计数：通过 / 失败 / 跳过）
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 全量测试 | `npm run test` | `0` | `Test Files 14 passed (14)`｜`Tests 94 passed \| 0 failed \| 0 skipped (94)`（含 `knowledgeTree.test.tsx` 20/20，新增 5 项 `M2-FE-UX1` 回归） |
+| 生产构建 | `npm run build` | `0` | 通过（`index-DskwPO_d.js` 799.34 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB，`✓ built in 2.17s`） |
+| 硬编码主机/CDN 扫描 | `grep -rnEi 'https?://\|wss?://\|localhost\|127\.0\.0\.1\|0\.0\.0\.0\|\[::1\]\|cdn\.\|jsdelivr\|unpkg\|cdnjs\|//[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/' --exclude-dir=__tests__ --exclude-dir=test src index.html` | `1`（零匹配） | 通过（0 匹配） |
+| `rehype-raw` 扫描 | `grep -rnEi 'rehype-raw' package.json src index.html` | `1`（零匹配） | 通过（0 匹配） |
+| 补丁空白检查 | `git -C /home/canjia/Projects/Winter-OS/worktrees/frontend diff --check` | `0` | 通过 |
+
+### 未验证项与风险
+
+1. 本次测试仅基于 mock `fetch` 与 jsdom，尚未在真实后端、桌面浏览器及真机 iPad Chrome 上验证视觉层次、吸顶关系条滚动表现、触控手势与横向溢出情况。
+2. 生产构建仍保留 Vite >500 kB chunk 体积提醒（`index`、`pdf`），属既有构建提示，不影响功能。
+3. 尚未执行独立只读 Antigravity（agy）快速复审与集成验证。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，集成至 `worktrees/integration` 后安排**全新独立只读 Antigravity（agy）会话**快速复审 `M2-FE-UX1`，通过后继续 M2 用户最终验收与合入 `main`。未推送。
