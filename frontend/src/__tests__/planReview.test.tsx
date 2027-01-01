@@ -613,6 +613,8 @@ describe('PlanReviewPage', () => {
       await user.click(screen.getByRole('button', { name: '放弃修改并切换' }));
       await waitFor(() => expect(staleListCaptured).toBe(true));
 
+      await user.click(screen.getByRole("button", {name:"每日复盘"}));
+      await user.click(screen.getByRole("button", {name:"每周复盘"}));
       releasePut();
       expect(await screen.findByRole('button', { name: '2026-12-21' })).toBeInTheDocument();
 

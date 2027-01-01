@@ -28,7 +28,8 @@ export function Backup(){
       }
       const response=await fetch('/api/v1/backup/'+(summary?'restore':'validate'),{method:'POST',body})
       const result=await response.json()
-      if(!response.ok)throw Error(result.error?.message || '备份处理失败')
+      if(!response.ok)throw Error(result?.error?.message || result?.detail || '备份处理失败 HTTP '+response.status)
+      if(summary && result?.sha256 !== summary.sha256)throw Error('恢复返回摘要异常，请刷新核对数据')
       if(summary)window.location.reload()
       else if(result.sha256)setSummary(result)
       else throw Error('缺少备份摘要')
@@ -40,7 +41,7 @@ export function Backup(){
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
     <h2 className="font-bold">完整备份与恢复</h2>
     <p>包含数据库及 PDF。恢复前系统自动留存本机备份。</p>
-    <a className="inline-block text-sky-700 underline" href="/api/v1/backup" download>下载完整 ZIP</a>
+    <a className="inline-flex min-h-[44px] items-center text-sky-700 underline" href="/api/v1/backup" download>下载完整 ZIP</a>
     <input className="block max-w-full" aria-label="选择完整备份" type="file" accept=".zip" disabled={busy} onChange={e=>{
       select(e.target.files?.[0])
       setSummary(undefined)
