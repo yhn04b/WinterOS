@@ -133,8 +133,8 @@ class BackupGate:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         headers = dict(scope["headers"])
-        exclusive = scope["path"].startswith("/api/v1/backup")
-        if scope["method"] == "POST" and exclusive:
+        is_backup = scope["path"].startswith("/api/v1/backup")
+        if scope["method"] == "POST" and is_backup:
             origin = headers.get(b"origin")
             expected = scope["scheme"].encode() + b"://" + headers.get(b"host", b"")
             if (
@@ -144,7 +144,7 @@ class BackupGate:
                 return await error(403, "FORBIDDEN", "禁止跨站恢复")(
                     scope, receive, send
                 )
-        if exclusive and scope["method"] == "POST":
+        if is_backup:
             return await self.app(scope, receive, send)
         folder = config.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
@@ -153,7 +153,7 @@ class BackupGate:
                 try:
                     fcntl.flock(
                         lock,
-                        (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB,
+                        fcntl.LOCK_SH | fcntl.LOCK_NB,
                     )
                     break
                 except BlockingIOError:

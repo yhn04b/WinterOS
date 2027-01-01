@@ -10,11 +10,11 @@ import zipfile
 from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
+from typing import Annotated
 
 import anyio
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from starlette.background import BackgroundTask
 
 from . import schemas
 from .config import data_dir
@@ -82,18 +82,33 @@ def export(path, live, folder):
         )
 
 
-@router.get("")
-def download():
-    folder = tempfile.TemporaryDirectory()
-    path = Path(folder.name) / "winter.zip"
+async def exclusive():
+    with (data_dir() / ".backup.lock").open("a") as lock:
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                await anyio.sleep(0.025)
+        yield
+
+
+def download_dir():
+    with tempfile.TemporaryDirectory() as folder:
+        yield Path(folder)
+
+
+# Release the snapshot lock before sending, but keep the ZIP until disconnect.
+@router.get("", dependencies=[Depends(exclusive, scope="function")])
+def download(folder: Annotated[Path, Depends(download_dir, scope="request")]):
+    path = folder / "winter.zip"
     try:
         with closing(sqlite3.connect(data_dir() / DB)) as live:
-            export(path, live, Path(folder.name))
+            export(path, live, folder)
         return FileResponse(
             path,
             filename="winter.zip",
             headers={"Cache-Control": "no-store"},
-            background=BackgroundTask(folder.cleanup),
         )
     except (
         ValueError,
@@ -107,7 +122,6 @@ def download():
         OverflowError,
         EOFError,
     ):
-        folder.cleanup()
         raise HTTPException(
             500, {"code": "BACKUP_ERROR", "message": "备份失败，请检查附件和磁盘空间"}
         )
@@ -208,17 +222,6 @@ def recover():
         fcntl.flock(lock, fcntl.LOCK_EX)
         with closing(sqlite3.connect(data_dir() / DB)) as live:
             cleanup(live)
-
-
-async def exclusive():
-    with (data_dir() / ".backup.lock").open("a") as lock:
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                await anyio.sleep(0.025)
-        yield
 
 
 def validate_rows(conn):
