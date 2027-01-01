@@ -545,3 +545,6 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 - git diff --check（0）。
 
 交回协调会话集成。未验证真实 Chrome / Safari 及 iPad，需滚动检查桌面关系条、小屏顶栏吸顶和横向裁切，旧浏览器对 clip 的支持存在差异。待独立只读复审。
+
+## M2-FE-UX1-R3
+合并 c24b828，API v1.1。使用 node:url 按测试模块定位 CSS。根目录 --root frontend 和 frontend 内 vitest run knowledgeTree.test.tsx 均 23/23，typecheck 与 git diff --check 通过。未跑全量和真机。
