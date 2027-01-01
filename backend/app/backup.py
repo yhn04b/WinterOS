@@ -157,7 +157,9 @@ def sync(path):
 def install(source, live, folder, files):
     cleanup(live)
     retained = data_dir() / ("before-" + uuid.uuid4().hex + ".zip")
-    export(retained, live, folder)
+    rollback = folder / "rollback"
+    rollback.mkdir()
+    export(retained, live, rollback)
     sync(retained)
     target = pdf_dir()
     target.mkdir(parents=True, exist_ok=True)
