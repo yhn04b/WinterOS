@@ -232,3 +232,41 @@ def test_slow_download_disconnect(tmp_path, monkeypatch):
 
     with TestClient(app):
         asyncio.run(scenario())
+
+
+def test_backup_multipart_limit():
+    import asyncio
+
+    import pytest
+    from starlette.exceptions import HTTPException
+
+    from backend.app import backup
+    from backend.app.main import BodyLimit
+
+    mib = 1024**2
+    # Reuse one chunk even for the maximum archive plus multipart fields.
+    chunk = bytes(mib)
+
+    async def consume(scope, receive, send):
+        while (await receive())["more_body"]:
+            pass
+
+    async def upload(endpoint, total):
+        async def receive():
+            nonlocal total
+            body = chunk[:total]
+            total -= len(body)
+            return {"type": "http.request", "body": body, "more_body": total > 0}
+
+        scope = {"type": "http", "method": "POST", "path": "/api/v1/backup/" + endpoint}
+        await BodyLimit(consume)(scope, receive, None)
+
+    assert backup.MAX_ATTACHMENTS == 10_000
+    assert backup.MAX_PAYLOAD_BYTES == 1024 * mib
+    for endpoint in ("validate", "restore"):
+        asyncio.run(upload(endpoint, backup.MAX_PAYLOAD_BYTES + 2_680_333 + 4096))
+        asyncio.run(upload(endpoint, 1028 * mib))
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(upload(endpoint, 1028 * mib + 1))
+        assert exc.value.status_code == 422
+        assert "1028 MiB" in exc.value.detail["message"]

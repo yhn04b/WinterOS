@@ -22,6 +22,10 @@ from .services.papers import STORAGE_KEY_RE, pdf_dir
 
 router = APIRouter(prefix="/backup")
 DB = "winter_os.db"
+MAX_PAYLOAD_BYTES = 1024**3
+MAX_ATTACHMENTS = 10_000
+# ZIP headers and manifest for 10,000 PDFs take ~2.56 MiB, plus multipart.
+MAX_REQUEST_BYTES = MAX_PAYLOAD_BYTES + 4 * 1024**2
 
 
 def check(ok):
@@ -64,13 +68,13 @@ def export(path, live, folder):
         live.backup(copy)
         validate_rows(copy)
         files = attachments(copy)
-        check(len(files) <= 10000)
+        check(len(files) <= MAX_ATTACHMENTS)
     paths = {DB: snapshot}
     for key, size in files.items():
         source = pdf_dir() / key
         verify_pdf(source, size)
         paths["pdf/" + key] = source
-    check(sum(p.stat().st_size for p in paths.values()) <= 1024**3)
+    check(sum(p.stat().st_size for p in paths.values()) <= MAX_PAYLOAD_BYTES)
     with zipfile.ZipFile(path, "w") as archive:
         for name, source in paths.items():
             archive.write(source, name)
@@ -130,7 +134,7 @@ def download(folder: Annotated[Path, Depends(download_dir, scope="request")]):
 def extract(stream, folder):
     with zipfile.ZipFile(stream) as archive:
         names = archive.namelist()
-        check(len(names) == len(set(names)) <= 10002)
+        check(len(names) == len(set(names)) <= MAX_ATTACHMENTS + 2)
         info = archive.getinfo("manifest.json")
         check(
             info.compress_type == zipfile.ZIP_STORED
@@ -143,7 +147,7 @@ def extract(stream, folder):
             and DB in hashes
             and set(names) == set(hashes) | {"manifest.json"}
         )
-        remaining = 1024**3
+        remaining = MAX_PAYLOAD_BYTES
         for name in hashes:
             check(
                 name == DB

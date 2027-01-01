@@ -46,7 +46,7 @@ class BodyLimit:
                 PDF_UPLOAD_RE.fullmatch(scope.get("path", ""))
             )
             if scope["path"].startswith("/api/v1/backup"):
-                limit = 1026 * 1024**2
+                limit = backup.MAX_REQUEST_BYTES
             else:
                 limit = RAW_PDF_BODY_LIMIT if is_pdf_upload else 8 * 1024 * 1024
             size = 0
@@ -66,7 +66,11 @@ class BodyLimit:
                             },
                         )
                     raise HTTPException(
-                        422, {"code": "VALIDATION_ERROR", "message": "请求体超过 8 MiB"}
+                        422,
+                        {
+                            "code": "VALIDATION_ERROR",
+                            "message": f"请求体超过 {limit // 1024**2} MiB",
+                        },
                     )
                 return message
 
