@@ -1,6 +1,6 @@
 # 任务看板
 
-**当前阶段：V1 / M2 工程复审放行（`M2-INT-R4` `CONDITIONAL PASS`：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3）且教学内容复核 `PASS`，已进入用户人工体验与验收阶段。等待用户验收并明确授权后再合入 `main`；暂不进入 M3。**
+**当前阶段：V1 / M2 工程复审放行（`M2-INT-R4` `CONDITIONAL PASS`：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3）且教学内容复核 `PASS`，已进入用户人工体验与验收阶段。用户验收体验期间新增前端可视化体验优化任务 `M2-FE-UX1`（纯前端，零 API/后端改动），待前端交付、集成并通过独立快速复审后继续 M2 最终验收与合入 `main`；暂不进入 M3。**
 
 由主仓库协调会话（Gemini Neon 或 Claude Opus 5.5）在 `main` 维护。自 M2 起严格按 [DECISIONS.md](DECISIONS.md) D-009 / D-011 运转：前后端日常开发分别由两个独立的 Antigravity（agy）会话负责；每个小环节完成后由**全新只读 Antigravity（agy）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 Codex 修改至通过，再经用户人工体验验收。
 
@@ -36,6 +36,7 @@
 | M2-INT-R3 | M2 R3 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 有条件通过（`CONDITIONAL PASS`：0 P0 / 0 P1 / 2 P2，后端全清零，转 `M2-FE-R4`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `174a943fc30991b8ef8006702069e76f2fd621e8`；原 8 项全部闭环 |
 | M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待验收（复审放行） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
 | M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待验收（`CONDITIONAL PASS` 放行：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；已出具 M2 四件套待用户人工验收 |
+| M2-FE-UX1 | 科研知识树「通俗学习路线图」可视化重做（阶段闯关地图 + 寒假主线聚焦 + 按需高亮前后置，取代 47 线蜘蛛网画布） | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端/接口改动）；桌面与 iPad Chrome 触控适配；Vitest + build + 安全扫描 |
 
 ---
 
@@ -492,6 +493,42 @@
 - **闭环与回归**：`M2-INT-P2-008` 与 `P2-009` 已解决（R3 基线反测 2/2 失败），前端 `89/89`、后端 `65/65`（全量 **154/154** 通过），原 10 项 M2 缺陷与 M1 原 8 项缺陷均无回归。
 - **留待 M3**：`M2-INT-R4-P2-001`（保存周复盘期间做「周→日→周」快速往返时历史列表暂缺其他周，不丢数据、刷新恢复）。
 - **停止条件**：已交付 M2 四件套待用户人工验收与授权后再合入 `main` 和进入 M3；严禁 `git push`。
+
+---
+
+## M2 人工验收体验优化派单（纯前端 · API v1.1 不变）
+
+### `M2-FE-UX1` · 科研知识树「通俗学习路线图」可视化重做（Antigravity 前端 · `worktrees/frontend` · 分支 `dev/frontend`）
+
+- **当前状态**：待转发（等待回执）
+- **起点提交**：`1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（确认 `worktrees/frontend` 干净后执行 `git merge --no-ff <本次main派发完整40位哈希>`；严禁 `reset`/`rebase`/`git push`）
+- **允许改动路径**：`frontend/**`、`docs/handoff/antigravity.md`
+- **禁止改动路径**：`backend/**`、`scripts/**`、`docs/`（除 `docs/handoff/antigravity.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **契约版本**：API v1.1（零后端/接口改动，继续严格使用相对路径 `/api/v1/...`，不引入新的第三方图表库）
+- **核心重做目标**（改造 `frontend/src/components/TreeGraphView.tsx` 与 `frontend/src/pages/KnowledgeTreePage.tsx`）：
+  1. **分阶段「学习路线图」布局（零缩放拖拽、直接自然滚动）**：
+     - 取代原自由拖拽画布 + 47 条同时渲染的交叉贝塞尔曲线，改为自上而下的**闯关式阶段地图**，桌面与 iPad Chrome 均无需缩放拖拽即可看清。
+     - 对内置 BCI 8 领域映射为 4 个通俗阶段（每个阶段展示阶段进度条、已掌握数与预计总时长）：
+       - 阶段 1「打好工具与数学直觉」：`python_sci`、`math_foundations`
+       - 阶段 2「看懂脑电波与信号」：`dsp`、`eeg_bci`
+       - 阶段 3「机器学习与 PyTorch 动手练」：`ml_dl`、`pytorch`
+       - 阶段 4「读懂 Transformer 与 LaBraM 复现」：`transformer_pretrain`、`labram_repro`
+     - **通用降级**：对用户自定义导入的非内置领域，按 `domains.sort_order` 自动分组展示（如每 2 个领域一组或单领域独立阶段），绝不硬编码丢弃任何自定义节点或领域。
+     - 阶段之间用清晰的向下引导箭头连接，直观表达「先学什么 → 再学什么」。
+  2. **「现在可学」与「寒假主线」引导**：
+     - 顶部工具条提供一键开关**「只看寒假主线（核心必学）」**（可快速隐藏建议/进阶节点，并与顶部优先级筛选保持清晰语义不冲突）以及直观图例（已掌握 / 学习中 / 现在可开始 / 有未掌握前置）。
+     - 对「未掌握（`not_started` / `review_needed`）且 `unmet_prerequisites.length === 0`」的节点，在卡片上标注醒目的绿色「可开始」徽章，帮助初学者一眼知道下一步从哪里入手；若存在未掌握前置，以温和文案标注（如 `建议先看 N 项`），严禁锁死点击。
+  3. **「按需看关系」告别蜘蛛网**：
+     - 默认不画满屏交叉线，保持界面清爽易读。
+     - 支持聚焦查看任意节点的上下游关系（每张卡片提供「查关系」小按钮，或支持悬停/点击聚焦）：聚焦某节点时，仅高亮其直接前置（标「↑ 前置」：已掌握绿框 / 未掌握琥珀虚线框）与直接后续（标「↓ 解锁」：蓝框），淡化无关节点；并在顶部/吸顶关系条中列出当前聚焦节点的「前置（点击可跳转）」与「解锁后续（点击可跳转）」，以及「打开详情」「取消聚焦」按钮。
+     - 点击节点卡片主体仍直接打开 `NodeDetailDrawer`（完整保留 10 项教学字段、笔记与关联文献体验，不破坏既有操作直觉）。
+  4. **视图切换与默认体验**：
+     - 视图切换按钮更新为「路线图」（推荐默认展示清爽的「路线图」，让用户一打开就能看到通俗路线图，并保留「列表视图」切换）。
+     - 全部按钮与交互热区满足 iPad Chrome `≥ 44×44px` 触控规范，无横向溢出。
+- **测试与验证要求**：
+  - 更新 `frontend/src/__tests__/knowledgeTree.test.tsx`（同步更新原对「放大图谱」的断言，并新增路线图阶段分组、自定义导入领域降级展示、「可开始」徽章、「只看寒假主线」快捷切换、聚焦查看上下游前置/后续关系与点击打开 10 项教学详情的回归测试）。
+  - 在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描、`git diff --check`。
+  - 先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；汇报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险；严禁 `git push`。
 
 ---
 
