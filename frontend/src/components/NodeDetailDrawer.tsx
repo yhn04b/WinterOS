@@ -544,7 +544,7 @@ export function NodeDetailDrawer({
 
               {/* Teaching Fields 1-10 */}
               <section className="grid grid-cols-1 gap-3 [overflow-wrap:anywhere] md:grid-cols-2 [&>div]:min-w-0">
-                <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <BookOpen className="h-4 w-4 text-sky-600" />
                     通俗概念介绍
@@ -574,7 +574,7 @@ export function NodeDetailDrawer({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-3">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Compass className="h-4 w-4 text-amber-600" />
                     前置知识与后续依赖
