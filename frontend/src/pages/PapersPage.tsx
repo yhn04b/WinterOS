@@ -32,7 +32,8 @@ import type { KnowledgeNode, Paper, ReadingStatus } from '../api/types';
 import type { AppRoute } from '../components/Layout';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { PaperFormModal } from '../components/PaperFormModal';
-import { PdfPreviewModal } from '../components/PdfPreviewModal';
+import { lazy, Suspense } from "react";
+const PdfPreviewModal = lazy(async () => ({default:(await import("../components/PdfPreviewModal")).PdfPreviewModal}));
 import {
   EmptyState,
   ErrorBanner,
@@ -816,10 +817,12 @@ export function PapersPage({
       />
 
       {/* PDF.js Canvas Preview Modal */}
+      {previewPaper && <Suspense fallback={<p role="status">加载 PDF 阅读器…</p>}>
       <PdfPreviewModal
         paper={previewPaper}
         onClose={() => setPreviewPaper(null)}
       />
+      </Suspense>}
     </div>
   );
 }

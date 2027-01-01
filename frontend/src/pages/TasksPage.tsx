@@ -36,6 +36,7 @@ import { TASK_STATUS_META, TASK_STATUS_ORDER } from '../constants/labels';
 import { getTodayDateString, shiftDateString } from '../utils/format';
 
 interface TasksPageProps {
+  initialTask?: string;
   onNavigate: (route: AppRoute, params?: Record<string, string | undefined>) => void;
   onRefreshHealth?: () => void;
 }
@@ -46,8 +47,8 @@ interface MasteryReminderState {
   nodeTitle: string;
 }
 
-export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
-  const [selectedDate, setSelectedDate] = useState(getTodayDateString());
+export function TasksPage({ initialTask, onNavigate, onRefreshHealth }: TasksPageProps) {
+  const [selectedDate, setSelectedDate] = useState(initialTask ? "" : getTodayDateString());
   const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>('');
   const [nodeFilter, setNodeFilter] = useState('');
 
@@ -420,7 +421,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
         />
       ) : (
         <div className="space-y-3">
-          {tasks.map((task) => {
+          {tasks.slice().sort((a,b) => Number(b.id === initialTask) - Number(a.id === initialTask)).map((task) => {
             const busy = busyTaskId === task.id;
             const hasUnmet = task.unmet_prerequisites.length > 0;
 
@@ -453,6 +454,7 @@ export function TasksPage({ onNavigate, onRefreshHealth }: TasksPageProps) {
                       }`}
                     >
                       {task.title}
+                      <button className="ml-3 text-sm text-sky-700" onClick={() => onNavigate("focus", { task: task.id })}>开始专注</button>
                     </h2>
 
                     {task.note && (
