@@ -440,3 +440,7 @@
 - **范围与起点**：仅限 `frontend/**` 与 `docs/handoff/antigravity.md`（零后端/接口改动，API v1.1 不变），起点 `1521efbe44dc6e3864305d16d8e8014d54bee910`。
 - **修复内容**：`frontend/src/index.css:8` `overflow-x: hidden;` → `overflow-x: clip;` 并补先红后绿回归断言。
 - **后续流程**：Codex（`gpt-6.2-sol`）交付 → 协调会话集成至 `worktrees/integration` → 全新只读 Codex（`gpt-6.2-sol`）快速复审 → 启动体验新版路线图与 M2 验收合入。**严禁 `git push`，暂不进入 M3。**
+
+## 2027-01-01 · 协调交接及 UX1-R2
+
+用户授权当前 Codex 接替 Antigravity 负责后续集成与协调，开发和审查分配给独立会话，沿用 D-013 模型与隔离要求。M2 等用户人工验收。R2 集成 13b42d8，独立快速复审通过，另派 R3 处理根目录测试 ENOENT。
