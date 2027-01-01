@@ -301,7 +301,7 @@ export function NodeFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center p-3 sm:p-5">
       <div
         className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
         onClick={onClose}
@@ -311,7 +311,7 @@ export function NodeFormModal({
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? '编辑知识节点' : '新增知识节点'}
-        className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative z-10 flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-bold text-slate-900">
@@ -329,7 +329,7 @@ export function NodeFormModal({
 
         <form
           onSubmit={handleSubmit}
-          className="winter-scroll flex-1 space-y-4 overflow-y-auto px-5 py-5 text-sm"
+          className="winter-scroll flex-1 space-y-3 overflow-y-auto p-4 text-sm"
         >
           {error && <ErrorBanner error={error} />}
 
@@ -467,38 +467,40 @@ export function NodeFormModal({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="node-why-learn"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              3. 为什么需要学习 *
-            </label>
-            <textarea
-              id="node-why-learn"
-              rows={2}
-              value={whyLearn}
-              onChange={(e) => setWhyLearn(e.target.value)}
-              required
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="node-why-learn"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                3. 为什么需要学习 *
+              </label>
+              <textarea
+                id="node-why-learn"
+                rows={2}
+                value={whyLearn}
+                onChange={(e) => setWhyLearn(e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
 
-          <div>
-            <label
-              htmlFor="node-bci-connection"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              4. 与 BCI/EEG 科研的具体联系 *
-            </label>
-            <textarea
-              id="node-bci-connection"
-              rows={2}
-              value={bciConnection}
-              onChange={(e) => setBciConnection(e.target.value)}
-              required
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div>
+              <label
+                htmlFor="node-bci-connection"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                4. 与 BCI/EEG 科研的具体联系 *
+              </label>
+              <textarea
+                id="node-bci-connection"
+                rows={2}
+                value={bciConnection}
+                onChange={(e) => setBciConnection(e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
           <div>
@@ -616,30 +618,32 @@ export function NodeFormModal({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              8. 掌握标准（每行一条可执行自测标准）
-            </label>
-            <textarea
-              rows={3}
-              value={criteriaText}
-              onChange={(e) => setCriteriaText(e.target.value)}
-              placeholder="每行输入一条掌握标准"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                8. 掌握标准（每行一条可执行自测标准）
+              </label>
+              <textarea
+                rows={3}
+                value={criteriaText}
+                onChange={(e) => setCriteriaText(e.target.value)}
+                placeholder="每行输入一条掌握标准"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              9. 建议实践任务（每行一条）
-            </label>
-            <textarea
-              rows={2}
-              value={practiceText}
-              onChange={(e) => setPracticeText(e.target.value)}
-              placeholder="每行输入一个动手小练习"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                9. 建议实践任务（每行一条）
+              </label>
+              <textarea
+                rows={2}
+                value={practiceText}
+                onChange={(e) => setPracticeText(e.target.value)}
+                placeholder="每行输入一个动手小练习"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
           <div className="max-w-[180px]">

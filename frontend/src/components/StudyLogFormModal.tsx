@@ -84,7 +84,7 @@ export function StudyLogFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center p-3 sm:p-5">
       <div
         className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
         onClick={onClose}
@@ -94,7 +94,7 @@ export function StudyLogFormModal({
         role="dialog"
         aria-modal="true"
         aria-label="记录学习时长"
-        className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative z-10 w-full max-w-2xl max-h-full overflow-y-auto winter-scroll rounded-2xl bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-bold text-slate-900">记录学习时长</h2>
@@ -108,7 +108,7 @@ export function StudyLogFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 py-5 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-3 p-4 text-sm">
           {error && <ErrorBanner error={error} />}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -157,49 +157,51 @@ export function StudyLogFormModal({
             ))}
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              关联知识节点（可选）
-            </label>
-            <select
-              value={nodeId}
-              onChange={(e) => setNodeId(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-            >
-              <option value="">不关联节点</option>
-              {nodes.map((node) => (
-                <option key={node.id} value={node.id}>
-                  {node.title}
-                </option>
-              ))}
-            </select>
-          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                关联知识节点（可选）
+              </label>
+              <select
+                value={nodeId}
+                onChange={(e) => setNodeId(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              >
+                <option value="">不关联节点</option>
+                {nodes.map((node) => (
+                  <option key={node.id} value={node.id}>
+                    {node.title}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              关联任务（可选，保存后自动累加任务实际时长）
-            </label>
-            <select
-              value={taskId}
-              onChange={(e) => {
-                const nextTaskId = e.target.value;
-                setTaskId(nextTaskId);
-                if (nextTaskId && !nodeId) {
-                  const found = tasks.find((t) => t.id === nextTaskId);
-                  if (found?.node_id) {
-                    setNodeId(found.node_id);
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                关联任务（可选，保存后自动累加任务实际时长）
+              </label>
+              <select
+                value={taskId}
+                onChange={(e) => {
+                  const nextTaskId = e.target.value;
+                  setTaskId(nextTaskId);
+                  if (nextTaskId && !nodeId) {
+                    const found = tasks.find((t) => t.id === nextTaskId);
+                    if (found?.node_id) {
+                      setNodeId(found.node_id);
+                    }
                   }
-                }
-              }}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-            >
-              <option value="">不关联任务</option>
-              {tasks.map((task) => (
-                <option key={task.id} value={task.id}>
-                  {task.task_date} · {task.title}
-                </option>
-              ))}
-            </select>
+                }}
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              >
+                <option value="">不关联任务</option>
+                {tasks.map((task) => (
+                  <option key={task.id} value={task.id}>
+                    {task.task_date} · {task.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>
