@@ -488,3 +488,46 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，集成至 `worktrees/integration` 后安排**全新独立只读 Antigravity（agy）会话**快速复审 `M2-FE-UX1`，通过后继续 M2 用户最终验收与合入 `main`。未推送。
+
+## 2027-01-01 · M2-FE-UX1-R1 · 路线图 3 项小 P2 极小范围收口交付，待集成与复审
+
+- **日期 / 任务 ID / 状态 / 负责人**：2027-01-01｜`M2-FE-UX1-R1`｜交付待集成与独立复审｜Antigravity 前端（`worktrees/frontend` / `dev/frontend`）
+- **起点与同步**：起点提交 `6d3d328f162a89bc21283e6da9042f534576b92d`；执行 `git merge --no-ff 31f7831bdfe89742acc6faeb222ff092a5452709 --no-edit` 同步 `main` 派发基线，合并提交 `adc595711fb053fd6f0784c9da56bc6bb2e57c81`｜契约版本 `API v1.1`（零后端/接口改动）
+- **实现与测试提交**：`4409ae8005a38b2542709bf5d256581c76e05d36`（仅 `frontend/src/components/TreeGraphView.tsx`、`frontend/src/components/Layout.tsx`、`frontend/src/__tests__/knowledgeTree.test.tsx`，3 文件 `+161/-7`）
+- **改动边界**：严格仅修改 `frontend/**` 与 `docs/handoff/antigravity.md`；未修改 `backend/**`、`scripts/**` 或其他共享文档；未执行 `reset`/`rebase`/`git push`。
+
+### 返修摘要（3 项 P2）
+
+1. **`M2-UX1-P2-1`（聚焦态防幽灵复活，`frontend/src/components/TreeGraphView.tsx`）**：新增 `useEffect`，当 `focusedNodeId && !nodeMap.has(focusedNodeId)` 时自动执行 `setFocusedNodeId(null)`（同时保留现有 `activeFocusId` 渲染守卫防止单帧残留），确保筛选隐藏或删除已聚焦节点后，清除筛选不再让旧关系条「幽灵复活」。
+2. **`M2-UX1-P2-2`（吸顶关系条仅桌面端生效且防 iPad 竖屏顶栏遮挡，`frontend/src/components/Layout.tsx` + `TreeGraphView.tsx`）**：`Layout.tsx:61` 外层容器将 `overflow-x-hidden` 改为 `overflow-x-clip`；`TreeGraphView.tsx` 关系条由 `sticky top-2 z-20` 改为 `lg:sticky lg:top-2 z-20`，在 `<lg` 视口保持正常文档流，避免被移动端 `sticky top-0 z-30` 顶栏遮挡。
+3. **`M2-UX1-P2-3`（双列 Grid `min-w-0` 与极短标题 `min-w-[44px]`，`frontend/src/components/TreeGraphView.tsx`）**：关系条双列 Grid 的前置/解锁两个子容器补 `min-w-0` 防止超长标题撑宽列宽；前置与解锁跳转按钮补 `min-w-[44px]`（与 `min-h-[44px]` 共同兜底触控热区）。
+
+### 先红后绿证据与验证报告
+
+工作目录：`/home/canjia/Projects/Winter-OS/worktrees/frontend/frontend`（计数：通过 / 失败 / 跳过）
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| 红测（新增 2 项回归，未改实现） | `npm run test -- knowledgeTree.test.tsx -t M2-FE-UX1-R1` | `1` | `Test Files 1 failed (1)`｜`Tests 0 passed \| 2 failed \| 20 skipped (22)` |
+| 绿测（修复后定向复跑） | `npm run test -- knowledgeTree.test.tsx -t M2-FE-UX1-R1` | `0` | `Test Files 1 passed (1)`｜`Tests 2 passed \| 0 failed \| 20 skipped (22)` |
+| TypeScript 检查 | `npm run typecheck` | `0` | 通过（0 错误） |
+| Vitest 全量测试 | `npm run test` | `0` | `Test Files 14 passed (14)`｜`Tests 96 passed \| 0 failed \| 0 skipped (96)` |
+| 生产构建 | `npm run build` | `0` | 通过（`index-COxf3kYK.js` 799.44 kB、`pdf-AVAxhmeW.js` 501.34 kB、`pdf.worker.min-CIqJB0yW.mjs` 1,271.92 kB、`index-v9-A0JSu.css` 67.92 kB，`✓ built in 2.24s`） |
+| 硬编码主机/CDN 扫描 | `grep -rnEi 'https?://\|wss?://\|localhost\|127\.0\.0\.1\|0\.0\.0\.0\|\[::1\]\|cdn\.\|jsdelivr\|unpkg\|cdnjs\|//[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/' --exclude-dir=__tests__ --exclude-dir=test src index.html` | `1`（零匹配） | 通过（0 匹配） |
+| `rehype-raw` 扫描 | `grep -rnEi 'rehype-raw' package.json src index.html` | `1`（零匹配） | 通过（0 匹配） |
+| 补丁空白检查 | `git -C /home/canjia/Projects/Winter-OS/worktrees/frontend diff --check` | `0` | 通过 |
+
+- **红测失败摘要**：
+  1. `M2-UX1-P2-1`：`expect(screen.queryByRole('region', { name: '当前节点上下游关系' })).not.toBeInTheDocument()` 失败——关闭「只看寒假主线」后旧聚焦关系条「进阶非核心节点」幽灵复活；
+  2. `M2-UX1-P2-2 & M2-UX1-P2-3`：`expect(container.firstElementChild).toHaveClass('overflow-x-clip')` 失败，实际为 `overflow-x-hidden`。
+
+### 未验证项与风险
+
+1. 本次验证基于 jsdom 与 mock `fetch`，尚未在真实后端、桌面浏览器或真机 iPad Chrome 上验证 `overflow-x-clip`、`lg:sticky` 滚动吸顶及双列超长标题裁切视觉效果。
+2. 生产构建仍保留既有 Vite >500 kB chunk 体积提醒（`index`、`pdf`），不影响功能运行。
+3. 尚未执行集成与独立只读复审。
+
+### 阻塞项、下一步及接收人
+
+- **阻塞项**：无。
+- **下一步及接收人**：交回 **主仓库协调会话**，集成至 `worktrees/integration` 并安排独立只读复审，通过后继续 M2 最终验收。未推送。
