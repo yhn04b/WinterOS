@@ -298,7 +298,7 @@ export function NodeDetailDrawer({
   const retryLoad = () => setRetryTick((tick) => tick + 1);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-5">
+    <div className="fixed inset-0 z-40 !m-0 flex items-center justify-center p-2 sm:p-5">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
