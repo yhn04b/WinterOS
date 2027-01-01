@@ -432,3 +432,11 @@
 - **复审结果记录**：已写入 `integration:docs/handoff/review.md`（目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；隔离 `typecheck` 0、Vitest `14 files / 96 passed`、`vite build` 0、安全扫描零命中、基线 `6dc0b35` 反测 2/2 精准失败）。`M2-UX1-P2-1` 与 `P2-3` 闭环，`P2-2` 遗留 1 项 1 行非阻断 P2：`M2-UX1-R1-P2-1`（`frontend/src/index.css:6-8` `html, body { overflow-x: hidden; }` → `overflow-x: clip;`）。
 - **协作路线升级（`D-013`）**：按用户最新指定同步更新 `AGENTS.md`、`README.md`、`docs/handoff/README.md`、`docs/DECISIONS.md`、`docs/TASKS.md`——**Antigravity Gemini Neon** 负责整体规划与统筹；**Codex（`gpt-6.2-sol`）** 负责前后端代码编写及小环节独立只读复审；**Codex（`gpt-6.3-astra`）** 负责大环节独立只读审查及大审查后的代码修改。
 - **下一步**：等待用户决定——① 直接启动体验新版路线图（`index.css` 1 行留待 M3）；② 按 `D-013` 派 Codex（`gpt-6.2-sol`）顺手修完 `index.css:8`；③ 验收通过后授权合入 `main` 并启动 M3。**严禁 `git push`。**
+
+## 2027-01-01 · 按 `D-013` 派发 `M2-FE-UX1-R2`（Codex `gpt-6.2-sol` 修复 `index.css:8`）
+
+- **日期 / 状态 / 负责方**：2027-01-01｜**待转发（等待回执）**｜Codex（`gpt-6.2-sol`，`worktrees/frontend` / `dev/frontend`，依 `D-013`）
+- **需求来源**：用户确认先顺手修掉 `M2-UX1-R1-P2-1`。
+- **范围与起点**：仅限 `frontend/**` 与 `docs/handoff/antigravity.md`（零后端/接口改动，API v1.1 不变），起点 `1521efbe44dc6e3864305d16d8e8014d54bee910`。
+- **修复内容**：`frontend/src/index.css:8` `overflow-x: hidden;` → `overflow-x: clip;` 并补先红后绿回归断言。
+- **后续流程**：Codex（`gpt-6.2-sol`）交付 → 协调会话集成至 `worktrees/integration` → 全新只读 Codex（`gpt-6.2-sol`）快速复审 → 启动体验新版路线图与 M2 验收合入。**严禁 `git push`，暂不进入 M3。**
