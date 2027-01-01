@@ -551,3 +551,6 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 
 ## M2-FE-UX2
 实现 ebb5283。节点详情桌面居中 68vw × 72dvh，平板 92vw × 88dvh，小屏留边。类型检查、构建、97 项测试及 diff 检查通过，构建提示大包。浏览器待验证滚动、关闭和嵌套操作。
+
+## M2-FE-UX2-R1
+b237aad 固定遮罩用 !m-0 覆盖父层 space-y-5。类型检查、构建、97 项测试及 diff 检查通过，待 Chrome 四尺寸复测居中。
