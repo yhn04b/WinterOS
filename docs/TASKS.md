@@ -1,6 +1,6 @@
 # 任务看板
 
-**M2 人工验收准备**。用户授权 Codex 接替主仓库协调。R4 工程复审有条件放行，教学复核通过。UX1-R2、R3 均通过独立复审，集成 c2c5635，162 项测试通过，等待用户人工验收。
+**M2 人工验收准备**。用户授权 Codex 接替主仓库协调。R4 工程复审有条件放行，教学复核通过。UX1-R2、R3 均通过独立复审，集成 c2c5635，162 项测试通过，UX2 居中弹窗及 R1 复审通过，最新验收版 5edd205，记录 c95bd1c，等待人工验收。
 
 由 Codex 主仓库协调会话按 D-014 在 `main` 维护。开发与审查严格按 [DECISIONS.md](DECISIONS.md) D-013 运转：前后端日常开发分别由两个独立的 **Codex（`gpt-6.2-sol`）** 会话负责；每个小环节完成后由**全新独立只读 Codex（`gpt-6.2-sol`）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 **Codex（`gpt-6.3-astra`）** 修改至通过，再经用户人工体验验收。
 
@@ -40,8 +40,8 @@
 | M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 1 非阻断 P2 `index.css:6-8` 可 1 行收口或留待 M3；96/96 通过） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；交接 `1521efbe44dc6e3864305d16d8e8014d54bee910`（实现 `4409ae8005a38b2542709bf5d256581c76e05d36`）；集成目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；96/96 通过 |
 | M2-FE-UX1-R2 | 收口 `M2-UX1-R1-P2-1`：`frontend/src/index.css:8` `overflow-x: hidden` 改为 `overflow-x: clip` 恢复真实浏览器 `position: sticky` | 复审通过（13b42d8） | Codex（`gpt-6.2-sol`，`worktrees/frontend` / `dev/frontend`，依 D-013） | API v1.1（零后端改动）；先红后绿补测；Vitest + typecheck + build + 安全扫描 |
 | M2-FE-UX1-R3 | 修复测试路径依赖 | 待验收（复审 PASS） | Codex 前端 | 见下方派单 |
-| M2-FE-UX2 | 知识树节点详情居中 | 已派发 | 独立 Codex 前端 gpt-6.2-sol | 基于 dev/frontend 60a4292 合并本次 main 派单。API v1.1。仅改 frontend/src 下节点详情与相关测试、docs/handoff/antigravity.md。桌面按用户参考图居中，宽约 68vw、高约 72dvh，平板和小屏自适应。保留内部滚动、关闭及嵌套操作。类型检查、测试、构建及 diff 检查，分提交实现和交接。 |
-| M2-FE-UX2-R1 | 清除父层间距导致弹窗下偏 10px | 已派发 | Codex 前端 | 基于 be5da36 合并本次 main，限节点详情组件、相关测试、前端交接，API v1.1。四尺寸双轴居中，类型检查、测试及构建。 |
+| M2-FE-UX2 | 知识树节点详情居中 | 待验收（复审 PASS） | 独立 Codex 前端 gpt-6.2-sol | 基于 dev/frontend 60a4292 合并本次 main 派单。API v1.1。仅改 frontend/src 下节点详情与相关测试、docs/handoff/antigravity.md。桌面按用户参考图居中，宽约 68vw、高约 72dvh，平板和小屏自适应。保留内部滚动、关闭及嵌套操作。类型检查、测试、构建及 diff 检查，分提交实现和交接。 |
+| M2-FE-UX2-R1 | 清除父层间距导致弹窗下偏 10px | 待验收（复审 PASS） | Codex 前端 | 基于 be5da36 合并本次 main，限节点详情组件、相关测试、前端交接，API v1.1。四尺寸双轴居中，类型检查、测试及构建。 |
 
 ---
 
