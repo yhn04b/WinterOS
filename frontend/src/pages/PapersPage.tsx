@@ -38,7 +38,11 @@ export class PreviewBoundary extends Component<{onClose: () => void, children: R
   state = {failed:false};
   static getDerivedStateFromError() { return {failed:true}; }
   render() {
-    return this.state.failed ? <div role="alert">阅读器加载失败，请检查网络。<button onClick={this.props.onClose}>关闭后重新打开重试</button></div> : this.props.children;
+    return this.state.failed ? <div role="alert">阅读器加载失败。网络恢复后刷新页面，再打开 PDF。
+      <button onClick={this.props.onClose}>关闭提示</button>
+      <button onClick={() => {
+        if (window.confirm("刷新会丢失本页未保存的输入。确认已保存并刷新？")) window.location.reload();
+      }}>刷新页面重试</button></div> : this.props.children;
   }
 }
 
