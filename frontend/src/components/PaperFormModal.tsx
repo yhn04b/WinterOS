@@ -249,7 +249,7 @@ export function PaperFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center p-3 sm:p-5">
       <div
         className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
         onClick={onClose}
@@ -259,7 +259,7 @@ export function PaperFormModal({
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? '编辑文献' : '新增科研文献'}
-        className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative z-10 flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-bold text-slate-900">
@@ -277,7 +277,7 @@ export function PaperFormModal({
 
         <form
           onSubmit={handleSubmit}
-          className="winter-scroll flex-1 space-y-4 overflow-y-auto px-5 py-5 text-sm"
+          className="winter-scroll flex-1 space-y-3 overflow-y-auto p-4 text-sm"
         >
           {error && <ErrorBanner error={error} />}
 
@@ -317,7 +317,7 @@ export function PaperFormModal({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="paper-year"
@@ -397,64 +397,66 @@ export function PaperFormModal({
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="paper-source-url"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              来源链接（可选）
-            </label>
-            <input
-              id="paper-source-url"
-              type="text"
-              value={sourceUrl}
-              onChange={(e) => setSourceUrl(e.target.value)}
-              placeholder="粘贴论文网页地址（仅支持 HTTP 或 HTTPS 协议）"
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="paper-source-url"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                来源链接（可选）
+              </label>
+              <input
+                id="paper-source-url"
+                type="text"
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="粘贴论文网页地址（仅支持 HTTP 或 HTTPS 协议）"
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+              />
+          </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="paper-node-id"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              关联知识节点（可选）
-            </label>
-            <select
-              id="paper-node-id"
-              value={nodeId}
-              onChange={(e) => setNodeId(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-            >
-              <option value="">不关联具体知识节点</option>
-              {nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.title}（{MASTERY_META[n.mastery_status]?.label ?? n.mastery_status}）
-                </option>
-              ))}
-            </select>
-
-            {selectedNode && selectedNode.unmet_prerequisites.length > 0 && (
-              <div
-                role="note"
-                className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+            <div>
+              <label
+                htmlFor="paper-node-id"
+                className="mb-1 block text-xs font-semibold text-slate-700"
               >
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <div>
-                    <p className="font-semibold">
-                      温和提示：所选节点存在 {selectedNode.unmet_prerequisites.length}{' '}
-                      个未掌握前置知识
-                    </p>
-                    <p className="mt-0.5 text-amber-800">
-                      仍可正常关联并阅读文献，不会阻断保存。建议留意：
-                      {selectedNode.unmet_prerequisites.map((u) => u.title).join('、')}
-                    </p>
+                关联知识节点（可选）
+              </label>
+              <select
+                id="paper-node-id"
+                value={nodeId}
+                onChange={(e) => setNodeId(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              >
+                <option value="">不关联具体知识节点</option>
+                {nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.title}（{MASTERY_META[n.mastery_status]?.label ?? n.mastery_status}）
+                  </option>
+                ))}
+              </select>
+
+              {selectedNode && selectedNode.unmet_prerequisites.length > 0 && (
+                <div
+                  role="note"
+                  className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <div>
+                      <p className="font-semibold">
+                        温和提示：所选节点存在 {selectedNode.unmet_prerequisites.length}{' '}
+                        个未掌握前置知识
+                      </p>
+                      <p className="mt-0.5 text-amber-800">
+                        仍可正常关联并阅读文献，不会阻断保存。建议留意：
+                        {selectedNode.unmet_prerequisites.map((u) => u.title).join('、')}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
 
           <div>
