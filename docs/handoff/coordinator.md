@@ -425,3 +425,10 @@
   - 在 `worktrees/integration/frontend` 执行 `npm run typecheck && npm run test && npm run build`，退出码 `0`（14 文件 / `96 passed`，`✓ built in 2.10s`，保留既有 >500 kB chunk 提示）。
   - `worktrees/integration` 工作区干净，未推送远端。
 - **下一步**：新开**全新独立只读 Antigravity（agy）会话**快速复审 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`（对比 `6dc0b358823991358c7227b24b61e8930f46fb8c`），通过后体验新版路线图并完成 M2 验收合入。**严禁 `git push`，暂不进入 M3。**
+
+## 2027-01-01 · `M2-FE-UX1-R1` 快速复审 `CONDITIONAL PASS` · 协作路线升级为 `D-013`
+
+- **日期 / 状态 / 负责方**：2027-01-01｜**待验收（`M2-FE-UX1-R1` `CONDITIONAL PASS`：P0=0 / P1=0 / P2=1 非阻断）**｜主仓库协调会话（Antigravity Gemini Neon）
+- **复审结果记录**：已写入 `integration:docs/handoff/review.md`（目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；隔离 `typecheck` 0、Vitest `14 files / 96 passed`、`vite build` 0、安全扫描零命中、基线 `6dc0b35` 反测 2/2 精准失败）。`M2-UX1-P2-1` 与 `P2-3` 闭环，`P2-2` 遗留 1 项 1 行非阻断 P2：`M2-UX1-R1-P2-1`（`frontend/src/index.css:6-8` `html, body { overflow-x: hidden; }` → `overflow-x: clip;`）。
+- **协作路线升级（`D-013`）**：按用户最新指定同步更新 `AGENTS.md`、`README.md`、`docs/handoff/README.md`、`docs/DECISIONS.md`、`docs/TASKS.md`——**Antigravity Gemini Neon** 负责整体规划与统筹；**Codex（`gpt-6.2-sol`）** 负责前后端代码编写及小环节独立只读复审；**Codex（`gpt-6.3-astra`）** 负责大环节独立只读审查及大审查后的代码修改。
+- **下一步**：等待用户决定——① 直接启动体验新版路线图（`index.css` 1 行留待 M3）；② 按 `D-013` 派 Codex（`gpt-6.2-sol`）顺手修完 `index.css:8`；③ 验收通过后授权合入 `main` 并启动 M3。**严禁 `git push`。**
