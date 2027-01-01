@@ -531,3 +531,17 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 
 - **阻塞项**：无。
 - **下一步及接收人**：交回 **主仓库协调会话**，集成至 `worktrees/integration` 并安排独立只读复审，通过后继续 M2 最终验收。未推送。
+
+## M2-FE-UX1-R2 · M2-UX1-R1-P2-1
+
+实现 a5ebf610288081aca978925555d199098af80e38。html、body 横向裁切改用 clip，避免创建干扰吸顶的滚动容器。API v1.1。
+
+在 frontend/ 执行，括号内为退出码。
+
+- npm run test -- knowledgeTree.test.tsx -t M2-UX1-R1-P2-1 修复前（1）读取到 hidden，期望 clip，0 通过、1 失败、22 跳过。修复后（0）1 通过、0 失败、22 跳过。
+- npm run typecheck（0）、npm run test（0，14 文件，97 通过、0 失败、0 跳过）、npm run build（0，大于 500 kB 的分块警告）。
+- rg -o 'html,body\{[^}]*overflow-x:clip' dist/assets/*.css（0），匹配 index-rbZRF9oU.css。
+- rg -in 'https?://|localhost|([0-9]{1,3}\.){3}[0-9]{1,3}|\[::1\]|cdn|unpkg|jsdelivr|rehype-raw' src -g '!__tests__/**' -g '!**/__tests__/**' -g '!**/test/**'（1，零命中）。
+- git diff --check（0）。
+
+交回协调会话集成。未验证真实 Chrome / Safari 及 iPad，需滚动检查桌面关系条、小屏顶栏吸顶和横向裁切，旧浏览器对 clip 的支持存在差异。待独立只读复审。
