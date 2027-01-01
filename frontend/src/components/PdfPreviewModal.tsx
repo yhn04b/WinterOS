@@ -36,7 +36,7 @@ const MAX_SCALE = 2.5;
 const SCALE_STEP = 0.25;
 
 export function PdfPreviewModal({ paper, onClose }: PdfPreviewModalProps) {
-  const swipe = useRef<React.Touch | null>(null);
+  const swipe = useRef<(React.Touch & {started:number}) | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [pdfDoc, setPdfDoc] = useState<PdfDocumentHandle | null>(null);
   const [numPages, setNumPages] = useState(0);
@@ -286,7 +286,7 @@ export function PdfPreviewModal({ paper, onClose }: PdfPreviewModalProps) {
 
         {/* Canvas Viewport */}
         <div onTouchStart={e => {
-          swipe.current = e.touches.length === 1 ? e.touches[0] : null;
+          swipe.current = e.touches.length === 1 ? {clientX:e.touches[0].clientX,clientY:e.touches[0].clientY,identifier:e.touches[0].identifier,started:e.timeStamp} as React.Touch & {started:number} : null;
         }} onTouchCancel={() => { swipe.current = null }}
         onTouchMove={e => {
           const start = swipe.current;
@@ -294,7 +294,7 @@ export function PdfPreviewModal({ paper, onClose }: PdfPreviewModalProps) {
         }} onTouchEnd={e => {
           const start = swipe.current;
           swipe.current = null;
-          if (!start || !numPages || e.touches.length || e.changedTouches.length !== 1 || e.currentTarget.scrollWidth > e.currentTarget.clientWidth) return;
+          if (!start || e.timeStamp - start.started > 600 || !numPages || e.touches.length || e.changedTouches.length !== 1 || e.currentTarget.scrollWidth > e.currentTarget.clientWidth) return;
           const direction = pageSwipe(start, e.changedTouches[0]);
           if (direction) setPageNumber(p => Math.max(1, Math.min(numPages,p + direction)));
         }} className="winter-scroll flex flex-1 flex-col items-center overflow-auto p-4 sm:p-6">
