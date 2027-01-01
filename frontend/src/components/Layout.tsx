@@ -58,7 +58,7 @@ export function Layout({
   children,
 }: LayoutProps) {
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 lg:flex">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900 lg:flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-slate-200 lg:bg-white">
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5">
