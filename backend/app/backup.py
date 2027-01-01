@@ -1,3 +1,5 @@
+import fcntl
+import graphlib
 import hashlib
 import json
 import os
@@ -6,14 +8,17 @@ import tempfile
 import uuid
 import zipfile
 from contextlib import closing
+from datetime import date, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+import anyio
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
+from . import schemas
 from .config import data_dir
-from .services.papers import pdf_dir, STORAGE_KEY_RE
+from .services.papers import STORAGE_KEY_RE, pdf_dir
 
 router = APIRouter(prefix="/backup")
 DB = "winter_os.db"
@@ -30,7 +35,9 @@ def digest(path):
 
 
 def schema(conn):
-    return conn.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY name").fetchall()
+    return conn.execute(
+        "SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY name"
+    ).fetchall()
 
 
 def attachments(conn):
@@ -54,7 +61,9 @@ def export(path, live, folder):
     snapshot = folder / DB
     with closing(sqlite3.connect(snapshot)) as copy:
         live.backup(copy)
+        validate_rows(copy)
         files = attachments(copy)
+        check(len(files) <= 10000)
     paths = {DB: snapshot}
     for key, size in files.items():
         source = pdf_dir() / key
@@ -64,9 +73,12 @@ def export(path, live, folder):
     with zipfile.ZipFile(path, "w") as archive:
         for name, source in paths.items():
             archive.write(source, name)
-        archive.writestr("manifest.json", json.dumps({
-            "version": 1, "files": {name: digest(p) for name,p in paths.items()}
-        }))
+        archive.writestr(
+            "manifest.json",
+            json.dumps(
+                {"version": 1, "files": {name: digest(p) for name, p in paths.items()}}
+            ),
+        )
 
 
 @router.get("")
@@ -76,34 +88,65 @@ def download():
     try:
         with closing(sqlite3.connect(data_dir() / DB)) as live:
             export(path, live, Path(folder.name))
-        return FileResponse(path, filename="winter.zip", headers={"Cache-Control":"no-store"},
-                            background=BackgroundTask(folder.cleanup))
-    except Exception:
+        return FileResponse(
+            path,
+            filename="winter.zip",
+            headers={"Cache-Control": "no-store"},
+            background=BackgroundTask(folder.cleanup),
+        )
+    except (
+        ValueError,
+        OSError,
+        sqlite3.Error,
+        zipfile.BadZipFile,
+        RuntimeError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        OverflowError,
+        EOFError,
+    ):
         folder.cleanup()
-        raise HTTPException(500, {"code":"BACKUP_ERROR","message":"备份失败，请检查附件和磁盘空间"})
+        raise HTTPException(
+            500, {"code": "BACKUP_ERROR", "message": "备份失败，请检查附件和磁盘空间"}
+        )
 
 
 def extract(stream, folder):
     with zipfile.ZipFile(stream) as archive:
         names = archive.namelist()
         check(len(names) == len(set(names)) <= 10002)
-        check(archive.getinfo("manifest.json").file_size <= 2000000)
+        info = archive.getinfo("manifest.json")
+        check(
+            info.compress_type == zipfile.ZIP_STORED
+            and info.file_size == info.compress_size <= 2000000
+        )
         manifest = json.loads(archive.read("manifest.json"))
         hashes = manifest["files"]
-        check(manifest["version"] == 1 and DB in hashes and set(names)==set(hashes)|{"manifest.json"})
+        check(
+            manifest["version"] == 1
+            and DB in hashes
+            and set(names) == set(hashes) | {"manifest.json"}
+        )
         remaining = 1024**3
         for name in hashes:
-            check(name == DB or (name.startswith("pdf/") and STORAGE_KEY_RE.fullmatch(name[4:])))
+            check(
+                name == DB
+                or (name.startswith("pdf/") and STORAGE_KEY_RE.fullmatch(name[4:]))
+            )
             info = archive.getinfo(name)
-            check(info.compress_type == zipfile.ZIP_STORED and info.file_size == info.compress_size)
+            check(
+                info.compress_type == zipfile.ZIP_STORED
+                and info.file_size == info.compress_size
+            )
             remaining -= info.file_size
             check(remaining >= 0)
             path = folder / name
             with archive.open(info) as source, path.open("xb") as out:
                 while chunk := source.read(1024**2):
                     out.write(chunk)
-            check(digest(path)==hashes[name])
-        return set(hashes)-{DB}
+            check(digest(path) == hashes[name])
+        return set(hashes) - {DB}
 
 
 def sync(path):
@@ -112,63 +155,199 @@ def sync(path):
 
 
 def install(source, live, folder, files):
+    cleanup(live)
     retained = data_dir() / ("before-" + uuid.uuid4().hex + ".zip")
     export(retained, live, folder)
     sync(retained)
     target = pdf_dir()
     target.mkdir(parents=True, exist_ok=True)
-    # Publish immutable new attachments before SQLite commits the new references.
-    for key in files:
-        fresh = uuid.uuid4().hex + ".pdf"
-        path = target / fresh
-        os.link(folder / "pdf" / key, path)
-        sync(path)
-        source.execute("UPDATE papers SET pdf_storage_key=? WHERE pdf_storage_key=?", (fresh,key))
-    for directory in (target,data_dir()):
+    old = list(attachments(live))
+    mapping = {key: uuid.uuid4().hex + ".pdf" for key in files}
+    check(all(not os.path.lexists(target / key) for key in mapping.values()))
+    journal = data_dir() / ".restore.json"
+    pending = folder / "pending"
+    pending.write_text(json.dumps(old + list(mapping.values())))
+    sync(pending)
+    pending.replace(journal)
+    try:
+        sync_dirs(target)
+        for key, fresh in mapping.items():
+            path = target / fresh
+            os.link(folder / "pdf" / key, path)
+            sync(path)
+            source.execute(
+                "UPDATE papers SET pdf_storage_key=? WHERE pdf_storage_key=?",
+                (fresh, key),
+            )
+        sync_dirs(target)
+        source.commit()
+        live.execute("PRAGMA synchronous=FULL")
+        source.backup(live)
+    finally:
+        cleanup(live)
+
+
+def cleanup(live):
+    journal = data_dir() / ".restore.json"
+    if journal.exists():
+        active = attachments(live)
+        for key in json.loads(journal.read_text()):
+            check(STORAGE_KEY_RE.fullmatch(key))
+            if key not in active:
+                (pdf_dir() / key).unlink(missing_ok=True)
+        sync_dirs(pdf_dir())
+        journal.unlink()
+
+
+def recover():
+    with (data_dir() / ".backup.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with closing(sqlite3.connect(data_dir() / DB)) as live:
+            cleanup(live)
+
+
+async def exclusive():
+    with (data_dir() / ".backup.lock").open("a") as lock:
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                await anyio.sleep(0.025)
+        yield
+
+
+def validate_rows(conn):
+    graph = graphlib.TopologicalSorter()
+    for source, target in conn.execute(
+        "SELECT source_id,target_id FROM knowledge_edges"
+    ):
+        graph.add(target, source)
+    graph.prepare()
+    models = {
+        "knowledge_nodes": schemas.ImportNode,
+        "knowledge_domains": schemas.Domain,
+        "papers": schemas.Paper,
+        "daily_tasks": schemas.Task,
+        "study_logs": schemas.Log,
+        "weekly_goals": schemas.WeeklyGoal,
+        "focus_sessions": schemas.FocusStart,
+        "reflections": schemas.ReflectionInput,
+        "node_notes": schemas.NodeNote,
+    }
+    for table, model in models.items():
+        cursor = conn.execute(f"SELECT * FROM {table}")
+        for values in cursor:
+            row = {}
+            for (name, *_), value in zip(cursor.description, values):
+                if name.endswith("_json"):
+                    name = name[:-5]
+                    value = json.loads(value)
+                    check(isinstance(value, list))
+                if name.endswith("_at") and value is not None:
+                    datetime.fromisoformat(value)
+                if name in ("period_key", "week_start"):
+                    day = date.fromisoformat(value)
+                    if name == "week_start" or values[0] == "weekly":
+                        check(day.weekday() == 0)
+                row[name] = value
+            if "id" in row:
+                check(row["id"])
+            if table == "knowledge_nodes":
+                row["prerequisite_ids"] = []
+            if table == "papers":
+                check(
+                    (row["pdf_storage_key"] is None)
+                    == (row["pdf_filename"] is None)
+                    == (row["pdf_uploaded_at"] is None)
+                )
+            model.model_validate({k: row[k] for k in model.model_fields if k in row})
+
+
+def sync_dirs(target):
+    for directory in (target, data_dir()):
         fd = os.open(directory, os.O_RDONLY)
         try:
             os.fsync(fd)
         finally:
             os.close(fd)
-    source.commit()
-    live.execute("PRAGMA synchronous=FULL")
-    source.backup(live)
 
 
 def process(file, restore=False, expected=None, confirm=None):
     try:
         with tempfile.TemporaryDirectory(dir=data_dir()) as temp:
             folder = Path(temp)
-            (folder/"pdf").mkdir()
-            sha = hashlib.file_digest(file.file,"sha256").hexdigest()
+            (folder / "pdf").mkdir()
+            sha = hashlib.file_digest(file.file, "sha256").hexdigest()
             file.file.seek(0)
-            check(not restore or (expected==sha and confirm=="RESTORE"))
-            entries = extract(file.file,folder)
-            with closing(sqlite3.connect(folder/DB)) as source, closing(sqlite3.connect(data_dir()/DB)) as live:
+            check(not restore or (expected == sha and confirm == "RESTORE"))
+            entries = extract(file.file, folder)
+            with (
+                closing(sqlite3.connect(folder / DB)) as source,
+                closing(sqlite3.connect(data_dir() / DB)) as live,
+            ):
                 source.execute("PRAGMA trusted_schema=OFF")
-                check(schema(source)==schema(live))
-                check(source.execute("SELECT * FROM schema_migrations ORDER BY version").fetchall()==live.execute("SELECT * FROM schema_migrations ORDER BY version").fetchall() or
-                      source.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall()==live.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall())
-                check(source.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
+                check(schema(source) == schema(live))
+                check(
+                    source.execute(
+                        "SELECT * FROM schema_migrations ORDER BY version"
+                    ).fetchall()
+                    == live.execute(
+                        "SELECT * FROM schema_migrations ORDER BY version"
+                    ).fetchall()
+                    or source.execute(
+                        "SELECT version FROM schema_migrations ORDER BY version"
+                    ).fetchall()
+                    == live.execute(
+                        "SELECT version FROM schema_migrations ORDER BY version"
+                    ).fetchall()
+                )
+                check(source.execute("PRAGMA integrity_check").fetchall() == [("ok",)])
                 check(not source.execute("PRAGMA foreign_key_check").fetchone())
+                validate_rows(source)
                 files = attachments(source)
-                check(entries=={"pdf/"+key for key in files})
-                for key,size in files.items():
-                    verify_pdf(folder/"pdf"/key,size)
-                result = dict(sha256=sha,node_count=source.execute("SELECT count(*) FROM knowledge_nodes").fetchone()[0],
-                              task_count=source.execute("SELECT count(*) FROM daily_tasks").fetchone()[0],pdf_count=len(files))
+                check(entries == {"pdf/" + key for key in files})
+                for key, size in files.items():
+                    verify_pdf(folder / "pdf" / key, size)
+                result = {
+                    "sha256": sha,
+                    "node_count": source.execute(
+                        "SELECT count(*) FROM knowledge_nodes"
+                    ).fetchone()[0],
+                    "task_count": source.execute(
+                        "SELECT count(*) FROM daily_tasks"
+                    ).fetchone()[0],
+                    "pdf_count": len(files),
+                }
                 if restore:
-                    install(source,live,folder,files)
+                    install(source, live, folder, files)
                 return result
-    except Exception:
-        raise HTTPException(422, {"code":"VALIDATION_ERROR","message":"备份校验或恢复失败，请检查文件、确认信息和磁盘空间"})
+    except (
+        ValueError,
+        OSError,
+        sqlite3.Error,
+        zipfile.BadZipFile,
+        RuntimeError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        OverflowError,
+        EOFError,
+    ):
+        raise HTTPException(
+            422,
+            {
+                "code": "VALIDATION_ERROR",
+                "message": "备份校验或恢复失败，请检查文件、确认信息和磁盘空间",
+            },
+        )
 
 
-@router.post("/validate")
-def validate(file: UploadFile = File()):
+@router.post("/validate", dependencies=[Depends(exclusive)])
+def validate(file: UploadFile):
     return process(file)
 
 
-@router.post("/restore")
-def restore(file: UploadFile = File(), sha256: str = Form(), confirm: str = Form()):
-    return process(file,True,sha256,confirm)
+@router.post("/restore", dependencies=[Depends(exclusive)])
+def restore(file: UploadFile, sha256: str = Form(), confirm: str = Form()):
+    return process(file, True, sha256, confirm)

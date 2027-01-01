@@ -1,15 +1,14 @@
 import fcntl
-import anyio
-from . import backup
 import re
 from contextlib import asynccontextmanager
 
+import anyio
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import config, db
+from . import backup, config, db
 from .routers import activity, learning, overview, papers, tree
 
 PDF_UPLOAD_RE = re.compile(r"^/api/v1/papers/[^/]+/pdf$")
@@ -20,6 +19,7 @@ MAX_PDF_BYTES = 52_428_800
 @asynccontextmanager
 async def lifespan(app):
     db.initialize()
+    backup.recover()
     yield
 
 
@@ -137,17 +137,27 @@ class BackupGate:
         if scope["method"] == "POST" and exclusive:
             origin = headers.get(b"origin")
             expected = scope["scheme"].encode() + b"://" + headers.get(b"host", b"")
-            if origin not in (None, expected) or headers.get(b"sec-fetch-site", b"same-origin") != b"same-origin":
-                return await error(403,"FORBIDDEN","禁止跨站恢复")(scope,receive,send)
+            if (
+                origin not in (None, expected)
+                or headers.get(b"sec-fetch-site", b"same-origin") != b"same-origin"
+            ):
+                return await error(403, "FORBIDDEN", "禁止跨站恢复")(
+                    scope, receive, send
+                )
+        if exclusive and scope["method"] == "POST":
+            return await self.app(scope, receive, send)
         folder = config.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
         with (folder / ".backup.lock").open("a") as lock:
             while True:
                 try:
-                    fcntl.flock(lock, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+                    fcntl.flock(
+                        lock,
+                        (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB,
+                    )
                     break
                 except BlockingIOError:
-                    await anyio.sleep(.025)
+                    await anyio.sleep(0.025)
             await self.app(scope, receive, send)
 
 
