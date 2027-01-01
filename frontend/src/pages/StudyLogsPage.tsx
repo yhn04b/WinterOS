@@ -367,9 +367,9 @@ export function StudyLogsPage({ onNavigate }: StudyLogsPageProps) {
                     </button>
                   )}
                   {log.task_id && (
-                    <span className="inline-flex min-h-[34px] items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-slate-600">
+                    <button onClick={() => onNavigate("tasks", { task: log.task_id! })} className="inline-flex min-h-[34px] items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-slate-600">
                       任务：{log.task_title ?? log.task_id}
-                    </span>
+                    </button>
                   )}
                 </div>
               </div>

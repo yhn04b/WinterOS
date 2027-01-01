@@ -36,6 +36,7 @@ const MAX_SCALE = 2.5;
 const SCALE_STEP = 0.25;
 
 export function PdfPreviewModal({ paper, onClose }: PdfPreviewModalProps) {
+  const swipe = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [pdfDoc, setPdfDoc] = useState<PdfDocumentHandle | null>(null);
   const [numPages, setNumPages] = useState(0);
@@ -123,7 +124,7 @@ export function PdfPreviewModal({ paper, onClose }: PdfPreviewModalProps) {
 
         const canvas = canvasRef.current;
         const viewport = page.getViewport({ scale });
-        const outputScale = window.devicePixelRatio || 1;
+        const outputScale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(8000000 / (viewport.width * viewport.height)));
 
         canvas.width = Math.floor(viewport.width * outputScale);
         canvas.height = Math.floor(viewport.height * outputScale);
@@ -284,7 +285,13 @@ export function PdfPreviewModal({ paper, onClose }: PdfPreviewModalProps) {
         </header>
 
         {/* Canvas Viewport */}
-        <div className="winter-scroll flex flex-1 flex-col items-center overflow-auto p-4 sm:p-6">
+        <div onTouchStart={e => { swipe.current = e.touches.length === 1 ? e.touches[0].clientX : null }} onTouchEnd={e => {
+          const x = swipe.current;
+          swipe.current = null;
+          if (x === null || !numPages || e.currentTarget.scrollWidth > e.currentTarget.clientWidth) return;
+          const dx = x - e.changedTouches[0].clientX;
+          if (Math.abs(dx) > 85) setPageNumber(p => Math.max(1, Math.min(numPages,p + Math.sign(dx))));
+        }} className="winter-scroll flex flex-1 flex-col items-center overflow-auto p-4 sm:p-6">
           {error && (
             <div className="mb-4 w-full max-w-2xl space-y-3">
               <ErrorBanner error={error} />

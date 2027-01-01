@@ -1,3 +1,4 @@
+import { Backup } from "../components/Backup";
 import { useState } from 'react';
 import {
   CheckCircle2,
@@ -206,6 +207,7 @@ export function DataManagementPage({ onRefreshHealth }: DataManagementPageProps)
         </p>
       </div>
 
+      <Backup />
       {/* 1. Tree JSON Export */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-start gap-3">
