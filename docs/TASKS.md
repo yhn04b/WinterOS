@@ -1,8 +1,8 @@
 # 任务看板
 
-**M2 人工验收准备**。用户授权 Codex 接替主仓库协调。R4 工程复审有条件放行，教学复核通过。UX1-R2 已通过快速复审，补派 R3 修复测试工作目录依赖。
+**M2 人工验收准备**。用户授权 Codex 接替主仓库协调。R4 工程复审有条件放行，教学复核通过。UX1-R2、R3 均通过独立复审，集成 c2c5635，162 项测试通过，等待用户人工验收。
 
-由主仓库协调会话（Antigravity Gemini Neon）在 `main` 维护。自 `D-013` 起严格按 [DECISIONS.md](DECISIONS.md) D-013 运转：前后端日常开发分别由两个独立的 **Codex（`gpt-6.2-sol`）** 会话负责；每个小环节完成后由**全新独立只读 Codex（`gpt-6.2-sol`）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 **Codex（`gpt-6.3-astra`）** 修改至通过，再经用户人工体验验收。
+由 Codex 主仓库协调会话按 D-014 在 `main` 维护。开发与审查严格按 [DECISIONS.md](DECISIONS.md) D-013 运转：前后端日常开发分别由两个独立的 **Codex（`gpt-6.2-sol`）** 会话负责；每个小环节完成后由**全新独立只读 Codex（`gpt-6.2-sol`）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 **Codex（`gpt-6.3-astra`）** 修改至通过，再经用户人工体验验收。
 
 | ID | 事项 | 状态 | 责任方 | 契约 / 验收依据 |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@
 | M2-FE-UX1 | 科研知识树「通俗学习路线图」可视化重做（阶段闯关地图 + 寒假主线聚焦 + 按需高亮前后置，取代 47 线蜘蛛网画布） | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 3 项小 P2 可选顺手收口或留待 M3） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端/接口改动）；交接 `6d3d328f162a89bc21283e6da9042f534576b92d`（实现 `514560e1cee1610b34bb4e3f47a2adee5682c001`）；集成目标 `6dc0b358823991358c7227b24b61e8930f46fb8c`；94/94 通过 |
 | M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 1 非阻断 P2 `index.css:6-8` 可 1 行收口或留待 M3；96/96 通过） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；交接 `1521efbe44dc6e3864305d16d8e8014d54bee910`（实现 `4409ae8005a38b2542709bf5d256581c76e05d36`）；集成目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；96/96 通过 |
 | M2-FE-UX1-R2 | 收口 `M2-UX1-R1-P2-1`：`frontend/src/index.css:8` `overflow-x: hidden` 改为 `overflow-x: clip` 恢复真实浏览器 `position: sticky` | 复审通过（13b42d8） | Codex（`gpt-6.2-sol`，`worktrees/frontend` / `dev/frontend`，依 D-013） | API v1.1（零后端改动）；先红后绿补测；Vitest + typecheck + build + 安全扫描 |
-| M2-FE-UX1-R3 | 修复测试路径依赖 | 已派发 | Codex 前端 | 见下方派单 |
+| M2-FE-UX1-R3 | 修复测试路径依赖 | 待验收（复审 PASS） | Codex 前端 | 见下方派单 |
 
 ---
 
@@ -571,7 +571,7 @@
 
 ### M2-FE-UX1-R3 · 测试工作目录兼容
 
-已派发给独立 Codex gpt-6.2-sol 前端会话。基于 dev/frontend 708990d 合并本次 main 派单。仅允许 frontend/src/__tests__/knowledgeTree.test.tsx 与 docs/handoff/antigravity.md。API v1.1。修复 P3，根目录 frontend/node_modules/.bin/vitest run --root frontend knowledgeTree.test.tsx 与 frontend 内运行均通过，检查类型与 diff，分别提交测试和交接。
+交接 60a4292，复审 PASS，记录见 integration a5b393b。原派单交给独立 Codex gpt-6.2-sol 前端会话。基于 dev/frontend 708990d 合并本次 main 派单。仅允许 frontend/src/__tests__/knowledgeTree.test.tsx 与 docs/handoff/antigravity.md。API v1.1。修复 P3，根目录 frontend/node_modules/.bin/vitest run --root frontend knowledgeTree.test.tsx 与 frontend 内运行均通过，检查类型与 diff，分别提交测试和交接。
 
 ---
 
