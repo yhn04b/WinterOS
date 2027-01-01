@@ -37,6 +37,7 @@
 | M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待验收（复审放行） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
 | M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待验收（`CONDITIONAL PASS` 放行：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；已出具 M2 四件套待用户人工验收 |
 | M2-FE-UX1 | 科研知识树「通俗学习路线图」可视化重做（阶段闯关地图 + 寒假主线聚焦 + 按需高亮前后置，取代 47 线蜘蛛网画布） | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 3 项小 P2 可选顺手收口或留待 M3） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端/接口改动）；交接 `6d3d328f162a89bc21283e6da9042f534576b92d`（实现 `514560e1cee1610b34bb4e3f47a2adee5682c001`）；集成目标 `6dc0b358823991358c7227b24b61e8930f46fb8c`；94/94 通过 |
+| M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 待转发（等待回执） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；先红后绿补测；Vitest + typecheck + build + 安全扫描 |
 
 ---
 
@@ -533,6 +534,26 @@
   - 更新 `frontend/src/__tests__/knowledgeTree.test.tsx`（同步更新原对「放大图谱」的断言，并新增路线图阶段分组、自定义导入领域降级展示、「可开始」徽章、「只看寒假主线」快捷切换、聚焦查看上下游前置/后续关系与点击打开 10 项教学详情的回归测试）。
   - 在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、运行时源码硬编码主机/CDN 与 `rehype-raw` 扫描、`git diff --check`。
   - 先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；汇报实现与交接完整 40 位哈希、命令、退出码、通过/失败/跳过数、未验证项与风险；严禁 `git push`。
+
+### `M2-FE-UX1-R1` · 路线图 3 项小 P2 极小范围收口（Antigravity 前端 · `worktrees/frontend` · 分支 `dev/frontend`）
+
+- **当前状态**：待转发（等待回执）
+- **起点提交**：`6d3d328f162a89bc21283e6da9042f534576b92d`（确认 `worktrees/frontend` 干净后执行 `git merge --no-ff <本次main派发完整40位哈希>`；严禁 `reset`/`rebase`/`git push`）
+- **允许改动路径**：`frontend/**`、`docs/handoff/antigravity.md`
+- **禁止改动路径**：`backend/**`、`scripts/**`、`docs/`（除 `docs/handoff/antigravity.md`）、`AGENTS.md`、`README.md`、`.gitignore`、`archive/`、`roles/`、`winter`
+- **返修清单（3 项 P2）**：
+  1. **`M2-UX1-P2-1`（聚焦态防幽灵复活，`frontend/src/components/TreeGraphView.tsx`）**：
+     - 增加 `useEffect`：当 `focusedNodeId && !nodeMap.has(focusedNodeId)` 时将 `focusedNodeId` 清空为 `null`，确保切换筛选（如开启「只看寒假主线」或切换领域/搜索）隐藏聚焦节点、或删除已聚焦节点后，后续清除筛选不会让旧聚焦关系条「幽灵复活」。
+  2. **`M2-UX1-P2-2`（吸顶关系条在真实浏览器生效且防 iPad 竖屏顶栏遮挡，`frontend/src/components/Layout.tsx` + `TreeGraphView.tsx`）**：
+     - `Layout.tsx:61` 外层容器将 `overflow-x-hidden` 改为 `overflow-x-clip`（保持横向溢出裁切同时不再破坏后代 `position: sticky`）。
+     - `TreeGraphView.tsx:343-348` 关系条改为仅桌面端吸顶（`lg:sticky lg:top-2 z-20`），在 `<lg`（iPad 竖屏，顶部已有较高 2 行吸顶导航栏）保持正常文档流展示，彻底避免被 `sticky top-0 z-30` 移动端顶栏遮挡或压缩正文视口。
+  3. **`M2-UX1-P2-3`（关系条超长标题防撑宽与极短标题触控热区，`TreeGraphView.tsx:376-431`）**：
+     - 为吸顶关系条双列 Grid 的两个子容器（前置/解锁列）补 `min-w-0`，确保内部 `truncate` 正常收缩不撑破 50% 列宽；
+     - 为关系条中的节点跳转按钮补 `min-w-[44px]`（与现有 `min-h-[44px]` 共同兜底极短标题触控热区）。
+- **测试与验证要求（先红后绿）**：
+  - 在 `frontend/src/__tests__/knowledgeTree.test.tsx` 补充回归测试：① 聚焦非核心节点 → 开启「只看寒假主线」隐藏该节点 → 关闭开关后断言聚焦关系条不再复活且所有卡片恢复正常不淡化（在修复前确认红测失败、修复后转绿）；② 显式断言点击「查关系」不弹出详情抽屉；③ 校验关系条双列含 `min-w-0`、跳转按钮含 `min-w-[44px]`、`lg:sticky` 与 `Layout` `overflow-x-clip`（或相应组件断言）。
+  - 在 `frontend/` 下运行 `npm run typecheck`、`npm run test`、`npm run build`、硬编码主机/CDN 与 `rehype-raw` 扫描、`git diff --check`。
+  - 先提交实现与测试，再追加 `docs/handoff/antigravity.md` 并提交；汇报实现与交接完整 40 位哈希、先红后绿证据、命令、退出码、通过/失败/跳过数、未验证项与风险；严禁 `git push`。
 
 ---
 

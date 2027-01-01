@@ -404,3 +404,11 @@
 - **3 项非阻断 P2**：`M2-UX1-P2-1`（筛选隐藏聚焦节点后清除筛选复活旧聚焦态，已动态复现）、`M2-UX1-P2-2`（`Layout.tsx:61` `overflow-x-hidden` 导致关系条无法吸顶，且 `<lg` 恢复后需防顶栏遮挡）、`M2-UX1-P2-3`（关系条双列 Grid 缺 `min-w-0`、跳转按钮补 `min-w-[44px]`）。
 - **结论记录**：已写入 `integration:docs/handoff/review.md`。
 - **下一步**：等待用户选择——① 先启动体验新版「学习路线图」，满意后将 3 项小 P2 留待 M3 收口并继续 M2 验收合入；② 顺手派 `M2-FE-UX1-R1` 一次性修完 3 项 P2 后再体验。**严禁 `git push`，暂不进入 M3。**
+
+## 2027-01-01 · 派发 `M2-FE-UX1-R1`（一次性收口 `M2-UX1-P2-1/2/3`）
+
+- **日期 / 状态 / 负责方**：2027-01-01｜**待转发（等待回执）**｜Antigravity 前端（`worktrees/frontend` / `dev/frontend`）
+- **需求来源**：用户决定一次性修复 `M2-FE-UX1` 快速复审指出的 3 项小 P2。
+- **范围与起点**：仅限 `frontend/**` 与 `docs/handoff/antigravity.md`（零后端/接口改动，API v1.1 不变），起点 `6d3d328f162a89bc21283e6da9042f534576b92d`。
+- **修复要点**：① `TreeGraphView.tsx` 补 `useEffect` 在 `!nodeMap.has(focusedNodeId)` 时清空聚焦态防复活；② `Layout.tsx:61` `overflow-x-hidden` → `overflow-x-clip` 且关系条仅桌面端吸顶（`lg:sticky lg:top-2 z-20`）防 iPad 竖屏顶栏遮挡；③ 关系条双列 Grid 补 `min-w-0`、跳转按钮补 `min-w-[44px]`。
+- **流程**：前端先红后绿提交交付 → 协调会话集成至 `worktrees/integration` → 全新只读 agy 快速复审 → 启动体验与 M2 验收合入。**严禁 `git push`，暂不进入 M3。**
