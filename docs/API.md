@@ -662,3 +662,5 @@
 
 - GET /api/v1/backup 下载 ZIP（SQLite 一致快照、PDF、带格式版本和 SHA-256 的清单），禁止缓存。
 - POST /api/v1/backup/validate 和 /api/v1/backup/restore 均为 multipart，字段 file。校验返回 {sha256:string,node_count:number,task_count:number,pdf_count:number}，恢复另传 sha256 和 confirm=RESTORE，重新校验并返回相同摘要。恢复前自动留存可找回的本机备份。写入防跨站，错误沿用既有格式。恢复后刷新页面。
+
+恢复成功若附带 cleanup_pending=true，数据已提交，重启后端会重试附件清理。ZIP 使用 manifest.json 版本 1，数据库与引用的 PDF 合计上限 1 GiB。请仅从本人可信来源恢复，摘要用于核对上传文件与预检结果的一致性。
