@@ -184,3 +184,51 @@ def test_bad_rows(tmp_path, monkeypatch):
             live.execute(sql)
             live.commit()
         assert client.get(url).status_code == 500
+
+
+def test_slow_download_disconnect(tmp_path, monkeypatch):
+    import asyncio
+
+    import httpx
+    import pytest
+
+    from backend.app import backup
+
+    monkeypatch.setenv("WINTER_DATA_DIR", str(tmp_path))
+    paths = []
+    export = backup.export
+
+    def record(path, live, folder):
+        paths.append(path)
+        export(path, live, folder)
+
+    monkeypatch.setattr(backup, "export", record)
+
+    async def scenario():
+        async def receive():
+            await asyncio.Event().wait()
+
+        async def send(message):
+            if message["type"] == "http.response.body":
+                assert paths[0].exists()
+                async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+                ) as client:
+                    response = await asyncio.wait_for(client.get("/api/v1/health"), 1)
+                    assert response.status_code == 200
+                raise ConnectionResetError()
+
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/v1/backup",
+            "scheme": "http",
+            "headers": [],
+            "query_string": b"",
+        }
+        with pytest.raises(ConnectionResetError):
+            await app(scope, receive, send)
+        assert not paths[0].parent.exists()
+
+    with TestClient(app):
+        asyncio.run(scenario())
