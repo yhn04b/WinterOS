@@ -52,7 +52,7 @@ export function KnowledgeTreePage({
   const [masteryFilter, setMasteryFilter] = useState<MasteryStatus | ''>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('graph');
 
   const [treeData, setTreeData] = useState<TreeResponse | null>(null);
   const [allNodesCatalog, setAllNodesCatalog] = useState<KnowledgeNode[]>([]);
@@ -354,20 +354,20 @@ export function KnowledgeTreePage({
                 type="button"
                 onClick={() => setViewMode('graph')}
                 aria-pressed={viewMode === 'graph'}
-                className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors ${
                   viewMode === 'graph'
                     ? 'bg-white text-sky-700 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <GitFork className="h-3.5 w-3.5" />
-                图谱视图
+                路线图
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
                 aria-pressed={viewMode === 'list'}
-                className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors ${
                   viewMode === 'list'
                     ? 'bg-white text-sky-700 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -389,7 +389,7 @@ export function KnowledgeTreePage({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 font-medium text-sky-700 hover:bg-sky-50"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-3 font-medium text-sky-700 hover:bg-sky-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               清除筛选
@@ -429,6 +429,10 @@ export function KnowledgeTreePage({
           edges={visibleEdges}
           selectedNodeId={selectedNodeId}
           onSelectNode={setSelectedNodeId}
+          onlyCoreActive={priorityFilter === 'core'}
+          onToggleOnlyCore={() =>
+            setPriorityFilter((prev) => (prev === 'core' ? '' : 'core'))
+          }
         />
       ) : (
         <TreeListView
