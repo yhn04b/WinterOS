@@ -554,3 +554,6 @@ rg -in 'rehype-raw' src -g '!**/__tests__/**' index.html
 
 ## M2-FE-UX2-R1
 b237aad 固定遮罩用 !m-0 覆盖父层 space-y-5。类型检查、构建、97 项测试及 diff 检查通过，待 Chrome 四尺寸复测居中。
+
+## M2-FE-UX3
+合并 6e8c06a，API v1.1。节点详情教学卡片和任务、记录在 md 起双列，小屏单列，缩小内边距。npm run build 含类型检查通过，npm test 97 项通过。前端 npm run dev 打开知识树节点，待浏览器检查滚动、长文本和笔记操作。
