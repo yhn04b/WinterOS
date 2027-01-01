@@ -1,6 +1,6 @@
 # 任务看板
 
-**M2 人工验收准备**。用户授权 Codex 接替主仓库协调。R4 工程复审有条件放行，教学复核通过。UX1-R2、R3 均通过独立复审，集成 c2c5635，162 项测试通过，UX2 居中弹窗及 R1 复审通过，最新验收版 5edd205，记录 c95bd1c，等待人工验收。
+**M2 已完成人工验收并合入 main**。验收基线 27fdce8。节点详情和六类弹窗完成布局调整，M2-INT-R4-P2-001 按原裁定留至 M3。
 
 由 Codex 主仓库协调会话按 D-014 在 `main` 维护。开发与审查严格按 [DECISIONS.md](DECISIONS.md) D-013 运转：前后端日常开发分别由两个独立的 **Codex（`gpt-6.2-sol`）** 会话负责；每个小环节完成后由**全新独立只读 Codex（`gpt-6.2-sol`）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 **Codex（`gpt-6.3-astra`）** 修改至通过，再经用户人工体验验收。
 
@@ -25,26 +25,26 @@
 | M2-FE-2 | M2 Step 2 前端：专注计时、计划与复盘、总览 SVG 统计图、导出 v1.1 提示 + 收口 `M2-S1-P2-1/2` | 已完成（R1 返修后快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（Step 2）；交接 `9dbcd25a0cabaec37b1a1079c194c604fe53bb65`（实现 `8dee515163be3287bdad9271712a81ce3cdfa260`） |
 | M2-FE-2-R1 | M2 Step 2 前端返修：修复 `M2-S2-P1-1`（复盘切换串稿/误写误删）、`M2-S2-P2-1`（>30 条历史精确查询）、`M2-S2-P2-2`（总览展示全部 8 领域） | 已完成（Step 2 R1 快速复审 PASS，待 `M2-INT` 收官复审） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1；交接 `8204dab224857edb9ec539b60e2881b779d64380`（实现 `9b4f0733f62fc3b9f8e50b61e64af5c3ebcdca41`） |
 | M2-INT | M2 大环节集成与全新只读 Codex（`gpt-6.3-astra`）全栈工程复审 | 首审未通过（`FAIL`：0 P0 / 1 P1 / 5 P2，转 R1 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `0fbd428ad4e12ce439cf3b95c2ae861d81b037ff`；M1 原 8 项零回归 |
-| M2-BE-R1 | M2 收官后端返修：`M2-INT-P1-001`、`P2-001`、`P2-003`（后端）、`P2-004` | 待验收（复审放行） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011） | API v1.1；交接 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`（实现 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`） |
-| M2-FE-R1 | M2 收官前端返修：`M2-INT-P2-002`、`P2-003`（前端）、`P2-005` | 待验收（复审放行） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011） | API v1.1；交接 `514d9732f03840b7bf29de4c563980cdc918dc49`（实现 `097d75ab49be1968e37eafd067085c8eb362a97c`） |
+| M2-BE-R1 | M2 收官后端返修：`M2-INT-P1-001`、`P2-001`、`P2-003`（后端）、`P2-004` | 已完成（M2 已验收） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011） | API v1.1；交接 `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b`（实现 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`） |
+| M2-FE-R1 | M2 收官前端返修：`M2-INT-P2-002`、`P2-003`（前端）、`P2-005` | 已完成（M2 已验收） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011） | API v1.1；交接 `514d9732f03840b7bf29de4c563980cdc918dc49`（实现 `097d75ab49be1968e37eafd067085c8eb362a97c`） |
 | M2-INT-R1 | M2 R1 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 复审未通过（`FAIL`：0 P0 / 1 P1 / 1 P2，转 R2 返修） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `be18bd547f22d5865aa40d97bbb8dafe9ac89823`；原 6 项关闭 4 项 |
-| M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 待验收（复审放行） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`） |
-| M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 待验收（复审放行） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`） |
+| M2-BE-R2 | M2 收官后端 R2：`M2-INT-P1-001`（取消上传防失联）+ `M2-INT-P2-003`（D-012 旧周复盘精准删除） | 已完成（M2 已验收） | Codex（`worktrees/backend` / `dev/backend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `c6589e7a5fa480a9c4c959e357ade6ae4b60283b`（实现 `033870c97236a11bb103f429ab70c0749e7ba290`） |
+| M2-FE-R2 | M2 收官前端 R2：`M2-INT-P2-003`（历史非周一复盘只读兼容条 + 最小/最大周一边界） | 已完成（M2 已验收） | Codex（`worktrees/frontend` / `dev/frontend`，依 D-009/D-011/D-012） | API v1.1（D-012）；交接 `0f184bedce47421ca4eb2a3d4f9dfdd5c26c4205`（实现 `bdc28e82a383983ec7266aa26276687ecc1202ed`） |
 | M2-INT-R2 | M2 R2 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 已发现 2 项新 P2，转 `M2-INT-R3` 复审 | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | R2 目标 `dbdcbfcecdb8d5fd4f667b76811a2203c34c70f4`；Codex 已修复 `P2-006`/`P2-007` 未自签 PASS |
-| M2-BE-R3 | M2 后端 R3：`M2-INT-P2-006`（`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件） | 待验收（复审放行） | Codex（`worktrees/backend` / `dev/backend`） | 提交 `add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（2 文件） |
-| M2-FE-R3 | M2 前端 R3：`M2-INT-P2-007`（`historySeqRef` 防旧周复盘删除后过期历史快照回流） | 待验收（复审放行） | Codex（`worktrees/frontend` / `dev/frontend`） | 提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`（2 文件） |
+| M2-BE-R3 | M2 后端 R3：`M2-INT-P2-006`（`_PdfHandoff` 线程安全所有权交接防排队取消孤立文件） | 已完成（M2 已验收） | Codex（`worktrees/backend` / `dev/backend`） | 提交 `add5175aa6ebbdd5b841fcb853fe4d9bfc43072d`（2 文件） |
+| M2-FE-R3 | M2 前端 R3：`M2-INT-P2-007`（`historySeqRef` 防旧周复盘删除后过期历史快照回流） | 已完成（M2 已验收） | Codex（`worktrees/frontend` / `dev/frontend`） | 提交 `5da5b3085480cd0a8d5f46818d44aa65e46610fb`（2 文件） |
 | M2-INT-R3 | M2 R3 重新集成与全新只读 Codex（`gpt-6.3-astra`）正式复审 | 有条件通过（`CONDITIONAL PASS`：0 P0 / 0 P1 / 2 P2，后端全清零，转 `M2-FE-R4`） | 协调会话 + 独立 Codex（`gpt-6.3-astra`） | 复审目标 `174a943fc30991b8ef8006702069e76f2fd621e8`；原 8 项全部闭环 |
-| M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 待验收（复审放行） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
-| M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 待验收（`CONDITIONAL PASS` 放行：0 P0 / 0 P1 / 1 非阻断 P2 留待 M3） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；已出具 M2 四件套待用户人工验收 |
-| M2-FE-UX1 | 科研知识树「通俗学习路线图」可视化重做（阶段闯关地图 + 寒假主线聚焦 + 按需高亮前后置，取代 47 线蜘蛛网画布） | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 3 项小 P2 可选顺手收口或留待 M3） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端/接口改动）；交接 `6d3d328f162a89bc21283e6da9042f534576b92d`（实现 `514560e1cee1610b34bb4e3f47a2adee5682c001`）；集成目标 `6dc0b358823991358c7227b24b61e8930f46fb8c`；94/94 通过 |
-| M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 待验收（快速复审 `CONDITIONAL PASS`：0 P0 / 0 P1 / 1 非阻断 P2 `index.css:6-8` 可 1 行收口或留待 M3；96/96 通过） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；交接 `1521efbe44dc6e3864305d16d8e8014d54bee910`（实现 `4409ae8005a38b2542709bf5d256581c76e05d36`）；集成目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；96/96 通过 |
+| M2-FE-R4 | M2 前端 R4 收官返修：`M2-INT-P2-008`（普通复盘删除期间切周）+ `M2-INT-P2-009`（新建复盘保存期间切周） | 已完成（M2 已验收） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`，用户授权备选路径） | API v1.1；交接 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`（实现 `e5d9de5aab85f0071d82bb9d460e8a371a0367bf`） |
+| M2-INT-R4 | M2 R4 集成与全新只读 Antigravity Claude Opus 5.5 正式复审 | 已完成（M2 已验收） | 协调会话 + 全新只读 agy Claude Opus 5.5（用户明确授权备选审查模型） | 复审目标 `8fea9979601209bb98e1250fdaaa58754e7261f6`；已出具 M2 四件套待用户人工验收 |
+| M2-FE-UX1 | 科研知识树「通俗学习路线图」可视化重做（阶段闯关地图 + 寒假主线聚焦 + 按需高亮前后置，取代 47 线蜘蛛网画布） | 已完成（M2 已验收） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端/接口改动）；交接 `6d3d328f162a89bc21283e6da9042f534576b92d`（实现 `514560e1cee1610b34bb4e3f47a2adee5682c001`）；集成目标 `6dc0b358823991358c7227b24b61e8930f46fb8c`；94/94 通过 |
+| M2-FE-UX1-R1 | `M2-FE-UX1` 3 项小 P2 收口：聚焦态防幽灵复活、恢复桌面端吸顶且防 iPad 顶栏遮挡、关系条 Grid `min-w-0` 与 `min-w-[44px]` | 已完成（M2 已验收） | Antigravity 前端（`worktrees/frontend` / `dev/frontend`） | API v1.1（零后端改动）；交接 `1521efbe44dc6e3864305d16d8e8014d54bee910`（实现 `4409ae8005a38b2542709bf5d256581c76e05d36`）；集成目标 `390a6642c1bf748ce20bcc69e08d49de5fec79b3`；96/96 通过 |
 | M2-FE-UX1-R2 | 收口 `M2-UX1-R1-P2-1`：`frontend/src/index.css:8` `overflow-x: hidden` 改为 `overflow-x: clip` 恢复真实浏览器 `position: sticky` | 复审通过（13b42d8） | Codex（`gpt-6.2-sol`，`worktrees/frontend` / `dev/frontend`，依 D-013） | API v1.1（零后端改动）；先红后绿补测；Vitest + typecheck + build + 安全扫描 |
-| M2-FE-UX1-R3 | 修复测试路径依赖 | 待验收（复审 PASS） | Codex 前端 | 见下方派单 |
-| M2-FE-UX2 | 知识树节点详情居中 | 待验收（复审 PASS） | 独立 Codex 前端 gpt-6.2-sol | 基于 dev/frontend 60a4292 合并本次 main 派单。API v1.1。仅改 frontend/src 下节点详情与相关测试、docs/handoff/antigravity.md。桌面按用户参考图居中，宽约 68vw、高约 72dvh，平板和小屏自适应。保留内部滚动、关闭及嵌套操作。类型检查、测试、构建及 diff 检查，分提交实现和交接。 |
-| M2-FE-UX2-R1 | 清除父层间距导致弹窗下偏 10px | 待验收（复审 PASS） | Codex 前端 | 基于 be5da36 合并本次 main，限节点详情组件、相关测试、前端交接，API v1.1。四尺寸双轴居中，类型检查、测试及构建。 |
-| M2-FE-UX3 | 节点详情紧凑排版 | 已派发 | Codex 前端 | 从 9f6f94b 合并本次 main 派单，限节点详情、相关测试和前端交接，API v1.1。桌面短项并排减少空白与滚动，小屏适配，类型测试构建。 |
-| M2-FE-UX4 | 详情按内容混排 | 已派发 | 前端 Codex | a1a5110 合并本次 main，API v1.1，仅 NodeDetailDrawer.tsx 及前端交接。概念、依赖、笔记、文献整行，动机与科研联系、内容与资源、实践与自测、任务与记录分别成对，小屏单列。测试、构建。 |
-| M2-FE-UX5 | 其他页面弹窗居中混排 | 已派发 | Codex 前端 | cfd2998 合并本次 main，限 frontend/src 各 FormModal、FocusPage、相关弹窗和前端交接。API v1.1。检查全部类似详情和表单，校正居中和滚动，按功能配对，窄屏单列，长表单加宽。测试构建。 |
+| M2-FE-UX1-R3 | 修复测试路径依赖 | 已完成（M2 已验收） | Codex 前端 | 见下方派单 |
+| M2-FE-UX2 | 知识树节点详情居中 | 已完成（M2 已验收） | 独立 Codex 前端 gpt-6.2-sol | 基于 dev/frontend 60a4292 合并本次 main 派单。API v1.1。仅改 frontend/src 下节点详情与相关测试、docs/handoff/antigravity.md。桌面按用户参考图居中，宽约 68vw、高约 72dvh，平板和小屏自适应。保留内部滚动、关闭及嵌套操作。类型检查、测试、构建及 diff 检查，分提交实现和交接。 |
+| M2-FE-UX2-R1 | 清除父层间距导致弹窗下偏 10px | 已完成（M2 已验收） | Codex 前端 | 基于 be5da36 合并本次 main，限节点详情组件、相关测试、前端交接，API v1.1。四尺寸双轴居中，类型检查、测试及构建。 |
+| M2-FE-UX3 | 节点详情紧凑排版 | 已完成（M2 已验收） | Codex 前端 | 从 9f6f94b 合并本次 main 派单，限节点详情、相关测试和前端交接，API v1.1。桌面短项并排减少空白与滚动，小屏适配，类型测试构建。 |
+| M2-FE-UX4 | 详情按内容混排 | 已完成（M2 已验收） | 前端 Codex | a1a5110 合并本次 main，API v1.1，仅 NodeDetailDrawer.tsx 及前端交接。概念、依赖、笔记、文献整行，动机与科研联系、内容与资源、实践与自测、任务与记录分别成对，小屏单列。测试、构建。 |
+| M2-FE-UX5 | 其他页面弹窗居中混排 | 已完成（M2 已验收） | Codex 前端 | cfd2998 合并本次 main，限 frontend/src 各 FormModal、FocusPage、相关弹窗和前端交接。API v1.1。检查全部类似详情和表单，校正居中和滚动，按功能配对，窄屏单列，长表单加宽。测试构建。 |
 
 ---
 

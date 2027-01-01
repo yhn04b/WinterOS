@@ -1,3 +1,4 @@
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -6,7 +7,11 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
 from . import config, db
-from .routers import activity, overview, tree
+from .routers import activity, learning, overview, papers, tree
+
+PDF_UPLOAD_RE = re.compile(r"^/api/v1/papers/[^/]+/pdf$")
+RAW_PDF_BODY_LIMIT = 52 * 1024 * 1024
+MAX_PDF_BYTES = 52_428_800
 
 
 @asynccontextmanager
@@ -16,7 +21,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-for module in (tree, activity, overview):
+for module in (tree, activity, overview, papers, learning):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -32,14 +37,28 @@ class BodyLimit:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["method"] in ("POST", "PATCH"):
+        method = scope.get("method")
+        if scope["type"] == "http" and method in ("POST", "PATCH", "PUT"):
+            is_pdf_upload = method == "POST" and bool(
+                PDF_UPLOAD_RE.fullmatch(scope.get("path", ""))
+            )
+            limit = RAW_PDF_BODY_LIMIT if is_pdf_upload else 8 * 1024 * 1024
             size = 0
 
             async def limited_receive():
                 nonlocal size
                 message = await receive()
                 size += len(message.get("body", b""))
-                if size > 8 * 1024 * 1024:
+                if size > limit:
+                    if is_pdf_upload:
+                        raise HTTPException(
+                            413,
+                            {
+                                "code": "PAYLOAD_TOO_LARGE",
+                                "message": "PDF 文件大小不能超过 50 MiB",
+                                "details": {"max_bytes": MAX_PDF_BYTES},
+                            },
+                        )
                     raise HTTPException(
                         422, {"code": "VALIDATION_ERROR", "message": "请求体超过 8 MiB"}
                     )

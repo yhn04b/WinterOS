@@ -101,9 +101,13 @@ def test_seed(client):
                 "estimated_minutes",
             )
         )
-        assert len(n["mastery_criteria"]) >= 2 and n["recommended_resources"][0][
-            "url"
-        ].startswith("https://")
+        assert len(n["mastery_criteria"]) >= 2
+        assert len(n["recommended_resources"]) >= 1
+        assert any("GPT 提问卡" in r["title"] for r in n["recommended_resources"])
+        assert all(
+            r["url"] == "" or r["url"].startswith(("https://", "http://"))
+            for r in n["recommended_resources"]
+        )
         assert n["mastery_source"] == "manual"
     assert len(data["edges"]) == sum(map(len, graph.values()))
 
@@ -118,8 +122,13 @@ def test_restart(client):
             conn.execute("PRAGMA " + p).fetchone()[0]
             for p in ("foreign_keys", "journal_mode", "busy_timeout")
         ] == [1, "wal", 5000]
-        assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 1
-    assert check(client.get(API + "/health"))["db_schema_version"] == 1
+        assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 2
+    health = check(client.get(API + "/health"))
+    assert (
+        health["app_version"] == "0.2.0"
+        and health["api_version"] == "1.1"
+        and health["db_schema_version"] == 2
+    )
     n = check(client.get(API + "/nodes/" + NODE))
     assert (
         n["title"] == "自定义"
@@ -377,14 +386,14 @@ def test_failed_migration(client, tmp_path, monkeypatch):
     folder = tmp_path / "backend/migrations"
     folder.mkdir(parents=True)
     monkeypatch.setattr(db, "ROOT", tmp_path)
-    (folder / "0002_fail.sql").write_text(
+    (folder / "0003_fail.sql").write_text(
         "UPDATE knowledge_nodes SET title='bad'; INVALID SQL;"
     )
     before = check(client.get(API + "/tree"))
     with pytest.raises(sqlite3.OperationalError):
         db.initialize()
     assert check(client.get(API + "/tree")) == before
-    assert check(client.get(API + "/health"))["db_schema_version"] == 1
+    assert check(client.get(API + "/health"))["db_schema_version"] == 2
 
 
 def test_progress_options(client):
@@ -484,7 +493,7 @@ def test_seed_revision(client):
         assert n["prerequisite_ids"] == parents
         required, optional = n["practice_tasks"]
         assert (
-            required.startswith("纸笔必做练习")
+            required.startswith("纸笔必做")
             and optional.startswith("可选")
             and tool in optional
         )

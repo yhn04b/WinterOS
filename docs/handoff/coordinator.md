@@ -450,3 +450,7 @@
 集成 c2c5635ff1be2ec0c6262c4a5e69bc532b4bd38c，独立复审记录 integration a5b393b。R2、R3 通过，协调回归 97+65 全过，构建与 Chrome 双尺寸滚动检查通过。M2-INT-R4-P2-001 按 R4 裁定留至 M3，Safari、iPad 真机及个人旧库迁移未验证。
 
 在 integration 执行 `WINTER_HOST=127.0.0.1 WINTER_PORT=8000 WINTER_DATA_DIR="$HOME/.local/share/winter-os/m2-acceptance" ./scripts/start.sh` 可重启已停止的验收服务。当前用户服务 winter-m2-acceptance，入口 http://127.0.0.1:8000/tree 。验收覆盖路线图与吸顶、笔记公式、文献 PDF、目标与任务、专注及统计、日周复盘和导出。等待用户体验与合入授权。
+
+## 2027-01-01 · M2 人工验收通过
+
+用户确认当前版本并授权合入 main 和推送 GitHub main。集成基线 27fdce84501ddf99ca768f3271cbe2cb64e981ad。UX3、UX4、UX5 独立快速复审均通过。UX5 前端 97 项通过，生产构建通过，六类表单在两种视口下均居中且无横向溢出。M2-INT-R4-P2-001 留至 M3。

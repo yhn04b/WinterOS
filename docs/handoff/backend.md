@@ -72,3 +72,167 @@
 - [ ] 在新测试库查看两节点的必做与可选练习，核对图谱前置，标记掌握后合并模板并回读进度。
 
 请协调会话集成后安排独立工程复审与教学复核，再交用户验收。未推送。
+
+## 2026-12-31 · M2-BE-1 · Antigravity 后端 · 已交付，待独立快速复审
+
+- 工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`，分支 `dev/backend`。
+- 启动同步：原 `HEAD` 为 `0a487c5b45ddad43b715c48e3ee1f6a7269e54b2`，执行 `git merge --ff-only fa4b18f70e61c483292abcfd3484a3f28c4c8ac0` 快进至最新 `main` 派发基线 `fa4b18f70e61c483292abcfd3484a3f28c4c8ac0`（API v1.1 / Step 1，D-010、D-011）。
+- 实现与测试提交：`64ad2b08fda9406a646a6852cc82657cb01e6061`。
+- 严格遵守 Step 1 边界：未添加 Step 2 的 `weekly-goals` / `focus-sessions` / `reflections` / `analytics` 空桩路由，`/api/v1/export/data` 仍保持 `export_version: "1.0"`。未推送远程仓库。
+
+### 改动摘要与文件清单
+
+1. **纯增量迁移 `backend/migrations/0002_m2_learning_features.sql`**：新增 `node_notes`、`papers`、`weekly_goals`、`focus_sessions`、`reflections` 共 5 张表及对应索引（含 `focus_single_running` 唯一部分索引），未 `DROP TABLE` 或重建任何 M1 表；升级后 `db_schema_version == 2`。
+2. **内置种子升级 `backend/app/data/bci_seed_tree.json`**：与 `docs/seeds/bci_freshman_gpt_v2.json` 逐字节同步（`diff -u` 无差异；8 领域 / 32 节点 / 47 边 / `core=18, recommended=10, advanced=4` / 1320+645+285 分钟 / 全部 32 节点附 `GPT 提问卡`）。保留 `db.py` 不覆盖策略：仅空库初始化或显式调用 `POST /api/v1/tree/seed/reset` 时写入；M1 已有数据升级到 schema v2 绝不被覆盖。
+3. **依赖更新 `backend/requirements.txt`**：新增 `python-multipart==0.0.37`（并已安装至本地 `backend/.venv`）。
+4. **模型与校验 `backend/app/schemas.py`**：新增 `MarkdownInput`（无全局 16k 限制，支持 Markdown 字段最高 200,000 字符）、`NodeNote`、`Paper`、`PaperPatch`（`partial(model, base=Input)` 支持显式 `node_id: null` / `year: null` 与省略字段保留原值）。
+5. **文献与 PDF 服务/路由 `backend/app/services/papers.py`、`backend/app/routers/papers.py`**：
+   - 实现 `GET/POST /api/v1/papers`、`GET/PATCH/DELETE /api/v1/papers/{paper_id}`（筛选 `reading_status` / `node_id` / `tag` / `q`，跨前置不阻断并返回 `unmet_prerequisites`，不暴露 `pdf_storage_key` 或磁盘路径，严禁修改 `mastery_status`）。
+   - 实现 `POST/GET/DELETE /api/v1/papers/{paper_id}/pdf`：文件落盘 `<WINTER_DATA_DIR>/uploads/pdfs/<uuid>.pdf`；通过 `anyio.to_thread.run_sync` 与 `ExitStack` 流式写入临时文件并原子 `os.replace`；限制 ≤ 50 MiB（`52_428_800` 字节，超限返回 `413 PAYLOAD_TOO_LARGE` 且无残留）；校验 `%PDF-` 魔数（空文件或非法文件返回 `422 VALIDATION_ERROR` 且不覆盖旧文件）；`GET` 固定返回 `Content-Type: application/pdf`、`Content-Disposition: inline; filename="..."`（中文文件名含 `filename*=UTF-8''...`）与 `X-Content-Type-Options: nosniff`；替换/删除 PDF 或删除文献同步清理磁盘旧文件。
+6. **既有路由与中间件 `backend/app/routers/overview.py`、`backend/app/routers/tree.py`、`backend/app/main.py`**：
+   - `GET /api/v1/health` 更新为 `app_version: "0.2.0"`、`api_version: "1.1"`、`db_schema_version: 2`。
+   - `GET /api/v1/nodes/{node_id}` 扩展返回 `note_md`、`note_updated_at`、`linked_papers`（按 `updated_at DESC` 排序）。
+   - 新增 `PUT /api/v1/nodes/{node_id}/note`（upsert，严禁修改 `mastery_status`）。
+   - `main.py` 注册 `papers` 路由并扩展 `BodyLimit`：覆盖 `PUT`（8 MiB）；对 `POST /api/v1/papers/{paper_id}/pdf` 放宽至 52 MiB 原始请求体上限（给 multipart 边界预留空间，超限直接返回 `413 PAYLOAD_TOO_LARGE`）。
+   - 核对 `backend/app/services/tree.py`：`replace` 导入通过 `ON CONFLICT(id) DO UPDATE` 原位更新保留节点、仅删除导入包中不存在的节点，保留节点 `node_notes` 不被级联删除，被删节点的 `papers` / `weekly_goals` / `focus_sessions` 外键自动置为 `null`。
+7. **测试 `backend/tests/test_api.py`、`backend/tests/test_m2_step1.py`**：同步 M1 既有断言至 schema v2 / v2 种子格式，并新增 7 项 M2 Step 1 测试用例。
+
+### 测试报告
+
+- 环境：Ubuntu，Python 3.14.4，pytest 9.2.0，ruff 0.17.8，python-multipart 0.0.37。工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`。
+- 执行命令与退出码：
+  - `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/pytest -v backend/tests --tb=short` → 退出码 `0`（34 passed, 1 warning in 5.10s；每例独立 `tmp_path`）
+  - `backend/.venv/bin/ruff check backend/app backend/tests` → 退出码 `0`（`All checks passed!`）
+  - `backend/.venv/bin/pip check` → 退出码 `0`（`No broken requirements found.`）
+  - `git diff --check` → 退出码 `0`
+- 首轮修正记录：初跑 `test_m2_step1.py` 存在 2 处测试夹具 SQL 占位符个数笔误（`daily_tasks` 12 列 / `weekly_goals` 10 列），`ruff` 检出 3 处规范问题（`B008` `File(...)` 改为 `Annotated[UploadFile, File()]`，`ASYNC230`/`SIM115` 改为 `ExitStack` + `anyio.to_thread.run_sync`）；修复后全量通过。
+
+| 文件 | 收集 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|---:|
+| `backend/tests/test_api.py` | 23 | 23 | 0 | 0 |
+| `backend/tests/test_m2_step1.py` | 7 | 7 | 0 | 0 |
+| `backend/tests/test_start.py` | 4 | 4 | 0 | 0 |
+| **合计** | **34** | **34** | **0** | **0** |
+
+### 已知问题、未验证项与风险
+
+- 存在 1 条既有 `StarletteDeprecationWarning`（httpx 与 `starlette.testclient` 适配弃用提示）。
+- `BodyLimit` 对 PDF 上传的原始 multipart 请求体上限设为 `52 MiB`，服务层对实际文件字节数执行精确 `50 MiB (52,428,800 B)` 上限；极端情况下若 multipart 额外表单头超过 `2 MiB` 会由中间件提前返回 `413`。
+- 尚未与 `M2-FE-1` 真实前端联调，未验证 `pdfjs-dist` 浏览端渲染、iPad Chrome 触控缩放/新标签打开 PDF 及 Tailscale Serve 代理下的响应行为。
+- Step 2 接口（`weekly-goals`、`focus-sessions`、`reflections`、`analytics/learning`）及 `export/data` v1.1 扩展留待 `M2-BE-2` 实现。
+
+### 启动方式与人工验收建议
+
+在工作区根目录使用独立临时目录启动：
+
+```bash
+WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
+```
+
+- [ ] `GET /api/v1/health` 返回 `app_version: "0.2.0"`、`api_version: "1.1"`、`db_schema_version: 2`、`node_count: 32`。
+- [ ] 使用旧 M1 数据库副本启动确认数据与进度完整保留、不被新种子覆盖且自动升至 schema v2。
+- [ ] 读写节点 Markdown/LaTeX 笔记并核对 `mastery_status` 不变；执行 `replace` 导入确认保留节点笔记未丢失。
+- [ ] 创建文献并关联未掌握前置节点，上传合法 PDF 后检查响应头、替换旧文件、删除 PDF/文献后检查 `<WINTER_DATA_DIR>/uploads/pdfs/` 无残余文件。
+
+请协调会话安排全新独立 Antigravity（agy）只读会话对 Step 1（`M2-BE-1` / `M2-FE-1`）执行快速复审。
+
+## 2026-12-31 · M2-BE-2 · Antigravity 后端 · 已交付，待独立快速复审
+
+- 工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`，分支 `dev/backend`。
+- 启动同步：原 `HEAD` 为 `de927347c32316facfb64bb894c9e9b526273379`，执行 `git merge --no-ff 05e370106da6a4debbb03fc2731be996b622bbd3` 同步 M2 Step 2 派发基线，合并提交 `f527574d870ec06c7d721ffa714c6d0cd0bc54b8`（API v1.1，D-010 / D-011）。
+- 实现与测试提交：`41d15cf27fe32732161a30cc796e465e5367fe33`。
+- 严格遵守文件归属边界（仅修改 `backend/**` 与 `docs/handoff/backend.md`）。未推送远程仓库。
+
+### 改动摘要与文件清单
+
+1. **收口 `M2-S1-P2-3`（`backend/app/services/papers.py`、`backend/tests/test_m2_step1.py`）**：
+   - `content_disposition` 在非纯安全 ASCII 分支先剥离 `.pdf` 后缀再清洗 stem 并 `.strip("._ ")`，纯中文文件名 ASCII 兜底回退为 `<paper_id>.pdf`（同时保留 `filename*=UTF-8''...`）。
+   - `save_paper_pdf` 在流式读取循环中一旦 `len(head) >= len(PDF_MAGIC)` 立即校验 `%PDF-` 魔数，不合法提前返回 `422 VALIDATION_ERROR` 且不留临时文件；相应更新 `test_m2_step1.py` 中 `oversized_raw` 断言为 `422 VALIDATION_ERROR`（`oversized_pdf` 继续验证 `413 PAYLOAD_TOO_LARGE`）。
+2. **Pydantic 模型扩展（`backend/app/schemas.py`）**：新增 `GoalStatus`、`FocusMode`、`FocusStatus`、`ReflectionPeriod`、`WeeklyGoal`、`WeeklyGoalPatch`、`FocusStart`（`pomodoro` 校验 `planned_minutes` `1..180`）、`FocusFinish`、`ReflectionInput`（`content_md` 最高 200,000 字符）。
+3. **业务服务与路由（`backend/app/services/learning.py`、`backend/app/routers/learning.py`、`backend/app/main.py`）**：
+   - 4.10 每周目标：`GET/POST /api/v1/weekly-goals`、`PATCH/DELETE /api/v1/weekly-goals/{goal_id}`；`actual_minutes` 按 `[week_start, week_start + 6天]` 动态聚合 `study_logs`（绑定 `node_id` 仅统计该节点，否则全站该周）；支持显式 `node_id: null` 与省略字段保留原值；绝不修改 `mastery_status`。
+   - 4.11 专注计时：`GET /api/v1/focus-sessions`、`POST /start`、`POST /{id}/finish`、`POST /{id}/cancel`；单运行会话约束（已有 `running` 再 `start` 返回 `409 CONFLICT`）；`finish` 仅允许 `running` 状态（否则 `409`），单事务内写入 `study_logs`、累加 `daily_tasks.actual_minutes`、置会话 `completed` 并关联 `study_log_id`，严禁修改节点 `mastery_status`；`cancel` 仅允许 `running` 状态（否则 `409`），不生成 `study_logs`。
+   - 4.12 每日/每周复盘：`GET /api/v1/reflections`、`PUT/DELETE /api/v1/reflections/{period_type}/{period_key}`，校验 `period_type` 与合法 `YYYY-MM-DD`。
+   - 4.13 学习统计：`GET /api/v1/analytics/learning?days=14&end_date=...`，严格按 API v1.1 口径返回 `days`（`1..90`）升序补 `0` 的 `daily_minutes`、`tasks_completed`（`task_date == date` 且 `status == 'done'`）、`current_streak_days`（当天 > 0 从当天起算，否则从前一天起算）、`by_domain` 与 `papers_summary`。
+4. **全量导出 v1.1（`backend/app/routers/overview.py`）**：`GET /api/v1/export/data` 升级为 `export_version: "1.1"`、`db_schema_version: 2`，补齐 `node_notes`、`papers`（不含 `pdf_storage_key` 或绝对路径）、`weekly_goals`、`focus_sessions`（不截断）、`reflections`（不截断）。
+5. **测试（`backend/tests/test_m2_step2.py`）**：新增 7 项 M2 Step 2 综合测试。
+
+### 测试报告
+
+- 环境：Ubuntu，Python 3.14.4，pytest 9.2.0，ruff 0.17.8。工作目录 `/home/canjia/Projects/Winter-OS/worktrees/backend`。
+- 命令与退出码：
+  - `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/pytest -v backend/tests --tb=short` → 退出码 `0`（41 passed, 1 warning in 5.27s；每例独立 `tmp_path`）
+  - `backend/.venv/bin/ruff check backend/app backend/tests` → 退出码 `0`（`All checks passed!`）
+  - `backend/.venv/bin/pip check` → 退出码 `0`（`No broken requirements found.`）
+  - `git diff --check` → 退出码 `0`
+- 首轮修正记录：初跑 `finish_focus_session` 与 `cancel_focus_session` 传给 `fail(...)` 的关键字参数 `status=` 与形参冲突，已改为 `current_status=`；清理 `ruff` 报告的 2 处 `FURB162`（移除 `.replace("Z", "+00:00")`）与 2 处 `SIM117`（合并嵌套 `with`）；复跑全量通过。
+
+| 文件 | 收集 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|---:|
+| `backend/tests/test_api.py` | 23 | 23 | 0 | 0 |
+| `backend/tests/test_m2_step1.py` | 7 | 7 | 0 | 0 |
+| `backend/tests/test_m2_step2.py` | 7 | 7 | 0 | 0 |
+| `backend/tests/test_start.py` | 4 | 4 | 0 | 0 |
+| **合计** | **41** | **41** | **0** | **0** |
+
+### 已知问题、未验证项与风险
+
+- 保留 1 条既有 `StarletteDeprecationWarning`（httpx 与 `starlette.testclient` 适配弃用提示）。
+- `POST /api/v1/papers/{paper_id}/pdf` 经过 FastAPI multipart 解析后才进入 `save_paper_pdf` 流式魔数早退，因此超大非 PDF 仍会在中间件层面受 `52 MiB` 原始体上限保护；在服务层首块 ≥ 5 字节即提前返回 `422` 且不落盘。
+- 尚未与 `M2-FE-2` 真实前端联调，未验证浏览器端专注计时跨刷新恢复、SVG 统计图交互及 iPad Chrome / Tailscale Serve 实机表现。
+- 并发双请求同时调用 `POST /api/v1/focus-sessions/start` 由 SQLite 事务与 `focus_single_running` 唯一部分索引兜底返回 `409 CONFLICT`；当前单进程 SQLite `BEGIN IMMEDIATE` 已覆盖常规并发，未做多进程压测。
+
+### 启动方式与人工验收建议
+
+```bash
+WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
+```
+
+- [ ] 上传纯中文 PDF 文件名（如 `脑电论文.pdf`），检查 `GET /api/v1/papers/{id}/pdf` 响应头包含 `filename="<paper_id>.pdf"` 与 `filename*=UTF-8''...`。
+- [ ] 创建节点绑定与全站每周目标，录入本周与跨周学习记录核对 `actual_minutes` 动态聚合。
+- [ ] 开启专注会话后二次开启确认返回 `409`；结束后确认写入 `study_logs`、累加任务时长且节点 `mastery_status` 不变；取消会话确认不写入 `study_logs`。
+- [ ] 验证每日/每周复盘读写与删除；查看 `/api/v1/analytics/learning` 当天无打卡时连续天数保留；下载 `/api/v1/export/data` 确认 `export_version: "1.1"` 且无 `pdf_storage_key` 或路径泄露。
+
+请协调会话在 `M2-FE-2` 交付后集成并安排全新独立 Antigravity（agy）只读会话对 Step 2 执行快速复审，再进入 `M2-INT` 全量 Codex 工程复审。
+
+## M2-BE-R1 后端返修交付
+
+- dev/backend 从 1737ed118a43e76e1f904cfaaeaed70574138132 合入 main 派发 a68d2c201b9e57ed043e011b2aa38e654366b0c4，合并提交 01f97363fbce9a64641cb3017eec55f16cbbc7ca。
+- 实现与测试 `d6bbc3b442639fa488bf8ab65ce09d4dab7ede61`。
+- M2-INT-P1-001 / P2-001：短读预检后在事务外流式校验和落盘，短写事务重读文献、更新并组装响应。失败清新文件，替换及两种删除提交后再清旧文件，清理异常记警告。
+- M2-INT-P2-003 / P2-004：目标查询、创建及修改校验周一和完整周范围，周复盘写删校验周一。统计拒绝下溢，连续天数到最小日期终止。
+
+### 开发自测
+
+仓库根目录使用 backend/.venv/bin 优先的 PATH、PYTHONPATH 指向仓库根目录，独立临时 WINTER_DATA_DIR，前台执行。
+
+- 修复前 `pytest -v backend/tests/test_m2_step2.py -k r1 --tb=short` 退出 1，收集 26，选中 19，通过 0，失败 19，跳过 0，未选 7。原件不可下载 4，清理异常 3，并发保存超时 1，目标和周复盘校验 8，统计溢出 3。将慢盘阻塞点细化至 write 后在合并基线临时副本复跑同样 19 失败。
+- 修复后 `pytest -v backend/tests --tb=short` 退出 0，收集 60，通过 60，失败 0，跳过 0，含 test_start.py 4 项，5.46 秒。既有 Starlette TestClient/httpx 弃用警告 1 条。
+- `ruff check backend/app backend/tests` 修正导入排序后通过，与 `pip check`、`git diff --check` 均退出 0。
+
+### 风险和验收
+
+清理失败或进程崩溃可能遗留孤立文件。用 SQLite 授权回调拒绝 COMMIT、模拟写入阻塞与权限失败，未做真实断电、磁盘故障、多进程压测或前端联调。由协调会话集成后安排全新只读 Codex 复审。
+
+交接时 shell 误执行启动脚本，产生被忽略的 frontend/node_modules 和 frontend/dist，未改动受跟踪的前端文件。8000 端口被占用，启动退出。后端可在空闲端口运行 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8011`。人工核验替换与删除后下载结果、上传期间保存每日复盘、周二拒绝与周一通过，以及最小日期统计 1 天成功和 14 天拒绝。
+
+## M2-BE-R2 · 2026-12-31
+
+从干净的 dev/backend `b35390b6f76a26c832008dc8bb6dd00ec0e13b4b` 以 --no-ff 合入 `0e6a6be253219506209967eb0c769d341d062a8c`，合并基线 `723df87fa34330b342cac6fa6a35aebb33f129ea`。实现与测试 `033870c97236a11bb103f429ab70c0749e7ba290`。
+
+- M2-INT-P1-001 在提交前取消时清理临时及新文件。进入 AnyIO 屏蔽区后由 _commit_pdf 独占清理责任，回滚删新件，成功后尽力删旧件。ASGI 请求分别在改名后、事务写入后（线程屏障）、提交返回后取消，核对 SQLite 键、磁盘文件集合及内容和 GET 下载。
+- M2-INT-P2-003 保留 Day 校验与 PUT 周一限制。精确匹配旧周二记录后允许删除，重复删除返回 422，同周周一内容保持不变。
+
+### 前台验证
+
+使用 backend/.venv、PYTHONPATH 指向工作区，WINTER_DATA_DIR 为独立临时目录。以下为开发自测。
+
+- 修复前 `pytest -v backend/tests/test_m2_step2.py -k r2_ --tb=short` 退出 1，收集 30，选中 4，通过 0，失败 4，跳过 0，未选 26。提交前多出文件，提交中及提交后文件集合与数据库不符，旧记录首次删除实得 422。调整 AnyIO 导入后用最终测试在合并基线临时副本再次确认 4 项失败。
+- 修复后 `pytest -v backend/tests --tb=short` 退出 0，收集 64，通过 64，失败 0，跳过 0，含 test_start.py 4 项，5.72 秒。既有 Starlette TestClient/httpx 弃用警告 1 条。
+- `ruff check backend/app backend/tests`、`pip check`、`git diff --check` 均退出 0。
+
+### 风险与验收
+
+未测真实网络断连、断电、磁盘故障与前端联调。进程崩溃或清理权限不足可能遗留孤立文件。待协调者集成并安排全新只读 Codex 复审。
+
+启动可用 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8011`。人工验收时在隔离数据中替换附件并取消，核对下载与存储键，再用含旧周二和同周周一记录的测试库核验只读、精准删除、重复删除及周一记录保留。

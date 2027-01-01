@@ -149,7 +149,7 @@ export function TaskFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center p-3 sm:p-5">
       <div
         className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
         onClick={onClose}
@@ -159,7 +159,7 @@ export function TaskFormModal({
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? '编辑任务' : '新建每日任务'}
-        className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative z-10 w-full max-w-2xl max-h-full overflow-y-auto winter-scroll rounded-2xl bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-bold text-slate-900">
@@ -175,7 +175,7 @@ export function TaskFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 py-5 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-3 p-4 text-sm">
           {error && <ErrorBanner error={error} />}
 
           <div>

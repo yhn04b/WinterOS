@@ -7,12 +7,13 @@ from ..schemas import (
     Import,
     ImportNode,
     Mastery,
+    NodeNote,
     NodePatch,
     Priority,
     Reset,
 )
-from ..services import tree
-from ..services.common import fail, references
+from ..services import papers, tree
+from ..services.common import fail, references, require
 from .activity import logs, tasks
 
 router = APIRouter()
@@ -48,6 +49,9 @@ def reset(db: DB, body: Reset | None = None):
 def detail(db: DB, node_id: ID):
     result = tree.node(db, node_id)
     refs = references(db)
+    note = db.execute(
+        "SELECT content_md, updated_at FROM node_notes WHERE node_id=?", (node_id,)
+    ).fetchone()
     return dict(
         result,
         dependents=[
@@ -58,7 +62,26 @@ def detail(db: DB, node_id: ID):
         ],
         linked_tasks=tasks(db, node_id=node_id),
         recent_study_logs=logs(db, node_id=node_id, limit=20)["items"],
+        note_md=note["content_md"] if note else "",
+        note_updated_at=note["updated_at"] if note else None,
+        linked_papers=papers.list_papers(db, node_id=node_id),
     )
+
+
+@router.put("/nodes/{node_id}/note")
+def upsert_note(db: DB, node_id: ID, body: NodeNote):
+    require(db, "knowledge_nodes", node_id)
+    stamp = now()
+    db.execute(
+        """INSERT INTO node_notes (node_id, content_md, updated_at) VALUES (?, ?, ?)
+        ON CONFLICT(node_id) DO UPDATE SET content_md=excluded.content_md, updated_at=excluded.updated_at""",
+        (node_id, body.content_md, stamp),
+    )
+    return {
+        "node_id": node_id,
+        "content_md": body.content_md,
+        "updated_at": stamp,
+    }
 
 
 @router.post("/nodes", status_code=201)
