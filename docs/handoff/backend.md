@@ -242,3 +242,6 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 
 ## M3-BE-R1 b2471ba
 后端全套 67 passed (5.77s)，两个 1 MiB PDF 下载加校验样本 33ms。第二次链接 ENOSPC、并发下载恢复、无关文件保留及旧引用回收通过。启动 uvicorn backend.app.main:app，人工验收中断后重启核对附件与 before 包。真实掉电、极限大包未实测。上传解析后持独占锁，Linux 本地文件系统。启动按恢复日志与 SQLite 有效引用清理。
+
+## M3-BE-R2 e224627
+旧库临时副本 122→121，修前恢复 200 仍 121，修后恢复 122。自动留存快照覆盖了输入库，已隔离目录。新增任务及换 PDF 后断言恢复任务数和原附件字节，全测 67 passed 5.94s。启动同上，人工重复旧库往返。
