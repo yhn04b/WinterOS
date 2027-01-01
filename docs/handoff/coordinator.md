@@ -382,3 +382,16 @@
 - **范围与边界**：纯前端体验优化（`frontend/**` 与 `docs/handoff/antigravity.md`），零后端/数据库/共享接口变更（维持 `API v1.1`），不引入新第三方图表库；起点提交 `1a7f5dfef5e4dc129ab89d6aad73cc38a3fbf6f4`。
 - **重做要点**：4 阶段闯关式学习路线图（内置 8 领域映射 + 自定义导入领域通用降级）、自然滚动免缩放拖拽、「只看寒假主线」一键开关与绿色「可开始」徽章、告别 47 条交叉连线改为按需聚焦高亮直接前置/后续并支持关系条跳转、默认路线图视图 + 保留列表视图与 `NodeDetailDrawer` 10 项教学详情体验、iPad Chrome 触控热区 ≥ `44×44px`。
 - **后续流程**：前端交付回执 → 协调会话集成至 `worktrees/integration` → 全新只读 Antigravity（agy）会话快速复审 → 提交用户继续 M2 人工验收与合入授权。**严禁 `git push`，暂不进入 M3。**
+
+## 2027-01-01 · 集成 `M2-FE-UX1`（待全新只读 agy 快速复审）
+
+- **日期 / 状态 / 负责方**：2027-01-01｜**待审查（已集成，待全新只读 agy 快速复审）**｜主仓库协调会话
+- **关键哈希**：
+  - `integration` 对比基线：`b79e529158e2bf2d4b9cfdf5d2b11d3c1057694f`
+  - `dev/frontend` 交付交接：`6d3d328f162a89bc21283e6da9042f534576b92d`（实现 `514560e1cee1610b34bb4e3f47a2adee5682c001`）
+  - `integration` 合并目标：`6dc0b358823991358c7227b24b61e8930f46fb8c`（无冲突合并，已核验基线为祖先）
+- **改动范围**：仅 4 个文件（`TreeGraphView.tsx`、`KnowledgeTreePage.tsx`、`knowledgeTree.test.tsx`、`docs/handoff/antigravity.md`），零后端/数据库/契约变动。
+- **协调者烟雾核验**（不替代独立只读复审证据）：
+  - 在 `worktrees/integration/frontend` 执行 `npm run typecheck && npm run test && npm run build`，退出码 `0`（14 文件 / 94 passed，`✓ built in 2.23s`，保留既有 >500 kB chunk 提示）。
+  - 核验 `worktrees/integration` 工作区干净，未推送远端。
+- **下一步**：新开**全新独立只读 Antigravity（agy）会话**快速复审 `6dc0b358823991358c7227b24b61e8930f46fb8c`（对比 `b79e529158e2bf2d4b9cfdf5d2b11d3c1057694f`）；通过后继续 M2 人工体验验收与授权。**严禁 `git push`，暂不进入 M3。**
