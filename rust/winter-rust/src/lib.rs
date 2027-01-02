@@ -226,6 +226,114 @@ fn find_cycle(py: Python<'_>, deps: Vec<(String, Vec<String>)>) -> PyResult<Opti
         .map_err(PyValueError::new_err)
 }
 
+type LearningAggregate = (Vec<(String, i64, i64)>, i64, i64, i64);
+
+/// Days-from-civil / civil-from-days (Howard Hinnant's algorithms),
+/// mapping Python `date.toordinal()` (1 = 0001-01-01) to ISO dates
+/// without a date crate. Ordinal 719163 = 1970-01-01.
+fn ordinal_to_ymd(ordinal: i64) -> (i64, u32, u32) {
+    // Shift to days since 1970-01-01, then civil-from-days.
+    let z = ordinal - 719_163 + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64; // [0, 146096]
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+fn iso_date(ordinal: i64) -> String {
+    let (y, m, d) = ordinal_to_ymd(ordinal);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// Pure learning-analytics aggregation (RUST-003): build the daily
+/// series (zero-filled), totals, active days and current streak.
+/// SQL aggregation stays in SQLite; this is only the Python-side
+/// pure computation that followed it. Semantics mirror the
+/// original Python exactly, including the streak rule (today not
+/// yet active does not break the streak) and date.min boundary.
+#[doc(hidden)]
+pub fn aggregate_learning_core(
+    start_ordinal: i64,
+    days: i64,
+    minutes_by_day: &[(String, i64)],
+    done_by_day: &[(String, i64)],
+    active_dates: &[String],
+) -> Result<LearningAggregate, String> {
+    if days < 1 {
+        return Err("days must be >= 1".to_string());
+    }
+    if start_ordinal < 1 {
+        return Err("start_ordinal out of range".to_string());
+    }
+    let minutes: HashMap<&str, i64> = minutes_by_day
+        .iter()
+        .map(|(k, v)| (k.as_str(), *v))
+        .collect();
+    let done: HashMap<&str, i64> = done_by_day.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+    let mut daily = Vec::with_capacity(days as usize);
+    let mut total: i64 = 0;
+    let mut active_days: i64 = 0;
+    for offset in 0..days {
+        let day = iso_date(start_ordinal + offset);
+        let mins = minutes.get(day.as_str()).copied().unwrap_or(0);
+        let tasks = done.get(day.as_str()).copied().unwrap_or(0);
+        total = total.checked_add(mins).ok_or("total minutes overflow")?;
+        if mins > 0 {
+            active_days += 1;
+        }
+        daily.push((day, mins, tasks));
+    }
+    // Streak ending at end date (start + days - 1); if the end date
+    // itself is not active, start counting from the day before.
+    let active: std::collections::HashSet<&str> = active_dates.iter().map(|s| s.as_str()).collect();
+    let end_ordinal = start_ordinal + days - 1;
+    let mut cursor = end_ordinal;
+    if !active.contains(iso_date(cursor).as_str()) && cursor > 1 {
+        cursor -= 1;
+    }
+    let mut streak: i64 = 0;
+    while active.contains(iso_date(cursor).as_str()) {
+        streak += 1;
+        if cursor == 1 {
+            break;
+        }
+        cursor -= 1;
+    }
+    Ok((daily, total, active_days, streak))
+}
+
+#[pyfunction]
+fn aggregate_learning(
+    py: Python<'_>,
+    start_ordinal: i64,
+    days: i64,
+    minutes_by_day: Vec<(String, i64)>,
+    done_by_day: Vec<(String, i64)>,
+    active_dates: Vec<String>,
+) -> PyResult<LearningAggregate> {
+    py.allow_threads(|| {
+        aggregate_learning_core(
+            start_ordinal,
+            days,
+            &minutes_by_day,
+            &done_by_day,
+            &active_dates,
+        )
+    })
+    .map_err(|e| {
+        if e.contains("overflow") {
+            PyOverflowError::new_err(e)
+        } else {
+            PyValueError::new_err(e)
+        }
+    })
+}
+
 #[pymodule]
 fn winter_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(bridge_info, m)?)?;
@@ -233,12 +341,15 @@ fn winter_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sha256_file, m)?)?;
     m.add_class::<Sha256Hasher>()?;
     m.add_function(wrap_pyfunction!(find_cycle, m)?)?;
+    m.add_function(wrap_pyfunction!(aggregate_learning, m)?)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{add_checked, find_cycle_core, sha256_path, sha256_reader};
+    use super::{
+        add_checked, aggregate_learning_core, find_cycle_core, iso_date, sha256_path, sha256_reader,
+    };
     use std::io::Cursor;
 
     #[test]
@@ -387,5 +498,53 @@ mod tests {
         let cycle = find_cycle_core(&g).unwrap().expect("cycle");
         assert_eq!(cycle.len(), n + 1);
         assert_eq!(cycle.first(), cycle.last());
+    }
+    #[test]
+    fn iso_date_known_values() {
+        assert_eq!(iso_date(1), "0001-01-01");
+        assert_eq!(iso_date(719_163), "1970-01-01");
+        assert_eq!(iso_date(738_945), "2024-02-29"); // leap day
+        assert_eq!(iso_date(738_946), "2024-03-01");
+        assert_eq!(iso_date(730_120), "2000-01-01");
+        assert_eq!(iso_date(739_311), "2025-03-01"); // 2025 not leap
+    }
+
+    #[test]
+    fn aggregate_empty_and_streak_rules() {
+        // 2027-01-02 ordinal = 739983; 14-day window, no data.
+        let (daily, total, active, streak) =
+            aggregate_learning_core(739_970, 14, &[], &[], &[]).unwrap();
+        assert_eq!(daily.len(), 14);
+        assert_eq!(daily[13].0, "2027-01-02");
+        assert_eq!((total, active, streak), (0, 0, 0));
+        // Active yesterday and day before, not today: streak = 2.
+        let active_dates = vec!["2027-01-01".to_string(), "2026-12-31".to_string()];
+        let (_, _, _, streak) =
+            aggregate_learning_core(739_970, 14, &[], &[], &active_dates).unwrap();
+        assert_eq!(streak, 2);
+        // Gap breaks the streak.
+        let active_dates = vec!["2027-01-02".to_string(), "2026-12-31".to_string()];
+        let (_, _, _, streak) =
+            aggregate_learning_core(739_970, 14, &[], &[], &active_dates).unwrap();
+        assert_eq!(streak, 1);
+    }
+
+    #[test]
+    fn aggregate_totals_zero_and_overflow() {
+        let minutes = vec![
+            ("2027-01-01".to_string(), 30),
+            ("2027-01-02".to_string(), 0),
+        ];
+        let done = vec![("2027-01-01".to_string(), 2)];
+        let (daily, total, active, _) =
+            aggregate_learning_core(739_982, 2, &minutes, &done, &[]).unwrap();
+        assert_eq!(daily[0], ("2027-01-01".into(), 30, 2));
+        assert_eq!((total, active), (30, 1));
+        let big = vec![
+            ("2027-01-01".to_string(), i64::MAX),
+            ("2027-01-02".to_string(), 1),
+        ];
+        assert!(aggregate_learning_core(739_982, 2, &big, &[], &[]).is_err());
+        assert!(aggregate_learning_core(739_982, 0, &[], &[], &[]).is_err());
     }
 }
