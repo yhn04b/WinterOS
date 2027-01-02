@@ -10,7 +10,7 @@ V1 code paths do not import this module.
 BUILD_HINT = (
     "Rust 扩展 winter_rust 未构建或不可用。请先构建实验扩展："
     "backend/.venv/bin/pip install maturin && "
-    "backend/.venv/bin/maturin develop "
+    "VIRTUAL_ENV=$PWD/backend/.venv backend/.venv/bin/maturin develop --locked "
     "--manifest-path rust/winter-rust/Cargo.toml"
 )
 

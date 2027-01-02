@@ -11,12 +11,14 @@ Python + Rust 混合架构实验（RUST-000 起），独立于 V1 正式开发�
 
 ## 构建（干净环境）
 
-前置：Rust 工具链（rustup，含 rustfmt/clippy）、Python 3.9+。
+前置：Rust 工具链（rustup，含 rustfmt/clippy）、Python 3.9+、Maturin >=1.7。
+注意：`maturin develop` 必须通过 `VIRTUAL_ENV` 指向目标虚拟环境，
+否则会装入系统 Python 或直接报错。构建使用 `--locked` 锁定 Cargo.lock。
 
 ```bash
 python3 -m venv backend/.venv
 backend/.venv/bin/pip install -r backend/requirements.txt maturin
-backend/.venv/bin/maturin develop --manifest-path rust/winter-rust/Cargo.toml
+VIRTUAL_ENV=$PWD/backend/.venv backend/.venv/bin/maturin develop --locked --manifest-path rust/winter-rust/Cargo.toml
 backend/.venv/bin/python -c "import winter_rust; print(winter_rust.bridge_info(), winter_rust.add(2, 3))"
 ```
 
