@@ -340,6 +340,111 @@ fn aggregate_learning(
     })
 }
 
+// ---- RUST-004: backup archive writing (ZIP stored, single pass) ----
+
+fn validate_arcname(name: &str) -> Result<(), String> {
+    if name.is_empty()
+        || name.starts_with('/')
+        || name.contains('\\')
+        || name
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return Err(format!("invalid archive member name: {name}"));
+    }
+    Ok(())
+}
+
+/// Write `entries` (arcname, source path) as ZIP stored members,
+/// streaming with a bounded buffer and computing SHA-256 in the
+/// same pass. Returns (arcname, sha256 hex, size) per entry.
+/// The output file must not exist; on any error the partial
+/// output is removed so it cannot be mistaken for a backup.
+#[doc(hidden)]
+pub fn write_archive_core(
+    output: &std::path::Path,
+    entries: &[(String, std::path::PathBuf)],
+) -> Result<Vec<(String, String, u64)>, std::io::Error> {
+    use sha2::Digest;
+    use std::io::{Read, Write};
+    let mut seen = std::collections::HashSet::new();
+    for (name, _) in entries {
+        validate_arcname(name)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+        if !seen.insert(name.clone()) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("duplicate archive member: {name}"),
+            ));
+        }
+    }
+    // create_new: never clobber an existing file, and only
+    // remove the output on failure if we created it.
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output)?;
+    let result = (|| {
+        let mut writer = zip::ZipWriter::new(std::io::BufWriter::new(file));
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored)
+            .large_file(true);
+        let mut results = Vec::with_capacity(entries.len());
+        let mut buffer = vec![0u8; 128 * 1024];
+        for (name, source) in entries {
+            let meta = std::fs::symlink_metadata(source)?;
+            if meta.file_type().is_symlink() || !meta.is_file() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    format!("not a regular file: {}", source.display()),
+                ));
+            }
+            let mut input = std::fs::File::open(source)?;
+            writer
+                .start_file(name.clone(), options)
+                .map_err(std::io::Error::other)?;
+            let mut hasher = sha2::Sha256::new();
+            let mut size: u64 = 0;
+            loop {
+                let read = match input.read(&mut buffer) {
+                    Ok(0) => break,
+                    Ok(n) => n,
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(e) => return Err(e),
+                };
+                hasher.update(&buffer[..read]);
+                writer.write_all(&buffer[..read])?;
+                size += read as u64;
+            }
+            results.push((name.clone(), hex(&hasher.finalize()), size));
+        }
+        let mut inner = writer.finish().map_err(std::io::Error::other)?;
+        inner.flush()?;
+        Ok(results)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(output);
+    }
+    result
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[pyfunction]
+fn write_backup_archive(
+    py: Python<'_>,
+    output: std::path::PathBuf,
+    entries: Vec<(String, std::path::PathBuf)>,
+) -> PyResult<Vec<(String, String, u64)>> {
+    py.allow_threads(|| write_archive_core(&output, &entries))
+        .map_err(|e| match e.raw_os_error() {
+            Some(errno) => pyo3::exceptions::PyOSError::new_err((errno, e.to_string())),
+            None => pyo3::exceptions::PyOSError::new_err(e.to_string()),
+        })
+}
+
 #[pymodule]
 fn winter_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(bridge_info, m)?)?;
@@ -348,6 +453,7 @@ fn winter_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Sha256Hasher>()?;
     m.add_function(wrap_pyfunction!(find_cycle, m)?)?;
     m.add_function(wrap_pyfunction!(aggregate_learning, m)?)?;
+    m.add_function(wrap_pyfunction!(write_backup_archive, m)?)?;
     Ok(())
 }
 
@@ -568,5 +674,47 @@ mod tests {
         assert!(aggregate_learning_core(739_983, -1, &[], &[], &[]).is_err());
         // Large synthetic window within date range still allowed.
         assert!(aggregate_learning_core(730_120, 100_000, &[], &[], &[]).is_ok());
+    }
+    #[test]
+    fn archive_write_and_guards() {
+        let dir = std::env::temp_dir().join(format!("winter-rust-arc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("a.txt"), b"hello").unwrap();
+        std::fs::write(dir.join("sub/empty"), b"").unwrap();
+        let out = dir.join("out.zip");
+        let entries = vec![
+            ("winter_os.db".to_string(), dir.join("a.txt")),
+            ("pdf/empty.pdf".to_string(), dir.join("sub/empty")),
+        ];
+        let results = super::write_archive_core(&out, &entries).unwrap();
+        assert_eq!(results[0].2, 5);
+        assert_eq!(
+            results[0].1,
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        );
+        assert_eq!(results[1].2, 0);
+        // Existing output refused, not clobbered.
+        assert!(super::write_archive_core(&out, &entries).is_err());
+        // Path traversal / duplicates rejected, no output left.
+        for bad in ["../evil", "/abs", "a//b", "a/./b", ""] {
+            let target = dir.join("bad.zip");
+            assert!(
+                super::write_archive_core(&target, &[(bad.to_string(), dir.join("a.txt"))])
+                    .is_err()
+            );
+            assert!(!target.exists());
+        }
+        let dup = vec![
+            ("x".to_string(), dir.join("a.txt")),
+            ("x".to_string(), dir.join("a.txt")),
+        ];
+        assert!(super::write_archive_core(&dir.join("dup.zip"), &dup).is_err());
+        assert!(!dir.join("dup.zip").exists());
+        // Missing source: error and partial output removed.
+        let missing = vec![("x".to_string(), dir.join("nope"))];
+        assert!(super::write_archive_core(&dir.join("m.zip"), &missing).is_err());
+        assert!(!dir.join("m.zip").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

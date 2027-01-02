@@ -15,7 +15,7 @@ import anyio
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from . import file_integrity, schemas
+from . import backup_archive, file_integrity, schemas
 from .config import data_dir
 from .services.papers import STORAGE_KEY_RE, pdf_dir
 
@@ -75,14 +75,13 @@ def export(path, live, folder):
         verify_pdf(source, size)
         paths["pdf/" + key] = source
     check(sum(p.stat().st_size for p in paths.values()) <= MAX_PAYLOAD_BYTES)
-    with zipfile.ZipFile(path, "w") as archive:
-        for name, source in paths.items():
-            archive.write(source, name)
+    # RUST-004: member writing (streaming copy + CRC + SHA-256 in
+    # one pass) via Rust by default; manifest stays Python-built.
+    hashes = backup_archive.write_archive(path, list(paths.items()))
+    with zipfile.ZipFile(path, "a") as archive:
         archive.writestr(
             "manifest.json",
-            json.dumps(
-                {"version": 1, "files": {name: digest(p) for name, p in paths.items()}}
-            ),
+            json.dumps({"version": 1, "files": hashes}),
         )
 
 

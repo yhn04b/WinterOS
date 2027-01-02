@@ -83,3 +83,4 @@
 - RUST-003 已交付待审：SQL 聚合保留，仅迁移日序列/总量/streak 纯计算，基准见 docs/rust/RUST-003.md；未合并，等待独立只读复审。
 - RUST-003 第一轮审查返修：桥接口径基准、对等内存、日期边界、非空 HTTP 集成；等待第二轮复审。
 - RUST-003 第二轮审查 PASS，独立复审通过后合入 experiment/rust；更严格增量内存测量纳入 RUST-005；停止等待 RUST-004 派单。
+- RUST-004 已完成：stored ZIP 单遍写入+SHA-256 迁移 Rust（zip crate），双向兼容与 1020MiB 业务验证通过，等待独立复审。

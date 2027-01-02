@@ -150,7 +150,7 @@ def test_business_path_calls_rust(tmp_path, monkeypatch):
     winter_rust = require_rust()
     from backend.app import backup
 
-    calls = {"file": 0, "hasher": 0}
+    calls = {"file": 0, "hasher": 0, "archive": 0}
     real_file = winter_rust.sha256_file
     real_hasher = winter_rust.Sha256Hasher
 
@@ -171,6 +171,13 @@ def test_business_path_calls_rust(tmp_path, monkeypatch):
 
     monkeypatch.setattr(winter_rust, "sha256_file", counting_file)
     monkeypatch.setattr(winter_rust, "Sha256Hasher", CountingHasher)
+    real_archive = winter_rust.write_backup_archive
+    monkeypatch.setattr(
+        winter_rust,
+        "write_backup_archive",
+        lambda *a: calls.__setitem__("archive", calls["archive"] + 1)
+        or real_archive(*a),
+    )
     monkeypatch.delenv("WINTER_RUST_HASH_BACKEND", raising=False)
 
     path = tmp_path / "paper.pdf"
@@ -296,7 +303,7 @@ def test_http_backup_with_pdf_calls_rust(tmp_path, monkeypatch):
 
     from backend.app.main import app
 
-    calls = {"file": 0, "hasher": 0}
+    calls = {"file": 0, "hasher": 0, "archive": 0}
     real_file = winter_rust.sha256_file
     real_hasher = winter_rust.Sha256Hasher
     monkeypatch.setattr(
@@ -317,6 +324,13 @@ def test_http_backup_with_pdf_calls_rust(tmp_path, monkeypatch):
             return self._inner.hexdigest()
 
     monkeypatch.setattr(winter_rust, "Sha256Hasher", CountingHasher)
+    real_archive = winter_rust.write_backup_archive
+    monkeypatch.setattr(
+        winter_rust,
+        "write_backup_archive",
+        lambda *a: calls.__setitem__("archive", calls["archive"] + 1)
+        or real_archive(*a),
+    )
     monkeypatch.setenv("WINTER_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("WINTER_RUST_HASH_BACKEND", raising=False)
     with TestClient(app) as client:
@@ -327,8 +341,9 @@ def test_http_backup_with_pdf_calls_rust(tmp_path, monkeypatch):
             files={"file": ("paper.pdf", pdf)},
         ).is_success
         archive = client.get("/api/v1/backup").content
-        # Manifest hashes (db + pdf) went through Rust sha256_file.
-        assert calls["file"] >= 2
+        # RUST-004: manifest hashes computed inside the Rust
+        # single-pass archive write.
+        assert calls["archive"] >= 1
         before = dict(calls)
         result = client.post(
             "/api/v1/backup/validate",
