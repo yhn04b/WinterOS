@@ -619,3 +619,7 @@
 ### M3-BE-R5 · 复审通过
 
 后端 da4cec4 原范围。dd04887 全栈复审 P2，上限 ZIP 开销超过 2 MiB，补上传余量、错误提示和边界回归。
+
+### V1-FE-PDF-1 · 已派发
+
+用户指定 Hermes Sonnet 5.6 独立前端会话，dev/frontend 从 0c779ff 快进至派单，限 frontend/src/components/PdfPreviewModal.tsx、对应测试与 docs/handoff/antigravity.md。接口 v1.1。补齐 PDF 阅读区双指缩放，保护翻页、滚动和取消，保留小屏按钮。类型、测试、构建、浏览器验证和全新独立只读复审后等待验收。
