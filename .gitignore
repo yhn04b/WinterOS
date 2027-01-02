@@ -22,3 +22,8 @@ backend/.venv/
 # Frontend dependencies & build outputs
 frontend/node_modules/
 frontend/dist/
+
+# Rust experiment build artifacts and isolated data (RUST-000)
+rust/**/target/
+*.whl
+/winter-os-rust/
