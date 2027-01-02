@@ -29,6 +29,17 @@ def _backend() -> str:
     value = os.environ.get(ENV_VAR, "auto").lower()
     if value not in ("auto", "rust", "python"):
         raise ValueError(f"{ENV_VAR} must be auto, rust or python, got {value!r}")
+    if os.environ.get("WINTER_RUST_REQUIRE_BRIDGE") == "1":
+        # Forced acceptance: business paths must actually run Rust.
+        # A conflicting explicit Python selection is an error, never a
+        # silent Python run; explicit-fallback tests must clear the
+        # forced-acceptance flag to distinguish themselves.
+        if value == "python":
+            raise ValueError(
+                "WINTER_RUST_REQUIRE_BRIDGE=1 conflicts with "
+                f"{ENV_VAR}=python; forced acceptance must run Rust"
+            )
+        return "rust"
     return value
 
 
@@ -81,6 +92,8 @@ def new_hasher():
 
 def sha256_stream(stream, chunk_size: int = 1024**2) -> str:
     """SHA-256 hex digest of a binary stream, read in bounded chunks."""
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size <= 0:
+        raise ValueError(f"chunk_size must be a positive int, got {chunk_size!r}")
     hasher = new_hasher()
     while chunk := stream.read(chunk_size):
         hasher.update(chunk)

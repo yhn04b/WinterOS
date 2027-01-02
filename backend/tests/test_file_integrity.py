@@ -121,6 +121,9 @@ def test_corrupted_file_detected(tmp_path):
 def test_explicit_python_fallback(tmp_path, monkeypatch):
     path = tmp_path / "data.bin"
     path.write_bytes(b"fallback")
+    # Explicit-fallback test distinguishes itself from forced Rust
+    # acceptance by clearing the forced flag.
+    monkeypatch.delenv("WINTER_RUST_REQUIRE_BRIDGE", raising=False)
     monkeypatch.setenv("WINTER_RUST_HASH_BACKEND", "python")
     assert file_integrity.sha256_file(path) == reference(b"fallback")
     assert file_integrity.sha256_stream(io.BytesIO(b"fallback")) == reference(
@@ -203,5 +206,144 @@ def test_backup_roundtrip_uses_rust_digest(tmp_path, monkeypatch):
         tampered[len(tampered) // 2] ^= 0xFF
         bad = client.post(
             url + "/validate", files={"file": ("test.zip", bytes(tampered))}
+        )
+        assert bad.status_code == 422
+
+
+def test_forced_mode_conflict_rejected(tmp_path, monkeypatch):
+    path = tmp_path / "data.bin"
+    path.write_bytes(b"conflict")
+    monkeypatch.setenv("WINTER_RUST_REQUIRE_BRIDGE", "1")
+    monkeypatch.setenv("WINTER_RUST_HASH_BACKEND", "python")
+    with pytest.raises(ValueError, match="conflicts"):
+        file_integrity.sha256_file(path)
+
+
+def test_forced_mode_business_uses_rust(tmp_path, monkeypatch):
+    winter_rust = require_rust()
+    from backend.app import backup
+
+    calls = []
+    real = winter_rust.sha256_file
+    monkeypatch.setattr(
+        winter_rust, "sha256_file", lambda p: calls.append(p) or real(p)
+    )
+    monkeypatch.setenv("WINTER_RUST_REQUIRE_BRIDGE", "1")
+    monkeypatch.delenv("WINTER_RUST_HASH_BACKEND", raising=False)
+    path = tmp_path / "paper.pdf"
+    path.write_bytes(b"%PDF-forced")
+    assert backup.digest(path) == reference(b"%PDF-forced")
+    assert len(calls) == 1
+
+
+def test_forced_rust_missing_extension_fails_loudly(tmp_path, monkeypatch):
+    from backend.app import file_integrity as fi
+    from backend.app.rust_bridge import RustBridgeUnavailable
+
+    def missing():
+        raise RustBridgeUnavailable("missing")
+
+    monkeypatch.setattr(fi, "load_bridge", missing)
+    monkeypatch.setenv("WINTER_RUST_REQUIRE_BRIDGE", "1")
+    monkeypatch.delenv("WINTER_RUST_HASH_BACKEND", raising=False)
+    path = tmp_path / "data.bin"
+    path.write_bytes(b"data")
+    with pytest.raises(RustBridgeUnavailable):
+        fi.sha256_file(path)
+
+
+def test_rust_runtime_error_not_silently_fallback(tmp_path, monkeypatch):
+    winter_rust = require_rust()
+
+    def boom(path):
+        raise RuntimeError("rust defect")
+
+    monkeypatch.setattr(winter_rust, "sha256_file", boom)
+    monkeypatch.delenv("WINTER_RUST_HASH_BACKEND", raising=False)
+    path = tmp_path / "data.bin"
+    path.write_bytes(b"data")
+    with pytest.raises(RuntimeError, match="rust defect"):
+        file_integrity.sha256_file(path)
+
+
+def test_exception_attributes_parity(tmp_path):
+    winter_rust = require_rust()
+    missing = tmp_path / "nope.bin"
+    with pytest.raises(FileNotFoundError) as rust_exc:
+        winter_rust.sha256_file(str(missing))
+    with pytest.raises(FileNotFoundError) as py_exc:
+        file_integrity.sha256_file_python(missing)
+    assert rust_exc.value.errno == py_exc.value.errno == 2
+    assert rust_exc.value.filename == py_exc.value.filename == str(missing)
+    with pytest.raises(IsADirectoryError) as rust_dir:
+        winter_rust.sha256_file(str(tmp_path))
+    with pytest.raises(IsADirectoryError) as py_dir:
+        file_integrity.sha256_file_python(tmp_path)
+    assert rust_dir.value.errno == py_dir.value.errno
+    assert rust_dir.value.filename == str(tmp_path)
+
+
+@pytest.mark.parametrize("bad", [0, -1, -1024, 1.5, "1024", None, True])
+def test_sha256_stream_chunk_size_validation(bad):
+    with pytest.raises(ValueError, match="chunk_size"):
+        file_integrity.sha256_stream(io.BytesIO(b"data"), chunk_size=bad)
+
+
+def test_http_backup_with_pdf_calls_rust(tmp_path, monkeypatch):
+    """Full HTTP export+validate with a real synthetic PDF, spying Rust."""
+    winter_rust = require_rust()
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import app
+
+    calls = {"file": 0, "hasher": 0}
+    real_file = winter_rust.sha256_file
+    real_hasher = winter_rust.Sha256Hasher
+    monkeypatch.setattr(
+        winter_rust,
+        "sha256_file",
+        lambda p: calls.__setitem__("file", calls["file"] + 1) or real_file(p),
+    )
+
+    class CountingHasher:
+        def __init__(self):
+            calls["hasher"] += 1
+            self._inner = real_hasher()
+
+        def update(self, data):
+            self._inner.update(data)
+
+        def hexdigest(self):
+            return self._inner.hexdigest()
+
+    monkeypatch.setattr(winter_rust, "Sha256Hasher", CountingHasher)
+    monkeypatch.setenv("WINTER_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("WINTER_RUST_HASH_BACKEND", raising=False)
+    with TestClient(app) as client:
+        paper = client.post("/api/v1/papers", json={"title": "RUST-001"}).json()
+        pdf = b"%PDF-" + secrets.token_bytes(200_000)
+        assert client.post(
+            "/api/v1/papers/" + paper["id"] + "/pdf",
+            files={"file": ("paper.pdf", pdf)},
+        ).is_success
+        archive = client.get("/api/v1/backup").content
+        # Manifest hashes (db + pdf) went through Rust sha256_file.
+        assert calls["file"] >= 2
+        before = dict(calls)
+        result = client.post(
+            "/api/v1/backup/validate",
+            files={"file": ("test.zip", archive)},
+        )
+        assert result.status_code == 200, result.text
+        assert result.json()["sha256"] == reference(archive)
+        assert result.json()["pdf_count"] == 1
+        # Upload-stream hash + extracted-file manifest checks via Rust.
+        assert calls["hasher"] > before["hasher"]
+        assert calls["file"] > before["file"]
+        # Mismatched restore hash rejected by original business rule.
+        bad = client.post(
+            "/api/v1/backup/restore",
+            files={"file": ("test.zip", archive)},
+            data={"sha256": "0" * 64, "confirm": "RESTORE"},
         )
         assert bad.status_code == 422

@@ -48,6 +48,20 @@ Rust release 构建；双方相同输入文件，预热后多轮取中位数。
   GIL 释放与差分测试体系，为后续 CPU 密集迁移（RUST-002/003）
   提供可信基线；不应以性能为由扩大哈希相关 Rust 范围。
 
+## 第一轮审查返修
+
+- 强制验收：`WINTER_RUST_REQUIRE_BRIDGE=1` 时业务强制走 Rust，
+  与 `WINTER_RUST_HASH_BACKEND=python` 冲突直接报错；显式回退测试
+  通过清除强制标记与之区分；扩展缺失与 Rust 运行时异常均不静默回退。
+- 异常语义：errno 与 filename 均与 Python 一致；EISDIR 经
+  `libc::EISDIR`（Unix）/ `ErrorKind::IsADirectory`（非 Unix），无硬编码数值。
+  权限异常已以 nobody 非 root 用户实测（root 环境下测试跳过并注明原因）。
+- 流式边界：`chunk_size` 须为正整数；Rust reader 对 Interrupted 读取重试。
+- 业务调用链：完整 HTTP 备份导出/验证（含合成 PDF）监测 Rust 调用，
+  manifest 与上传流哈希均经 Rust，篡改与不匹配哈希仍按原规则拒绝。
+- 基准脚本：`docs/rust/bench_hash.py` 可重复执行，分别记录双方峰值内存、
+  波动范围、FFI 开销与增量流路径对比。
+
 ## 构建与回退
 
 ```bash

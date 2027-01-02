@@ -27,7 +27,13 @@ pub fn sha256_reader<R: Read>(reader: &mut R) -> io::Result<String> {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; BUFFER_SIZE];
     loop {
-        let read = reader.read(&mut buffer)?;
+        let read = match reader.read(&mut buffer) {
+            Ok(read) => read,
+            // Interrupted reads (EINTR) are transient; retry like
+            // Python's io stack does instead of failing the hash.
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
+        };
         if read == 0 {
             break;
         }
@@ -46,19 +52,19 @@ pub fn sha256_path(path: &Path) -> io::Result<String> {
     // with EISDIR, which also maps correctly, but check explicitly so
     // the error is raised before any hashing work.
     if file.metadata()?.is_dir() {
-        return Err(io::Error::from_raw_os_error(libc_eisdir()));
+        return Err(is_directory_error());
     }
     sha256_reader(&mut file)
 }
 
 #[cfg(unix)]
-fn libc_eisdir() -> i32 {
-    21 // EISDIR on Linux/macOS
+fn is_directory_error() -> io::Error {
+    io::Error::from_raw_os_error(libc::EISDIR)
 }
 
 #[cfg(not(unix))]
-fn libc_eisdir() -> i32 {
-    21
+fn is_directory_error() -> io::Error {
+    io::Error::from(io::ErrorKind::IsADirectory)
 }
 
 fn hex_lower(bytes: &[u8]) -> String {
@@ -90,11 +96,13 @@ fn add(a: i64, b: i64) -> PyResult<i64> {
 /// long reads/hashing do not block other Python threads.
 #[pyfunction]
 fn sha256_file(py: Python<'_>, path: std::path::PathBuf) -> PyResult<String> {
+    let filename = path.to_string_lossy().into_owned();
     py.allow_threads(|| sha256_path(&path)).map_err(|err| {
-        // Preserve errno so Python raises the same OSError subclass
-        // as open() (FileNotFoundError, IsADirectoryError, ...).
+        // Preserve errno and filename so Python raises the same
+        // OSError subclass with the same attributes as open()
+        // (FileNotFoundError, IsADirectoryError, PermissionError).
         match err.raw_os_error() {
-            Some(errno) => pyo3::exceptions::PyOSError::new_err((errno, err.to_string())),
+            Some(errno) => pyo3::exceptions::PyOSError::new_err((errno, err.to_string(), filename)),
             None => PyErr::from(err),
         }
     })
@@ -187,8 +195,33 @@ mod tests {
     }
 
     #[test]
+    fn sha256_reader_retries_interrupted() {
+        struct FlakyReader {
+            data: std::io::Cursor<Vec<u8>>,
+            interrupts_left: usize,
+        }
+        impl std::io::Read for FlakyReader {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                if self.interrupts_left > 0 {
+                    self.interrupts_left -= 1;
+                    return Err(std::io::Error::from(std::io::ErrorKind::Interrupted));
+                }
+                self.data.read(buf)
+            }
+        }
+        let mut reader = FlakyReader {
+            data: std::io::Cursor::new(b"abc".to_vec()),
+            interrupts_left: 3,
+        };
+        assert_eq!(
+            sha256_reader(&mut reader).unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
     fn sha256_directory_rejected() {
         let err = sha256_path(&std::env::temp_dir()).unwrap_err();
-        assert_eq!(err.raw_os_error(), Some(21));
+        assert_eq!(err.kind(), std::io::ErrorKind::IsADirectory);
     }
 }
