@@ -1,9 +1,9 @@
 import json
-from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from typing import get_args
 
 from ..db import now
+from ..graph_algorithms import find_cycle
 from ..schemas import Domain, ImportNode, Mastery, Priority, Tree
 from .common import fail, references, save, unmet
 
@@ -43,14 +43,13 @@ def validate(db, nodes, domains=(), replace=False, importing=False):
                 "VALIDATION_ERROR" if importing else "NOT_FOUND",
                 id=n["id"],
             )
-    try:
-        TopologicalSorter(deps).prepare()
-    except CycleError as exc:
+    cycle = find_cycle(deps)
+    if cycle is not None:
         fail(
             "添加该前置依赖会形成循环依赖",
             422,
             "CYCLE_DETECTED",
-            cycle_path=exc.args[1],
+            cycle_path=cycle,
         )
 
 

@@ -5,11 +5,12 @@
 //! (`hashlib.file_digest(stream, "sha256")`), using the mature `sha2`
 //! crate with streaming reads and GIL release for file hashing.
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
-use pyo3::exceptions::PyOverflowError;
+use pyo3::exceptions::{PyOverflowError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use sha2::{Digest, Sha256};
@@ -133,18 +134,110 @@ impl Sha256Hasher {
     }
 }
 
+/// Iterative DFS cycle detection over prerequisite edges.
+///
+/// Input: (node_id, [prerequisite_ids]) pairs. Returns the cycle as
+/// [start, ..., start] following "is prerequisite of" direction
+/// (matching graphlib's CycleError path convention), or None.
+/// Duplicate edges are harmless; unknown prerequisites and duplicate
+/// node ids are errors. O(V + E), no recursion.
+fn find_cycle_core(deps: &[(String, Vec<String>)]) -> Result<Option<Vec<String>>, String> {
+    let mut index: HashMap<&str, usize> = HashMap::with_capacity(deps.len());
+    for (i, (id, _)) in deps.iter().enumerate() {
+        if index.insert(id.as_str(), i).is_some() {
+            return Err(format!("duplicate node id: {id}"));
+        }
+    }
+    // Resolve prerequisite ids to indices once.
+    let mut adjacency: Vec<Vec<usize>> = Vec::with_capacity(deps.len());
+    for (_, prereqs) in deps {
+        let mut row = Vec::with_capacity(prereqs.len());
+        for prereq in prereqs {
+            match index.get(prereq.as_str()) {
+                Some(&j) => row.push(j),
+                None => return Err(format!("unknown prerequisite node: {prereq}")),
+            }
+        }
+        adjacency.push(row);
+    }
+    #[derive(Clone, Copy, PartialEq)]
+    enum Color {
+        White,
+        Gray,
+        Black,
+    }
+    let mut color = vec![Color::White; deps.len()];
+    // Explicit stack of (node, next prerequisite position); `path`
+    // mirrors the gray nodes in DFS order for cycle reconstruction.
+    let mut path: Vec<usize> = Vec::new();
+    let mut position: HashMap<usize, usize> = HashMap::new();
+    for start in 0..deps.len() {
+        if color[start] != Color::White {
+            continue;
+        }
+        let mut stack: Vec<(usize, usize)> = vec![(start, 0)];
+        color[start] = Color::Gray;
+        position.insert(start, path.len());
+        path.push(start);
+        while let Some(&(node, next)) = stack.last() {
+            if next < adjacency[node].len() {
+                stack.last_mut().expect("stack non-empty").1 += 1;
+                let prereq = adjacency[node][next];
+                match color[prereq] {
+                    Color::White => {
+                        color[prereq] = Color::Gray;
+                        position.insert(prereq, path.len());
+                        path.push(prereq);
+                        stack.push((prereq, 0));
+                    }
+                    Color::Gray => {
+                        // Cycle in prerequisite direction is
+                        // path[pos..] + [prereq]; reverse the segment
+                        // to match graphlib's reported direction.
+                        let pos = position[&prereq];
+                        let mut cycle: Vec<String> = Vec::with_capacity(path.len() - pos + 1);
+                        cycle.push(deps[prereq].0.clone());
+                        for &n in path[pos + 1..].iter().rev() {
+                            cycle.push(deps[n].0.clone());
+                        }
+                        cycle.push(deps[prereq].0.clone());
+                        return Ok(Some(cycle));
+                    }
+                    Color::Black => {}
+                }
+            } else {
+                color[node] = Color::Black;
+                position.remove(&node);
+                path.pop();
+                stack.pop();
+            }
+        }
+    }
+    Ok(None)
+}
+
+#[pyfunction]
+fn find_cycle(py: Python<'_>, deps: Vec<(String, Vec<String>)>) -> PyResult<Option<Vec<String>>> {
+    // Conversion from Python objects is done; release the GIL for
+    // the pure computation (only pays off on large graphs, harmless
+    // on small ones).
+    py.allow_threads(|| find_cycle_core(&deps))
+        .map_err(PyValueError::new_err)
+}
+
 #[pymodule]
 fn winter_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(bridge_info, m)?)?;
     m.add_function(wrap_pyfunction!(add, m)?)?;
     m.add_function(wrap_pyfunction!(sha256_file, m)?)?;
     m.add_class::<Sha256Hasher>()?;
+    m.add_function(wrap_pyfunction!(find_cycle, m)?)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{add_checked, sha256_path, sha256_reader};
+    use super::{add_checked, find_cycle_core, sha256_path, sha256_reader};
     use std::io::Cursor;
 
     #[test]
@@ -223,5 +316,75 @@ mod tests {
     fn sha256_directory_rejected() {
         let err = sha256_path(&std::env::temp_dir()).unwrap_err();
         assert_eq!(err.kind(), std::io::ErrorKind::IsADirectory);
+    }
+    fn deps(pairs: &[(&str, &[&str])]) -> Vec<(String, Vec<String>)> {
+        pairs
+            .iter()
+            .map(|(id, ps)| (id.to_string(), ps.iter().map(|p| p.to_string()).collect()))
+            .collect()
+    }
+
+    #[test]
+    fn cycle_empty_and_dag() {
+        assert_eq!(find_cycle_core(&[]).unwrap(), None);
+        assert_eq!(find_cycle_core(&deps(&[("a", &[])])).unwrap(), None);
+        // Diamond + isolated + disconnected component.
+        let g = deps(&[
+            ("a", &["b", "c"]),
+            ("b", &["d"]),
+            ("c", &["d"]),
+            ("d", &[]),
+            ("x", &[]),
+            ("y", &["x"]),
+        ]);
+        assert_eq!(find_cycle_core(&g).unwrap(), None);
+    }
+
+    #[test]
+    fn cycle_self_two_and_multi() {
+        assert_eq!(
+            find_cycle_core(&deps(&[("a", &["a"])])).unwrap(),
+            Some(vec!["a".into(), "a".into()])
+        );
+        assert_eq!(
+            find_cycle_core(&deps(&[("a", &["b"]), ("b", &["a"])])).unwrap(),
+            Some(vec!["a".into(), "b".into(), "a".into()])
+        );
+        // graphlib reports a -> c -> b -> a for this graph.
+        let g = deps(&[("a", &["b"]), ("b", &["c"]), ("c", &["a"]), ("d", &[])]);
+        assert_eq!(
+            find_cycle_core(&g).unwrap(),
+            Some(vec!["a".into(), "c".into(), "b".into(), "a".into()])
+        );
+    }
+
+    #[test]
+    fn cycle_duplicate_edges_and_unknown() {
+        let g = deps(&[("a", &["b", "b"]), ("b", &[])]);
+        assert_eq!(find_cycle_core(&g).unwrap(), None);
+        assert!(find_cycle_core(&deps(&[("a", &["missing"])])).is_err());
+        assert!(find_cycle_core(&deps(&[("a", &[]), ("a", &[])])).is_err());
+    }
+
+    #[test]
+    fn cycle_deep_chain_no_recursion() {
+        let n = 100_000usize;
+        let mut g: Vec<(String, Vec<String>)> = (0..n)
+            .map(|i| {
+                (
+                    format!("n{i}"),
+                    if i == 0 {
+                        vec![]
+                    } else {
+                        vec![format!("n{}", i - 1)]
+                    },
+                )
+            })
+            .collect();
+        assert_eq!(find_cycle_core(&g).unwrap(), None);
+        g[0].1.push(format!("n{}", n - 1));
+        let cycle = find_cycle_core(&g).unwrap().expect("cycle");
+        assert_eq!(cycle.len(), n + 1);
+        assert_eq!(cycle.first(), cycle.last());
     }
 }
