@@ -33,8 +33,11 @@ date.min 边界）。窗口 API 限定 1–90 天（默认 14）。
   HTTP 的 90 天上限，大规模合成窗口仍可用。
 - 异常语义差异（已记录）：窗口超出 date.max 时 Rust 抛
   ValueError，Python 参考实现抛 OverflowError（timedelta
-  运算）；业务路径经 API schema 限定 days<=90 且 end_date
-  合法，不可达。i64 累加溢出抛 OverflowError，Python 为
+  运算）。HTTP 路径可达性已核实：days 限定 1..90、
+  end_date 经 Day 校验为合法日历日（<=9999-12-31），且
+  service 在 days>end ordinal 时先行拒绝，故窗口恒在
+  date.min..date.max 内，该差异在 HTTP 路径不触发；
+  直接调用桥接时仍可能遇到。i64 累加溢出抛 OverflowError，Python 为
   任意精度不溢出——分钟总量现实中远低于 i64 上限。
 - Python 桥接 `backend/app/learning_aggregation.py`，模式与
   RUST-001/002 一致：默认 Rust、原 Python 逻辑保留差分/显式
@@ -44,7 +47,7 @@ date.min 边界）。窗口 API 限定 1–90 天（默认 14）。
 
 ## 测试
 
-- Rust 单测新增 3 项（日期换算已知值含闰日、空数据与
+- Rust 单测新增 4 项（日期换算已知值含闰日、空数据与
   streak 规则、零时长/溢出/非法 days）。
 - Python 新增 15 项：固定用例差分（空、零时长、跨月跨年、
   闰日、date.min、streak 间断）、固定种子 200 组随机差分、
@@ -66,8 +69,10 @@ date.min 边界）。窗口 API 限定 1–90 天（默认 14）。
 | 100000 | 181.4 | 100.1 | 59.5 | 29.1 |
 
 峰值 RSS（独立子进程，相同输入/等价输出）：90 天与
-100000 天双方均为 70.6 MiB——子进程导入与扩展加载的固定
-开销占主导，聚合本身增量在测量精度内不可区分。
+100000 天双方均为 70.6 MiB。注意 Python 子进程经
+bench_learning.make 间接导入了 winter_rust，双方均含扩展
+加载开销；四组 RSS 相同不足以证明聚合增量内存完全相同，
+更严格的增量内存测量纳入 RUST-005。
 
 诚实评价：真实窗口 ≤90 天时双方都在 0.15 ms 以内，差异
 完全被 SQL 与 HTTP 开销淹没，用户无感知。迁移价值是把
@@ -87,5 +92,5 @@ RUST-005 架构评估提供完整样本；不应以性能为由宣称收益。
   基准（90/100000 天，双方子进程）。
 - 日期/整数边界保护与 date.max/非法 ordinal/越界/溢出测试。
 - 非空 HTTP 集成（每日时长/零填充/任务数/总量/活跃/streak
-  跨窗口起始、Python/Rust 响应逐字一致）与 auto 运行时
+  跨窗口起始、Python/Rust 响应结构及数值一致（JSON 对象相等））与 auto 运行时
   异常传播测试。
