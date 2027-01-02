@@ -575,3 +575,18 @@ b237aad 固定遮罩用 !m-0 覆盖父层 space-y-5。类型检查、构建、97
 
 ## M3-FE-R3
 阅读器错误可关闭或刷新，明确恢复网络后刷新再打开，确认未保存输入。npm run typecheck、npm run test 100 项通过。待 Chrome 真断网复测。
+
+## V1-FE-PDF-1 待独立只读复审（Hermes Sonnet 5.6 独立前端会话）
+
+起点 f297ad817f1738499f0ea5a388b28e4fe5671f2c，实现 5d68e73c847fb89729bdefc0718bbabe242c96a9。API v1.1，未改接口和依赖。
+
+- PDF 阅读区支持双指缩放，范围 50%–250%。手势中用 CSS 变换预览，松手后渲染一次，并用滚动保持手指下方位置。touchcancel 或第三指落下则还原。双指抬起不翻页，单指滚动、滑动翻页与按钮保留。用原生非 passive 监听、touch-action: pan-x pan-y 及 gesture 事件阻止整页缩放。
+- 同时修复：canvas 原 max-w-full 配固定高度，页宽超过容器时画面压扁且放大不变宽。现在 100% 表示适应宽度（页宽小于容器时仍为原尺寸），超过后可横向滚动，窗口宽度变化时重新渲染。
+
+验证（frontend/ 下，括号内为退出码）：
+- 先红：npx vitest run pdfPinch，旧逻辑（仅加测试用 ref 和 testid）4 失败、3 通过；通过项为取消和误翻页保护。
+- npx vitest run pdfPinch swipe（0，8 通过）；npm run typecheck（0）；npm run test（0，18 文件，109 通过、0 失败、0 跳过）；npm run build（0，仍有大于 500 kB 分块警告，产物 CSS 含 touch-action:pan-x pan-y）；git diff --check（0）。
+
+未验证与风险：浏览器与 iPad 真机未验证，由用户验证；jsdom 不覆盖原生滚动与手势冲突。第一指已开始滚动后再放第二指时，浏览器可能不允许取消该滚动。横向可滚动（放大后）时单指滑动不翻页，用按钮翻页。
+
+浏览器清单：iPad 双指放大缩小是否跟手、整页不缩放；到 50% 和 250% 停住；放大后单指四向平移能到达页面左边缘；双指抬起不翻页；100% 时单指左右滑动翻页、上下滚动不翻页；横竖屏切换后不变形；小屏按钮可点。
