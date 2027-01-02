@@ -42,48 +42,62 @@ fi
 host=${WINTER_RUST_HOST:-127.0.0.1}
 port=${WINTER_RUST_PORT:-8766}
 data_dir=${WINTER_RUST_DATA_DIR:-$HOME/.local/share/winter-os-rust}
-default_root=$HOME/.local/share/winter-os-rust
 
 if [[ $host != "127.0.0.1" && $host != "localhost" && $host != "::1" ]]; then
     echo "错误：实验版强制仅监听回环地址，拒绝 WINTER_RUST_HOST=$host" >&2
     exit 1
 fi
 host=127.0.0.1
-if ! [[ $port =~ ^[0-9]+$ ]] || ((port < 1 || port > 65535)); then
+if ! [[ $port =~ ^[0-9]+$ ]] || ((10#$port < 1 || 10#$port > 65535)); then
     echo "错误：WINTER_RUST_PORT 须为 1-65535 的整数，当前值：$port" >&2
     exit 1
 fi
+port=$((10#$port))  # 规范化前导零，避免八进制解释
 
 # 数据隔离校验（只读部分在 --check 下同样执行，不写任何文件）。
-if ! resolved_dir=$("$py" - "$root" "$data_dir" "$default_root" "$check_only" <<'PYEOF'
+if ! resolved_dir=$("$py" - "$root" "$data_dir" "$check_only" <<'PYEOF'
 import os
 import sys
 from pathlib import Path
 
-root = Path(sys.argv[1]).resolve()
-raw = Path(sys.argv[2]).expanduser()
-if not raw.is_absolute():
-    raw = root / raw
-experiment = raw.resolve()
-default_root = Path(sys.argv[3]).expanduser().resolve()
-check_only = sys.argv[4] == "1"
-marker = experiment / ".winter-rust-experiment"
+MARKER_CONTENT = "winter-os rust experiment data root\n"
+try:
+    root = Path(sys.argv[1]).resolve()
+    raw = Path(sys.argv[2]).expanduser()
+    if not raw.is_absolute():
+        raw = root / raw
+    check_only = sys.argv[3] == "1"
 
-def refuse(message):
-    print(f"错误：{message}，拒绝启动。", file=sys.stderr)
-    sys.exit(1)
+    def refuse(message):
+        print(f"错误：{message}，拒绝启动。", file=sys.stderr)
+        sys.exit(1)
 
-# 安全边界：默认根目录，或带实验标记的目录，或尚不存在/为空的目录。
-# 已存在且非空但无标记 -> 视为可能的已有用户数据，拒绝。
-if experiment != default_root and default_root not in experiment.parents:
-    if experiment.is_dir() and any(experiment.iterdir()) and not marker.is_file():
+    # 数据根自身不得是符号链接（resolve() 会掩盖它，须先检查）。
+    if raw.is_symlink():
+        refuse(f"实验数据根目录 {raw} 自身是符号链接")
+    experiment = raw.resolve()
+    marker = experiment / ".winter-rust-experiment"
+
+    def valid_marker():
+        return (
+            marker.is_file()
+            and not marker.is_symlink()
+            and marker.read_text(encoding="utf-8") == MARKER_CONTENT
+        )
+
+    # 默认与自定义路径同一身份检查：非空且无有效标记一律拒绝。
+    if experiment.is_dir() and any(experiment.iterdir()) and not valid_marker():
         refuse(
-            f"自定义实验数据目录 {experiment} 已存在且非空但无实验标记，"
+            f"实验数据目录 {experiment} 已存在且非空但无有效实验标记，"
             "无法确认其不是已有用户数据"
         )
-if (experiment / "winter_os.db").exists() and not marker.is_file() \
-        and experiment != default_root:
-    refuse(f"目录 {experiment} 含 winter_os.db 但无实验标记")
+    if marker.exists() and not valid_marker():
+        refuse(f"实验标记 {marker} 无效（须为内容正确的普通文件）")
+except SystemExit:
+    raise
+except Exception as exc:  # 检查异常时拒绝启动，绝不放行
+    print(f"错误：数据目录检查失败（{exc}），拒绝启动。", file=sys.stderr)
+    sys.exit(1)
 
 # 内部符号链接：根内任何链接指向根外都拒绝（含 SQLite/PDF/备份路径）。
 if experiment.is_dir():
@@ -116,8 +130,8 @@ for candidate in v1_candidates:
 
 if not check_only:
     experiment.mkdir(parents=True, exist_ok=True)
-    if not marker.is_file():
-        marker.write_text("winter-os rust experiment data root\n", encoding="utf-8")
+    if not valid_marker():
+        marker.write_text(MARKER_CONTENT, encoding="utf-8")
 print(experiment)
 PYEOF
 ); then
@@ -180,9 +194,11 @@ trap 'kill -TERM "$server_pid" 2>/dev/null || true' INT TERM
 started=0
 for _ in $(seq 1 50); do
     if ! kill -0 "$server_pid" 2>/dev/null; then
+        status=1
         wait "$server_pid" || status=$?
-        echo "错误：实验版服务启动失败（退出码 ${status:-0}），可能为端口绑定失败。" >&2
-        exit "${status:-1}"
+        [[ $status -ne 0 ]] || status=1
+        echo "错误：实验版服务启动失败（退出码 $status），可能为端口绑定失败。" >&2
+        exit "$status"
     fi
     if "$py" - "$host" "$port" <<'PYEOF' 2>/dev/null
 import sys, urllib.request
@@ -194,6 +210,10 @@ PYEOF
     fi
     sleep 0.2
 done
+if ((started)) && ! kill -0 "$server_pid" 2>/dev/null; then
+    echo "错误：健康检查通过后服务进程已退出，启动确认无效。" >&2
+    exit 1
+fi
 if ((!started)); then
     kill -TERM "$server_pid" 2>/dev/null || true
     echo "错误：实验版服务未能在预期时间内通过健康检查，已停止。" >&2

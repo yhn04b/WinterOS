@@ -97,9 +97,15 @@ def test_inherited_v1_env_is_ignored(tmp_path):
         },
         "--check",
     )
-    assert result.returncode == 0, result.stderr
-    assert str(experiment_dir) in result.stdout
-    assert "127.0.0.1" in result.stdout
+    if not EXTENSION_AVAILABLE:
+        # Ordinary mode without the extension: script refuses clearly,
+        # and still never touches the simulated V1 directory.
+        assert result.returncode != 0
+        assert "winter_rust" in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+        assert str(experiment_dir) in result.stdout
+        assert "127.0.0.1" in result.stdout
     # Nothing was written into the simulated V1 directory.
     assert list(v1_dir.iterdir()) == []
 
@@ -148,7 +154,7 @@ def test_symlink_to_v1_dir_rejected(tmp_path):
         "--check",
     )
     assert result.returncode != 0
-    assert "重叠" in result.stderr
+    assert "符号链接" in result.stderr
 
 
 def test_non_loopback_host_rejected(tmp_path):
@@ -177,7 +183,11 @@ def test_occupied_port_rejected(tmp_path):
             "--check",
         )
     assert result.returncode != 0
-    assert "已被占用" in result.stderr
+    if EXTENSION_AVAILABLE:
+        assert "已被占用" in result.stderr
+    else:
+        # Extension check precedes the port check; refusal is still clear.
+        assert "winter_rust" in result.stderr
 
 
 def test_missing_extension_rejected_by_script(tmp_path):
@@ -304,7 +314,7 @@ def test_internal_symlink_to_external_data_rejected(tmp_path):
     external.mkdir()
     experiment_dir = tmp_path / "winter-os-rust"
     (experiment_dir / "uploads").mkdir(parents=True)
-    (experiment_dir / ".winter-rust-experiment").write_text("marker\n")
+    (experiment_dir / ".winter-rust-experiment").write_text("winter-os rust experiment data root\n")
     (experiment_dir / "uploads" / "pdfs").symlink_to(
         external, target_is_directory=True
     )
@@ -327,7 +337,7 @@ def test_internal_db_symlink_rejected(tmp_path):
     external_db.write_bytes(b"synthetic")
     experiment_dir = tmp_path / "winter-os-rust"
     experiment_dir.mkdir()
-    (experiment_dir / ".winter-rust-experiment").write_text("marker\n")
+    (experiment_dir / ".winter-rust-experiment").write_text("winter-os rust experiment data root\n")
     (experiment_dir / "winter_os.db").symlink_to(external_db)
     result = run_script(
         {
@@ -373,3 +383,76 @@ def test_invalid_port_rejected(tmp_path, bad_port):
     )
     assert result.returncode != 0
     assert "1-65535" in result.stderr
+
+
+def test_default_dir_nonempty_without_marker_rejected(tmp_path):
+    """Default path gets no exemption from the identity check."""
+    home = tmp_path / "home"
+    default_dir = home / ".local" / "share" / "winter-os-rust"
+    default_dir.mkdir(parents=True)
+    (default_dir / "winter_os.db").write_bytes(b"synthetic")
+    result = run_script(
+        {"WINTER_RUST_PORT": str(free_port())}, "--check", home=home
+    )
+    assert result.returncode != 0
+    assert "无有效实验标记" in result.stderr
+
+
+def test_default_dir_symlink_rejected(tmp_path):
+    home = tmp_path / "home"
+    share = home / ".local" / "share"
+    share.mkdir(parents=True)
+    real = tmp_path / "elsewhere"
+    real.mkdir()
+    (share / "winter-os-rust").symlink_to(real, target_is_directory=True)
+    result = run_script(
+        {"WINTER_RUST_PORT": str(free_port())}, "--check", home=home
+    )
+    assert result.returncode != 0
+    assert "符号链接" in result.stderr
+
+
+@pytest.mark.parametrize("marker_kind", ["wrong_content", "directory", "symlink"])
+def test_invalid_marker_rejected(tmp_path, marker_kind):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    experiment_dir = tmp_path / "winter-os-rust"
+    experiment_dir.mkdir()
+    marker = experiment_dir / ".winter-rust-experiment"
+    if marker_kind == "wrong_content":
+        marker.write_text("not the experiment marker\n")
+    elif marker_kind == "directory":
+        marker.mkdir()
+    else:
+        target = tmp_path / "marker-target"
+        target.write_text("winter-os rust experiment data root\n")
+        marker.symlink_to(target)
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": str(free_port()),
+            "WINTER_RUST_DATA_DIR": str(experiment_dir),
+        },
+        "--check",
+        home=home,
+    )
+    assert result.returncode != 0
+
+
+def test_leading_zero_port_accepted_as_decimal(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    port = free_port()
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": f"0{port}",
+            "WINTER_RUST_DATA_DIR": str(tmp_path / "winter-os-rust"),
+        },
+        "--check",
+        home=home,
+    )
+    if EXTENSION_AVAILABLE:
+        assert result.returncode == 0, result.stderr
+        assert f"127.0.0.1:{port}" in result.stdout
+    else:
+        assert result.returncode != 0
+        assert "winter_rust" in result.stderr
