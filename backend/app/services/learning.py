@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 
 from ..db import now
+from ..learning_aggregation import aggregate_learning
 from .common import fail, references, require, save
 
 
@@ -324,20 +325,6 @@ def learning_analytics(db, days: int = 14, end_date: str | None = None) -> dict:
             (start_str, end_str),
         ).fetchall()
     )
-    daily_minutes = []
-    for offset in range(days):
-        day_str = (start_dt + timedelta(days=offset)).isoformat()
-        daily_minutes.append(
-            {
-                "date": day_str,
-                "minutes": int(minutes_by_day.get(day_str, 0)),
-                "tasks_completed": int(done_by_day.get(day_str, 0)),
-            }
-        )
-
-    total_minutes_in_range = sum(d["minutes"] for d in daily_minutes)
-    active_days_in_range = sum(1 for d in daily_minutes if d["minutes"] > 0)
-
     active_dates = {
         r[0]
         for r in db.execute(
@@ -346,15 +333,14 @@ def learning_analytics(db, days: int = 14, end_date: str | None = None) -> dict:
             (end_str,),
         )
     }
-    cursor = end_dt
-    if end_str not in active_dates and cursor > calendar_date.min:
-        cursor -= timedelta(days=1)
-    streak = 0
-    while cursor.isoformat() in active_dates:
-        streak += 1
-        if cursor == calendar_date.min:
-            break
-        cursor -= timedelta(days=1)
+    (
+        daily_minutes,
+        total_minutes_in_range,
+        active_days_in_range,
+        streak,
+    ) = aggregate_learning(
+        start_dt, days, minutes_by_day, done_by_day, active_dates
+    )
 
     domain_mins = dict(
         db.execute(

@@ -1,0 +1,15 @@
+{"days": 14, "python": {"median_ms": 0.025, "range_ms": [0.025, 0.06], "rounds": 50}, "rust_e2e": {"median_ms": 0.013, "range_ms": [0.012, 0.618], "rounds": 50}, "rust_prebuilt": {"median_ms": 0.007, "range_ms": [0.007, 0.02], "rounds": 50}}
+{"days": 90, "python": {"median_ms": 0.137, "range_ms": [0.136, 0.207], "rounds": 50}, "rust_e2e": {"median_ms": 0.059, "range_ms": [0.058, 0.094], "rounds": 50}, "rust_prebuilt": {"median_ms": 0.041, "range_ms": [0.04, 0.082], "rounds": 50}}
+{"days": 100, "python": {"median_ms": 0.153, "range_ms": [0.15, 0.27], "rounds": 15}, "rust_e2e": {"median_ms": 0.067, "range_ms": [0.065, 0.09], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.045, "range_ms": [0.044, 0.069], "rounds": 15}}
+{"days": 1000, "python": {"median_ms": 1.543, "range_ms": [1.516, 1.907], "rounds": 15}, "rust_e2e": {"median_ms": 0.683, "range_ms": [0.644, 0.909], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.438, "range_ms": [0.412, 0.623], "rounds": 15}}
+{"days": 10000, "python": {"median_ms": 15.694, "range_ms": [15.267, 18.17], "rounds": 7}, "rust_e2e": {"median_ms": 7.512, "range_ms": [7.32, 8.955], "rounds": 7}, "rust_prebuilt": {"median_ms": 5.152, "range_ms": [5.098, 5.651], "rounds": 7}}
+{"days": 100000, "python": {"median_ms": 181.445, "range_ms": [179.213, 187.587], "rounds": 5}, "rust_e2e": {"median_ms": 100.128, "range_ms": [94.554, 130.009], "rounds": 5}, "rust_prebuilt": {"median_ms": 59.453, "range_ms": [58.778, 60.114], "rounds": 5}}
+{"peak_rss_MiB_python_90d": 70.6}
+{"peak_rss_MiB_rust_bridge_90d": 70.6}
+{"peak_rss_MiB_python_100000d": 70.6}
+{"peak_rss_MiB_rust_bridge_100000d": 70.6}
+--- rust core (cargo run --locked --release --example bench_learning) ---
+{"days":100,"rust_core_median_ms":0.026,"range_ms":[0.026,0.090],"rounds":15}
+{"days":1000,"rust_core_median_ms":0.243,"range_ms":[0.230,0.308],"rounds":15}
+{"days":10000,"rust_core_median_ms":2.542,"range_ms":[2.527,3.117],"rounds":7}
+{"days":100000,"rust_core_median_ms":29.146,"range_ms":[28.398,33.597],"rounds":5}

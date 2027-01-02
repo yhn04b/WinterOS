@@ -80,3 +80,6 @@
 - RUST-002 已交付待审：环路检测迁移 Rust 并接入 tree.validate，Python graphlib 保留差分/回退，基准见 docs/rust/RUST-002.md；未合并，等待独立只读复审。
 - RUST-002 第一轮审查返修：基准三口径实测、回退机制区分缺失/加载异常、创建与导入路径测试补充；等待复审。
 - RUST-002 第二轮审查 PASS，独立复审通过后合入 experiment/rust；停止等待 RUST-003 派单。
+- RUST-003 已交付待审：SQL 聚合保留，仅迁移日序列/总量/streak 纯计算，基准见 docs/rust/RUST-003.md；未合并，等待独立只读复审。
+- RUST-003 第一轮审查返修：桥接口径基准、对等内存、日期边界、非空 HTTP 集成；等待第二轮复审。
+- RUST-003 第二轮审查 PASS，独立复审通过后合入 experiment/rust；更严格增量内存测量纳入 RUST-005；停止等待 RUST-004 派单。
