@@ -1,0 +1,105 @@
+1MiB {"python": {"median_s": 0.0013, "range_s": [0.0012, 0.0017], "throughput_MiBps": 770, "peak_rss_MiB": 19.8, "rounds": 15}, "rust": {"median_s": 0.0013, "range_s": [0.0012, 0.0015], "throughput_MiBps": 768, "peak_rss_MiB": 19.8, "rounds": 15}, "stream_python": {"median_s": 0.0014, "range_s": [0.0013, 0.0098]}, "stream_rust": {"median_s": 0.0014, "range_s": [0.0012, 0.008]}}
+100MiB {"python": {"median_s": 0.1288, "range_s": [0.1274, 0.1466], "throughput_MiBps": 776, "peak_rss_MiB": 20.7, "rounds": 7}, "rust": {"median_s": 0.129, "range_s": [0.1277, 0.1373], "throughput_MiBps": 775, "peak_rss_MiB": 20.7, "rounds": 7}, "stream_python": {"median_s": 0.1204, "range_s": [0.1199, 0.1215]}, "stream_rust": {"median_s": 0.1204, "range_s": [0.1197, 0.1215]}}
+1GiB {"python": {"median_s": 1.2963, "range_s": [1.294, 1.3186], "throughput_MiBps": 790, "peak_rss_MiB": 120.6, "rounds": 5}, "rust": {"median_s": 1.3135, "range_s": [1.2953, 1.3373], "throughput_MiBps": 780, "peak_rss_MiB": 120.6, "rounds": 5}}
+{
+ "cache": "warmed once before timing",
+ "sizes": {
+  "1MiB": {
+   "python": {
+    "median_s": 0.0013,
+    "range_s": [
+     0.0012,
+     0.0017
+    ],
+    "throughput_MiBps": 770,
+    "peak_rss_MiB": 19.8,
+    "rounds": 15
+   },
+   "rust": {
+    "median_s": 0.0013,
+    "range_s": [
+     0.0012,
+     0.0015
+    ],
+    "throughput_MiBps": 768,
+    "peak_rss_MiB": 19.8,
+    "rounds": 15
+   },
+   "stream_python": {
+    "median_s": 0.0014,
+    "range_s": [
+     0.0013,
+     0.0098
+    ]
+   },
+   "stream_rust": {
+    "median_s": 0.0014,
+    "range_s": [
+     0.0012,
+     0.008
+    ]
+   }
+  },
+  "100MiB": {
+   "python": {
+    "median_s": 0.1288,
+    "range_s": [
+     0.1274,
+     0.1466
+    ],
+    "throughput_MiBps": 776,
+    "peak_rss_MiB": 20.7,
+    "rounds": 7
+   },
+   "rust": {
+    "median_s": 0.129,
+    "range_s": [
+     0.1277,
+     0.1373
+    ],
+    "throughput_MiBps": 775,
+    "peak_rss_MiB": 20.7,
+    "rounds": 7
+   },
+   "stream_python": {
+    "median_s": 0.1204,
+    "range_s": [
+     0.1199,
+     0.1215
+    ]
+   },
+   "stream_rust": {
+    "median_s": 0.1204,
+    "range_s": [
+     0.1197,
+     0.1215
+    ]
+   }
+  },
+  "1GiB": {
+   "python": {
+    "median_s": 1.2963,
+    "range_s": [
+     1.294,
+     1.3186
+    ],
+    "throughput_MiBps": 790,
+    "peak_rss_MiB": 120.6,
+    "rounds": 5
+   },
+   "rust": {
+    "median_s": 1.3135,
+    "range_s": [
+     1.2953,
+     1.3373
+    ],
+    "throughput_MiBps": 780,
+    "peak_rss_MiB": 120.6,
+    "rounds": 5
+   }
+  }
+ },
+ "empty_file_call_python_median_us": 23.6,
+ "empty_file_call_rust_median_us": 10.1,
+ "pure_ffi_add_median_us": 0.21
+}

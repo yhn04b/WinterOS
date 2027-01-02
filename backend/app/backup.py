@@ -1,6 +1,5 @@
 import fcntl
 import graphlib
-import hashlib
 import json
 import os
 import sqlite3
@@ -16,7 +15,7 @@ import anyio
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from . import schemas
+from . import file_integrity, schemas
 from .config import data_dir
 from .services.papers import STORAGE_KEY_RE, pdf_dir
 
@@ -34,8 +33,9 @@ def check(ok):
 
 
 def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+    # RUST-001: Rust SHA-256 by default in the experiment environment;
+    # Python reference/fallback lives in file_integrity.
+    return file_integrity.sha256_file(path)
 
 
 def schema(conn):
@@ -304,7 +304,7 @@ def process(file, restore=False, expected=None, confirm=None):
         with tempfile.TemporaryDirectory(dir=data_dir()) as temp:
             folder = Path(temp)
             (folder / "pdf").mkdir()
-            sha = hashlib.file_digest(file.file, "sha256").hexdigest()
+            sha = file_integrity.sha256_stream(file.file)
             file.file.seek(0)
             check(not restore or (expected == sha and confirm == "RESTORE"))
             entries = extract(file.file, folder)

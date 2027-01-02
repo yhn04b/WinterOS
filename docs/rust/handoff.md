@@ -65,3 +65,15 @@
 ### 后续
 
 - 停止于 RUST-000，等待 RUST-001 正式派单，不自行启动迁移。
+
+## RUST-001 · 2027-01-02
+
+- `backup.digest()` 与上传流 SHA-256 默认经 Rust（sha2 crate，
+  流式 + GIL 释放），Python 实现保留为差分基准与显式回退
+  （`WINTER_RUST_HASH_BACKEND`）。
+- 差分/业务路径测试见 `backend/tests/test_file_integrity.py`；
+  性能基准与迁移价值评价见 `docs/rust/RUST-001.md`
+  （与 hashlib C 实现基本持平，无显著性能优势）。
+- 状态：待独立只读复审及用户合并授权，未合并，未启动 RUST-002。
+- 第一轮审查 Conditional PASS 返修完成（强制验收防冲突、异常属性一致、流式边界、HTTP 业务链监测、可复现基准脚本），待独立只读复审。
+- 第二轮审查 PASS 收尾：完整基准输出保存于 docs/rust/bench-rust001-output.txt，独立复审通过后合入 experiment/rust；停止等待 RUST-002 派单。
