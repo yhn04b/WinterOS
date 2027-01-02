@@ -20,7 +20,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from .rust_bridge import RustBridgeUnavailable, load_bridge
+from .rust_bridge import RustBridgeMissing, load_bridge
 
 ENV_VAR = "WINTER_RUST_HASH_BACKEND"
 
@@ -58,7 +58,7 @@ def sha256_file(path) -> str:
         return load_bridge().sha256_file(str(path))
     try:
         module = load_bridge()
-    except RustBridgeUnavailable:
+    except RustBridgeMissing:
         return sha256_file_python(path)
     return module.sha256_file(str(path))
 
@@ -85,7 +85,7 @@ def new_hasher():
         return load_bridge().Sha256Hasher()
     try:
         module = load_bridge()
-    except RustBridgeUnavailable:
+    except RustBridgeMissing:
         return _PythonHasher()
     return module.Sha256Hasher()
 

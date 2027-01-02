@@ -5,12 +5,20 @@ Usage (from repo root, extension built release):
 
 Synthetic graphs with fixed seeds at 100/1000/10000/100000 nodes:
 chain, sparse random DAG (~2 edges/node), branching DAG
-(~5 edges/node), cyclic graph, and insert-edge reachability check
-(find_cycle on DAG + one back edge). Reports Python (graphlib)
-vs Rust end-to-end medians/ranges, argument-conversion cost
-(building the list-of-tuples passed across FFI), and peak RSS in
-fresh subprocesses for the largest size. Rust release build;
-same inputs both sides.
+(~5 edges/node), cyclic graph (chain closed into one big cycle),
+and insert-edge check (sparse DAG + one proposed back edge --
+distinct from cyclic: the cycle is created by the inserted edge
+in an otherwise sparse DAG). Three Rust calibers, each measured
+directly (never by adding medians):
+- rust_e2e: Python argument preparation (list(deps.items())),
+  PyO3 extraction, Rust compute, return conversion.
+- rust_prebuilt: call with pre-built arguments (extraction +
+  compute + return only).
+- rust_core: independent Rust example benchmark
+  (rust/winter-rust/examples/bench_dag.rs), same-shaped graphs.
+Also reports Python (graphlib) and peak RSS in fresh subprocesses
+for the largest size. Rust release build; same inputs both sides
+for the Python-side calibers.
 """
 
 import json
@@ -29,17 +37,19 @@ import winter_rust  # noqa: E402
 def make_graph(kind, n, seed=20270102):
     rng = random.Random(seed + n)
     deps = {f"n{i}": [] for i in range(n)}
-    if kind == "chain":
+    if kind in ("chain", "cyclic"):
         for i in range(1, n):
             deps[f"n{i}"] = [f"n{i-1}"]
-    elif kind in ("sparse", "branching", "cyclic", "insert"):
-        degree = 2 if kind in ("sparse", "cyclic", "insert") else 5
+        if kind == "cyclic" and n:
+            deps["n0"] = [f"n{n-1}"]  # one big cycle through all nodes
+    elif kind in ("sparse", "branching", "insert"):
+        degree = 2 if kind in ("sparse", "insert") else 5
         for i in range(1, n):
             deps[f"n{i}"] = [
                 f"n{rng.randrange(i)}" for _ in range(min(degree, i))
             ]
-        if kind in ("cyclic", "insert"):
-            deps["n0"] = [f"n{n-1}"]
+        if kind == "insert" and n:
+            deps["n0"] = [f"n{n-1}"]  # proposed edge creating the cycle
     return deps
 
 
@@ -90,7 +100,13 @@ def main():
             entry = {
                 "edges": sum(len(v) for v in deps.values()),
                 "python": summarize(time_calls(lambda: find_cycle_python(deps), rounds)),
+                # True end-to-end: argument preparation inside timing.
                 "rust_e2e": summarize(
+                    time_calls(
+                        lambda: winter_rust.find_cycle(list(deps.items())), rounds
+                    )
+                ),
+                "rust_prebuilt": summarize(
                     time_calls(lambda: winter_rust.find_cycle(args), rounds)
                 ),
                 "conversion_args_ms": summarize(

@@ -19,6 +19,15 @@ class RustBridgeUnavailable(RuntimeError):
     """Raised when the winter_rust extension cannot be loaded."""
 
 
+class RustBridgeMissing(RustBridgeUnavailable):
+    """The extension is simply not installed (plain V1 environment).
+
+    Only this case may fall back to the Python reference in auto
+    mode; a present-but-broken extension (load anomaly) must
+    surface instead of being silently masked.
+    """
+
+
 def load_bridge():
     """Import and return the winter_rust extension module.
 
@@ -26,6 +35,10 @@ def load_bridge():
     """
     try:
         import winter_rust
+    except ModuleNotFoundError as exc:
+        if exc.name == "winter_rust":
+            raise RustBridgeMissing(BUILD_HINT) from exc
+        raise RustBridgeUnavailable(BUILD_HINT) from exc
     except ImportError as exc:
         raise RustBridgeUnavailable(BUILD_HINT) from exc
     return winter_rust

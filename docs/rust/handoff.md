@@ -78,3 +78,4 @@
 - 第一轮审查 Conditional PASS 返修完成（强制验收防冲突、异常属性一致、流式边界、HTTP 业务链监测、可复现基准脚本），待独立只读复审。
 - 第二轮审查 PASS 收尾：完整基准输出保存于 docs/rust/bench-rust001-output.txt，独立复审通过后合入 experiment/rust；停止等待 RUST-002 派单。
 - RUST-002 已交付待审：环路检测迁移 Rust 并接入 tree.validate，Python graphlib 保留差分/回退，基准见 docs/rust/RUST-002.md；未合并，等待独立只读复审。
+- RUST-002 第一轮审查返修：基准三口径实测、回退机制区分缺失/加载异常、创建与导入路径测试补充；等待复审。

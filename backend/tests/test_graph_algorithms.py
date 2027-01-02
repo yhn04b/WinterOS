@@ -144,3 +144,95 @@ def test_forced_mode_business_uses_rust(client, monkeypatch):
     )
     assert resp.status_code == 200
     assert len(calls) >= 2
+
+
+def test_auto_fallback_only_when_extension_missing(monkeypatch):
+    from backend.app import graph_algorithms as ga
+    from backend.app.rust_bridge import RustBridgeMissing, RustBridgeUnavailable
+
+    monkeypatch.delenv("WINTER_RUST_REQUIRE_BRIDGE", raising=False)
+    monkeypatch.delenv("WINTER_RUST_GRAPH_BACKEND", raising=False)
+
+    def missing():
+        raise RustBridgeMissing("not installed")
+
+    monkeypatch.setattr(ga, "load_bridge", missing)
+    assert find_cycle({"a": ["a"]}) == ["a", "a"]  # reference fallback
+
+    def broken():
+        raise RustBridgeUnavailable("load anomaly")
+
+    monkeypatch.setattr(ga, "load_bridge", broken)
+    with pytest.raises(RustBridgeUnavailable):
+        find_cycle({"a": []})  # must not silently fall back
+
+
+def test_rust_runtime_error_not_masked(monkeypatch):
+    require_rust()
+    monkeypatch.delenv("WINTER_RUST_REQUIRE_BRIDGE", raising=False)
+    monkeypatch.setenv("WINTER_RUST_GRAPH_BACKEND", "rust")
+    with pytest.raises(ValueError):
+        find_cycle({"a": ["missing"]})
+
+
+def test_duplicate_node_id_via_bridge():
+    require_rust()
+    import winter_rust
+
+    with pytest.raises(ValueError):
+        winter_rust.find_cycle([("a", []), ("a", [])])
+
+
+def test_create_and_import_paths_use_rust_and_rejection_is_atomic(
+    client, monkeypatch
+):
+    require_rust()
+    import winter_rust
+
+    monkeypatch.setenv("WINTER_RUST_REQUIRE_BRIDGE", "1")
+    monkeypatch.delenv("WINTER_RUST_GRAPH_BACKEND", raising=False)
+    calls = []
+    original = winter_rust.find_cycle
+
+    def spy(deps):
+        calls.append(deps)
+        return original(deps)
+
+    monkeypatch.setattr(winter_rust, "find_cycle", spy)
+    tree = client.get("/api/v1/tree").json()
+    domain = tree["domains"][0]["id"]
+    existing = tree["nodes"][0]
+
+    # Node creation path (payload cloned from an exported node).
+    exported_node = client.get("/api/v1/tree/export?include_progress=false").json()["nodes"][0]
+    node = dict(
+        exported_node,
+        id="rust002_probe",
+        domain_id=domain,
+        prerequisite_ids=[existing["id"]],
+    )
+    resp = client.post("/api/v1/nodes", json=node)
+    assert resp.status_code == 201, resp.text
+    assert calls, "create path did not call Rust"
+
+    # Rejected cycle leaves nodes and edges unchanged.
+    before = client.get("/api/v1/tree").json()
+    resp = client.patch(
+        f"/api/v1/nodes/{existing['id']}",
+        json={"prerequisite_ids": ["rust002_probe"]},
+    )
+    # Only a cycle if existing is an ancestor of the probe (it is its
+    # direct prerequisite, so this closes a 2-cycle).
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "CYCLE_DETECTED"
+    assert client.get("/api/v1/tree").json() == before
+
+    # Whole-tree import path (merge mode, same content).
+    exported = client.get("/api/v1/tree/export").json()
+    calls.clear()
+    resp = client.post(
+        "/api/v1/tree/import",
+        json={"tree": exported, "mode": "merge", "preserve_progress": True},
+    )
+    assert resp.status_code == 200, resp.text
+    assert calls, "import path did not call Rust"

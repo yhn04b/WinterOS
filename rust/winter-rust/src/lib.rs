@@ -141,7 +141,8 @@ impl Sha256Hasher {
 /// (matching graphlib's CycleError path convention), or None.
 /// Duplicate edges are harmless; unknown prerequisites and duplicate
 /// node ids are errors. O(V + E), no recursion.
-fn find_cycle_core(deps: &[(String, Vec<String>)]) -> Result<Option<Vec<String>>, String> {
+#[doc(hidden)]
+pub fn find_cycle_core(deps: &[(String, Vec<String>)]) -> Result<Option<Vec<String>>, String> {
     let mut index: HashMap<&str, usize> = HashMap::with_capacity(deps.len());
     for (i, (id, _)) in deps.iter().enumerate() {
         if index.insert(id.as_str(), i).is_some() {

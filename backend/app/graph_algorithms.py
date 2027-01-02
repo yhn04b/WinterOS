@@ -10,7 +10,7 @@ and forced-acceptance mode must not silently fall back.
 import os
 from graphlib import CycleError, TopologicalSorter
 
-from .rust_bridge import load_bridge
+from .rust_bridge import RustBridgeMissing, load_bridge
 
 
 def _backend() -> str:
@@ -53,9 +53,10 @@ def find_cycle(deps):
     if backend == "auto":
         try:
             bridge = load_bridge()
-        except Exception:
-            # Plain V1 environment without the extension: use the
-            # reference implementation. Forced mode never gets here.
+        except RustBridgeMissing:
+            # Extension simply not installed (plain V1 environment):
+            # use the reference implementation, as in RUST-001.
+            # Load anomalies and runtime failures propagate.
             return find_cycle_python(deps)
     else:  # rust: fail loudly if the extension is missing
         bridge = load_bridge()
