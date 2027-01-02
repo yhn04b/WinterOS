@@ -377,7 +377,7 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
         }
       }
       if (activePeriodTypeRef.current === saved.period_type) {
-        historySeqRef.current++;
+        const refreshId = ++historySeqRef.current;
         setReflectionsList((prev) => {
           const rest = prev.filter(
             (r) => !(r.period_type === saved.period_type && r.period_key === saved.period_key),
@@ -386,6 +386,10 @@ export function PlanReviewPage({ onNavigate }: PlanReviewPageProps) {
             b.period_key.localeCompare(a.period_key),
           );
         });
+        try {
+          const latest = await getReflections({period_type:saved.period_type,limit:30});
+          if (refreshId === historySeqRef.current) setReflectionsList(latest.items);
+        } catch { showToast("已保存，历史列表刷新失败"); }
       }
     } catch (err) {
       if (isCurrent()) {

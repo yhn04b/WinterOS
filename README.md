@@ -1,6 +1,6 @@
 # Winter OS
 
-当前处于 V1 / M3 集成阶段（M1、M2 已验收合入 `main`，M3 使用 `worktrees/integration`）。按 [DECISIONS.md](docs/DECISIONS.md) D-013、D-014，由 Codex 主仓库协调会话负责整体规划与统筹，**Codex（`gpt-6.2-sol`）** 负责前后端代码编写与小环节独立只读复审，**Codex（`gpt-6.3-astra`）** 负责大环节收官全栈只读工程审查及大审查后的代码修改，无需启动 Hermes 或任何调度服务。禁止未经授权向远程仓库推送代码。
+V1 的 M1、M2、M3 均已完成人工验收并合入 `main`。按 [DECISIONS.md](docs/DECISIONS.md) D-013、D-014，由 Codex 主仓库协调会话负责整体规划与统筹，**Codex（`gpt-6.2-sol`）** 负责前后端代码编写与小环节独立只读复审，**Codex（`gpt-6.3-astra`）** 负责大环节收官全栈只读工程审查及大审查后的代码修改，无需启动 Hermes 或任何调度服务。禁止未经授权向远程仓库推送代码。
 
 ## 工作区
 

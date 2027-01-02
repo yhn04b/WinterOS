@@ -236,3 +236,21 @@ WINTER_DATA_DIR="$(mktemp -d)" ./scripts/start.sh
 未测真实网络断连、断电、磁盘故障与前端联调。进程崩溃或清理权限不足可能遗留孤立文件。待协调者集成并安排全新只读 Codex 复审。
 
 启动可用 `WINTER_DATA_DIR="$(mktemp -d)" backend/.venv/bin/python -m uvicorn backend.app.main:app --port 8011`。人工验收时在隔离数据中替换附件并取消，核对下载与存储键，再用含旧周二和同周周一记录的测试库核验只读、精准删除、重复删除及周一记录保留。
+
+## M3-BE 46f4397
+隔离 test_backup.py 1 passed，覆盖下载校验恢复和跨站拒绝。启动 uvicorn backend.app.main:app。人工检查带附件往返、before-*.zip、异常中断。限制 Linux flock，展开 1 GiB，仅 STORE，旧 PDF 保留。业务字段语义校验、复杂恶意 SQLite、并发断电及性能回归仍待验证完善。
+
+## M3-BE-R1 b2471ba
+后端全套 67 passed (5.77s)，两个 1 MiB PDF 下载加校验样本 33ms。第二次链接 ENOSPC、并发下载恢复、无关文件保留及旧引用回收通过。启动 uvicorn backend.app.main:app，人工验收中断后重启核对附件与 before 包。真实掉电、极限大包未实测。上传解析后持独占锁，Linux 本地文件系统。启动按恢复日志与 SQLite 有效引用清理。
+
+## M3-BE-R2 e224627
+旧库临时副本 122→121，修前恢复 200 仍 121，修后恢复 122。自动留存快照覆盖了输入库，已隔离目录。新增任务及换 PDF 后断言恢复任务数和原附件字节，全测 67 passed 5.94s。启动同上，人工重复旧库往返。
+
+## M3-BE-R3 e1eb9ef
+基线 e33c948。导出和导入均拒绝共享 PDF 键、无时区专注起止时间及状态矛盾。恢复已提交后清理失败返回 200 和 cleanup_pending=true，附件清理日志留待启动重试。后端全测 69 passed 6.12s，一条 TestClient 弃用提示，变更文件 Ruff 通过。回归包含重算摘要的异常包、模拟旧附件删除失败及重启清理。隔离启动同上，人工确认恢复后清理提示、解除权限故障再启动及附件可读性。未实测真实断电或持续磁盘故障。
+
+## M3-BE-R4 294e3d9
+基线 c32df48。下载仅在生成独立 ZIP 时独占，请求结束或异常退出清理临时目录。暂停 ASGI 响应体发送时 health 在一秒内返回 200，注入断连后确认目录移除。后端全测 70 passed 5.92s，TestClient 弃用提示一条，变更文件 Ruff 通过。启动同上，人工限速下载期间检查健康接口和取消后的临时目录。真实网络限速与进程强杀未测。
+
+## M3-BE-R5 a756d14
+基线 da4cec4。导出与恢复共用 1 GiB 数据量及 10000 附件上限，上传请求体另留 4 MiB，超限提示 1028 MiB。复用 1 MiB 分块验证 validate 和 restore 中间件接受上限数据加 ZIP 开销及表单、接受 1028 MiB、超一字节报 422。全测 71 passed 5.86s，TestClient 弃用提示一条，变更文件 Ruff 通过。隔离启动同上，人工验收建议用大包往返，未实际创建或上传 GiB 文件。

@@ -1,12 +1,14 @@
+import fcntl
 import re
 from contextlib import asynccontextmanager
 
+import anyio
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import config, db
+from . import backup, config, db
 from .routers import activity, learning, overview, papers, tree
 
 PDF_UPLOAD_RE = re.compile(r"^/api/v1/papers/[^/]+/pdf$")
@@ -17,11 +19,12 @@ MAX_PDF_BYTES = 52_428_800
 @asynccontextmanager
 async def lifespan(app):
     db.initialize()
+    backup.recover()
     yield
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-for module in (tree, activity, overview, papers, learning):
+for module in (tree, activity, overview, papers, learning, backup):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -42,7 +45,10 @@ class BodyLimit:
             is_pdf_upload = method == "POST" and bool(
                 PDF_UPLOAD_RE.fullmatch(scope.get("path", ""))
             )
-            limit = RAW_PDF_BODY_LIMIT if is_pdf_upload else 8 * 1024 * 1024
+            if scope["path"].startswith("/api/v1/backup"):
+                limit = backup.MAX_REQUEST_BYTES
+            else:
+                limit = RAW_PDF_BODY_LIMIT if is_pdf_upload else 8 * 1024 * 1024
             size = 0
 
             async def limited_receive():
@@ -60,7 +66,11 @@ class BodyLimit:
                             },
                         )
                     raise HTTPException(
-                        422, {"code": "VALIDATION_ERROR", "message": "请求体超过 8 MiB"}
+                        422,
+                        {
+                            "code": "VALIDATION_ERROR",
+                            "message": f"请求体超过 {limit // 1024**2} MiB",
+                        },
                     )
                 return message
 
@@ -117,3 +127,42 @@ def spa(path: str):
     return HTMLResponse(
         '<meta charset="utf-8"><h1>Winter OS 后端已启动</h1><p>前端尚未构建。集成后运行 ./scripts/start.sh --build</p><a href="/api/v1/health">检查服务状态</a>'
     )
+
+
+class BackupGate:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        headers = dict(scope["headers"])
+        is_backup = scope["path"].startswith("/api/v1/backup")
+        if scope["method"] == "POST" and is_backup:
+            origin = headers.get(b"origin")
+            expected = scope["scheme"].encode() + b"://" + headers.get(b"host", b"")
+            if (
+                origin not in (None, expected)
+                or headers.get(b"sec-fetch-site", b"same-origin") != b"same-origin"
+            ):
+                return await error(403, "FORBIDDEN", "禁止跨站恢复")(
+                    scope, receive, send
+                )
+        if is_backup:
+            return await self.app(scope, receive, send)
+        folder = config.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / ".backup.lock").open("a") as lock:
+            while True:
+                try:
+                    fcntl.flock(
+                        lock,
+                        fcntl.LOCK_SH | fcntl.LOCK_NB,
+                    )
+                    break
+                except BlockingIOError:
+                    await anyio.sleep(0.025)
+            await self.app(scope, receive, send)
+
+
+app.add_middleware(BackupGate)

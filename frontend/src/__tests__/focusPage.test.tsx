@@ -62,7 +62,8 @@ describe('FocusPage', () => {
     });
 
     const user = userEvent.setup();
-    render(<FocusPage onNavigate={vi.fn()} />);
+    render(<FocusPage initialTask={mockTask.id} onNavigate={vi.fn()} />);
+    expect(await screen.findByLabelText("关联每日任务（可选）")).toHaveValue(mockTask.id);
 
     expect(await screen.findByText('开始新的专注会话')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '45 分钟' }));

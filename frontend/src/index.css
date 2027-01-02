@@ -41,3 +41,16 @@
 .winter-scroll::-webkit-scrollbar-track {
   background-color: transparent;
 }
+@media (pointer: coarse) {
+  button, select, input:not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+}
+@media (any-pointer: coarse) {
+  main button, main a[href], main label:has(input[type=checkbox]), main label:has(input[type=radio]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  main a[href], main label:has(input[type=checkbox]), main label:has(input[type=radio]) {
+    display: inline-flex;
+    align-items: center;
+  }
+}

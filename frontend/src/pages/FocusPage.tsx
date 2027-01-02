@@ -44,6 +44,7 @@ import {
 } from '../utils/format';
 
 interface FocusPageProps {
+  initialTask?: string;
   onNavigate: (route: AppRoute, params?: Record<string, string | undefined>) => void;
   onRefreshHealth?: () => void;
 }
@@ -61,7 +62,7 @@ function suggestDurationMinutes(startedAt: string, nowMs: number): number {
   return Math.min(1440, Math.max(1, elapsedMinutes || 1));
 }
 
-export function FocusPage({ onNavigate, onRefreshHealth }: FocusPageProps) {
+export function FocusPage({ initialTask, onNavigate, onRefreshHealth }: FocusPageProps) {
   const [sessions, setSessions] = useState<FocusSession[]>([]);
   const [activeSession, setActiveSession] = useState<FocusSession | null>(null);
   const [nodes, setNodes] = useState<KnowledgeNode[]>([]);
@@ -113,6 +114,11 @@ export function FocusPage({ onNavigate, onRefreshHealth }: FocusPageProps) {
       if (reqId !== requestSeqRef.current || controller.signal.aborted) return;
       setSessions(focusRes.items);
       setActiveSession(focusRes.active_session);
+      const selected = taskRes.items.find(t => t.id === initialTask);
+      if (selected && !focusRes.active_session) {
+        setTaskId(selected.id);
+        setNodeId(selected.node_id ?? "");
+      }
       setNodes(treeRes.nodes);
       setTasks(taskRes.items);
       setNowMs(Date.now());

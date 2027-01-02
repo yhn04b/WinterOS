@@ -16,6 +16,7 @@ interface RouteLocation {
   route: AppRoute;
   domain: string;
   node: string;
+  task: string;
   paper: string;
 }
 
@@ -45,6 +46,7 @@ function parseLocation(): RouteLocation {
   return {
     route,
     domain: search.get('domain') ?? '',
+    task: search.get("task") ?? "",
     node: search.get('node') ?? '',
     paper: search.get('paper') ?? '',
   };
@@ -97,6 +99,7 @@ export function App() {
       setLocationState({
         route,
         domain: params?.domain ?? '',
+        task: params?.task ?? "",
         node: params?.node ?? '',
         paper: params?.paper ?? '',
       });
@@ -131,13 +134,13 @@ export function App() {
         />
       )}
       {locationState.route === 'focus' && (
-        <FocusPage onNavigate={navigate} onRefreshHealth={refreshHealth} />
+        <FocusPage initialTask={locationState.task} onNavigate={navigate} onRefreshHealth={refreshHealth} />
       )}
       {locationState.route === 'plan' && (
         <PlanReviewPage onNavigate={navigate} />
       )}
       {locationState.route === 'tasks' && (
-        <TasksPage onNavigate={navigate} onRefreshHealth={refreshHealth} />
+        <TasksPage initialTask={locationState.task} onNavigate={navigate} onRefreshHealth={refreshHealth} />
       )}
       {locationState.route === 'logs' && <StudyLogsPage onNavigate={navigate} />}
       {locationState.route === 'data' && (

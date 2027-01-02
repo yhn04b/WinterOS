@@ -1,12 +1,12 @@
 # 任务看板
 
-**M3 待人工验收**。代码 f9a4d60，独立复审记录 integration 5c747f2，173 项通过。用户验收后再决定合入。
+**M3 已完成人工验收并合入 main**。用户于 2027-01-02 确认验收并授权推送。验收代码 f9a4d60，集成 d1b7129，独立复审记录 5c747f2，173 项测试通过。
 
 | 任务 | 范围 | 状态 |
 |---|---|---|
-| M3-BE | dev/backend 独立 Codex 后端，backend/**、后端交接。完整备份校验恢复、异常回滚与并发保护、性能及回归测试 | 待验收 |
-| M3-FE | dev/frontend 独立 Codex 前端，frontend/**、前端交接。数据管理备份校验与明确确认恢复、iPad 触控与 PDF 手势、性能优化、R4 周复盘历史 P2、回归测试和构建 | 待验收 |
-| M3-INT | 协调者集成、性能及私网验证、独立小审与全栈复审、验收交付 | 待验收 |
+| M3-BE | dev/backend 独立 Codex 后端，backend/**、后端交接。完整备份校验恢复、异常回滚与并发保护、性能及回归测试 | 已完成 |
+| M3-FE | dev/frontend 独立 Codex 前端，frontend/**、前端交接。数据管理备份校验与明确确认恢复、iPad 触控与 PDF 手势、性能优化、R4 周复盘历史 P2、回归测试和构建 | 已完成 |
+| M3-INT | 协调者集成、性能及私网验证、独立小审与全栈复审、验收交付 | 已完成 |
 
 由 Codex 主仓库协调会话按 D-014 在 `main` 维护。开发与审查严格按 [DECISIONS.md](DECISIONS.md) D-013 运转：前后端日常开发分别由两个独立的 **Codex（`gpt-6.2-sol`）** 会话负责；每个小环节完成后由**全新独立只读 Codex（`gpt-6.2-sol`）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 **Codex（`gpt-6.3-astra`）** 修改至通过，再经用户人工体验验收。
 
@@ -398,7 +398,7 @@
 | M2-INT-P2-007 | P2 | 前端（Codex） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R3` 复审确认） |
 | M2-INT-P2-008 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R4` 复审确认） |
 | M2-INT-P2-009 | P2 | 前端（agy） | `PlanReviewPage.tsx`、`planReview.test.tsx` | 已解决（`M2-INT-R4` 复审确认） |
-| M2-INT-R4-P2-001 | P2 | 前端（非阻断已知问题） | `PlanReviewPage.tsx` | M3 已补回归，待验收（周→日→周保存往返历史暂缺，不丢数据） |
+| M2-INT-R4-P2-001 | P2 | 前端（非阻断已知问题） | `PlanReviewPage.tsx` | M3 已补回归，已验收（周→日→周保存往返历史暂缺，不丢数据） |
 
 ### `M2-BE-R1` · 后端收官返修（Codex · `worktrees/backend` · 分支 `dev/backend`）
 

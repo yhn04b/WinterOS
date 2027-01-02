@@ -563,3 +563,15 @@ b237aad 固定遮罩用 !m-0 覆盖父层 space-y-5。类型检查、构建、97
 
 ## M2-FE-UX5
 合并 e39d222。五个表单及专注结束弹窗清除外边距、限制高度并支持滚动。节点动机与科研联系、自测与实践、记录关联项、文献链接和关联节点配对，小屏单列。PDF 全屏预览。npm run build 含类型检查通过，97 项测试通过，浏览器验收待协调。
+
+## M3-FE 待集成
+实现 cf39122b8d95bf7c2c73dffd1d2a4fef8d1ef4e5。frontend 下 npm run typecheck、npm run test（98 通过）及 npm run build 通过，构建有大块警告。npm run dev 启动。人工检查 ZIP 校验换包、活动计时拦截与确认恢复、记录跳任务置顶再带入专注、跨周保存历史、iPad PDF 左右滑动。真机、真实恢复、跨页草稿和性能指标待验，草稿靠确认提示，任务联动尚缺专项测试。
+
+## M3-FE-R1 待独立复审
+基线 0c01ce0。修复 PDF 斜滑、多指与取消，按需加载阅读器（独立块 8.21 kB），加强恢复摘要校验、触控下载，新增滑动测试并扩展周日周与专注预选断言。frontend 下 npm run typecheck、npm run test（99 通过）、npm run build、git diff --check 通过。仍有大块警告，npm run dev 人工检查 iPad 取消、多指、备份异常及真实恢复，真机未验证。
+
+## M3-FE-R2 待复审
+首次阅读器失败局部关闭，重开重新创建 lazy，粗指针按钮、链接和选项标签最小 44px，超 600ms 长按不翻页，双指清空起点。frontend 下 npm run typecheck、npm run test（100 通过）、npm run build、git diff --check 通过，仍有大块告警。npm run dev 检查断网开 PDF、恢复网络重试、iPad 长按双指，真机和浏览器模块缓存失败未实测，测试模拟子组件异常。
+
+## M3-FE-R3
+阅读器错误可关闭或刷新，明确恢复网络后刷新再打开，确认未保存输入。npm run typecheck、npm run test 100 项通过。待 Chrome 真断网复测。

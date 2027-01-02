@@ -32,7 +32,28 @@ import type { KnowledgeNode, Paper, ReadingStatus } from '../api/types';
 import type { AppRoute } from '../components/Layout';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { PaperFormModal } from '../components/PaperFormModal';
-import { PdfPreviewModal } from '../components/PdfPreviewModal';
+import { Component, lazy, Suspense } from "react";
+
+export class PreviewBoundary extends Component<{onClose: () => void, children: React.ReactNode}, {failed:boolean}> {
+  state = {failed:false};
+  static getDerivedStateFromError() { return {failed:true}; }
+  render() {
+    return this.state.failed ? <div role="alert">阅读器加载失败。网络恢复后刷新页面，再打开 PDF。
+      <button onClick={this.props.onClose}>关闭提示</button>
+      <button onClick={() => {
+        if (window.confirm("刷新会丢失本页未保存的输入。确认已保存并刷新？")) window.location.reload();
+      }}>刷新页面重试</button></div> : this.props.children;
+  }
+}
+
+function Preview({paper,onClose}: {paper:Paper,onClose:()=>void}) {
+  const [Reader] = useState(() => lazy(async () => ({default:(await import("../components/PdfPreviewModal")).PdfPreviewModal})));
+  return <PreviewBoundary onClose={onClose}>
+    <Suspense fallback={<div role="status">加载 PDF 阅读器…<button onClick={onClose}>取消</button></div>}>
+      <Reader paper={paper} onClose={onClose}/>
+    </Suspense>
+  </PreviewBoundary>;
+}
 import {
   EmptyState,
   ErrorBanner,
@@ -816,10 +837,7 @@ export function PapersPage({
       />
 
       {/* PDF.js Canvas Preview Modal */}
-      <PdfPreviewModal
-        paper={previewPaper}
-        onClose={() => setPreviewPaper(null)}
-      />
+      {previewPaper && <Preview paper={previewPaper} onClose={() => setPreviewPaper(null)} />}
     </div>
   );
 }
