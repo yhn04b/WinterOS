@@ -156,3 +156,104 @@ def test_forced_mode_http_business_uses_rust(client, monkeypatch):
     assert body["days"] == 14 and len(body["daily_minutes"]) == 14
     assert body["end_date"] == "2027-01-02"
     assert calls, "business path did not call Rust aggregate_learning"
+
+
+def test_date_bounds_and_exception_semantics():
+    require_rust()
+    import winter_rust
+
+    # date.max single day works in both.
+    args = (date.max, 1, {}, {}, set())
+    assert aggregate_learning(*args) == aggregate_learning_python(*args)
+    # Window ending beyond date.max: Rust ValueError; Python
+    # reference raises OverflowError from timedelta arithmetic.
+    # Documented unavoidable difference (business path validates
+    # days<=90 and end_date via API schema, so unreachable there).
+    with pytest.raises(ValueError):
+        winter_rust.aggregate_learning(date.max.toordinal(), 2, [], [], [])
+    with pytest.raises(OverflowError):
+        aggregate_learning_python(date.max, 2, {}, {}, set())
+    for bad in [(0, 1), (-5, 1), (date.max.toordinal() + 1, 1), (739983, 0), (739983, -3)]:
+        with pytest.raises(ValueError):
+            winter_rust.aggregate_learning(bad[0], bad[1], [], [], [])
+
+
+def test_auto_runtime_exception_propagates(monkeypatch):
+    require_rust()
+    import winter_rust
+
+    monkeypatch.delenv("WINTER_RUST_REQUIRE_BRIDGE", raising=False)
+    monkeypatch.delenv("WINTER_RUST_LEARNING_BACKEND", raising=False)
+
+    def boom(*args):
+        raise RuntimeError("rust runtime boom")
+
+    monkeypatch.setattr(winter_rust, "aggregate_learning", boom)
+    with pytest.raises(RuntimeError, match="rust runtime boom"):
+        aggregate_learning(date(2027, 1, 1), 1, {}, {}, set())
+
+
+def test_http_nonempty_records_python_rust_parity(client, monkeypatch):
+    require_rust()
+    import winter_rust
+
+    # Seed: logs on 2026-12-30/31 + 2027-01-02 (gap on 01-01),
+    # plus active days before the window so streak crosses the
+    # window start; done tasks on 01-02.
+    for day, minutes in [
+        ("2026-12-28", 20),
+        ("2026-12-29", 20),
+        ("2026-12-30", 30),
+        ("2026-12-31", 45),
+        ("2027-01-02", 60),
+    ]:
+        resp = client.post(
+            "/api/v1/study-logs",
+            json={"study_date": day, "duration_minutes": minutes},
+        )
+        assert resp.status_code == 201, resp.text
+    for title in ("t1", "t2"):
+        resp = client.post(
+            "/api/v1/tasks",
+            json={"title": title, "task_date": "2027-01-02", "status": "done"},
+        )
+        assert resp.status_code == 201, resp.text
+
+    params = {"days": 4, "end_date": "2027-01-02"}  # window 12-30..01-02
+    monkeypatch.setenv("WINTER_RUST_LEARNING_BACKEND", "python")
+    python_body = client.get("/api/v1/analytics/learning", params=params).json()
+
+    monkeypatch.setenv("WINTER_RUST_REQUIRE_BRIDGE", "1")
+    monkeypatch.delenv("WINTER_RUST_LEARNING_BACKEND", raising=False)
+    calls = []
+    original = winter_rust.aggregate_learning
+
+    def spy(*args):
+        calls.append(args)
+        return original(*args)
+
+    monkeypatch.setattr(winter_rust, "aggregate_learning", spy)
+    rust_body = client.get("/api/v1/analytics/learning", params=params).json()
+    assert calls, "business path did not call Rust"
+    assert rust_body == python_body
+    daily = {d["date"]: d for d in rust_body["daily_minutes"]}
+    assert daily["2026-12-30"]["minutes"] == 30
+    assert daily["2026-12-31"]["minutes"] == 45
+    assert daily["2027-01-01"] == {
+        "date": "2027-01-01",
+        "minutes": 0,
+        "tasks_completed": 0,
+    }  # zero-filled
+    assert daily["2027-01-02"]["minutes"] == 60
+    assert daily["2027-01-02"]["tasks_completed"] == 2
+    assert rust_body["total_minutes_in_range"] == 135
+    assert rust_body["active_days_in_range"] == 3
+    # 01-02 active, 01-01 gap -> streak 1 (window-crossing case
+    # below uses a window ending 12-31).
+    assert rust_body["current_streak_days"] == 1
+    body = client.get(
+        "/api/v1/analytics/learning",
+        params={"days": 2, "end_date": "2026-12-31"},
+    ).json()
+    # Streak 12-28..12-31 = 4, crossing the 12-30 window start.
+    assert body["current_streak_days"] == 4

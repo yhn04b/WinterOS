@@ -264,12 +264,19 @@ pub fn aggregate_learning_core(
     done_by_day: &[(String, i64)],
     active_dates: &[String],
 ) -> Result<LearningAggregate, String> {
+    // Python date range: date.min.toordinal()=1,
+    // date.max.toordinal()=3652059. Validate before allocating.
+    const MAX_ORDINAL: i64 = 3_652_059;
     if days < 1 {
         return Err("days must be >= 1".to_string());
     }
-    if start_ordinal < 1 {
+    if !(1..=MAX_ORDINAL).contains(&start_ordinal) {
         return Err("start_ordinal out of range".to_string());
     }
+    let end_ordinal = start_ordinal
+        .checked_add(days - 1)
+        .filter(|end| *end <= MAX_ORDINAL)
+        .ok_or("end date out of range")?;
     let minutes: HashMap<&str, i64> = minutes_by_day
         .iter()
         .map(|(k, v)| (k.as_str(), *v))
@@ -291,7 +298,6 @@ pub fn aggregate_learning_core(
     // Streak ending at end date (start + days - 1); if the end date
     // itself is not active, start counting from the day before.
     let active: std::collections::HashSet<&str> = active_dates.iter().map(|s| s.as_str()).collect();
-    let end_ordinal = start_ordinal + days - 1;
     let mut cursor = end_ordinal;
     if !active.contains(iso_date(cursor).as_str()) && cursor > 1 {
         cursor -= 1;
@@ -546,5 +552,21 @@ mod tests {
         ];
         assert!(aggregate_learning_core(739_982, 2, &big, &[], &[]).is_err());
         assert!(aggregate_learning_core(739_982, 0, &[], &[], &[]).is_err());
+    }
+    #[test]
+    fn aggregate_date_bounds() {
+        // date.max window of 1 day is valid.
+        let (daily, _, _, _) = aggregate_learning_core(3_652_059, 1, &[], &[], &[]).unwrap();
+        assert_eq!(daily[0].0, "9999-12-31");
+        // End beyond date.max rejected before allocation.
+        assert!(aggregate_learning_core(3_652_059, 2, &[], &[], &[]).is_err());
+        assert!(aggregate_learning_core(3_652_058, i64::MAX, &[], &[], &[]).is_err());
+        // Illegal ordinals / days.
+        assert!(aggregate_learning_core(0, 1, &[], &[], &[]).is_err());
+        assert!(aggregate_learning_core(-5, 1, &[], &[], &[]).is_err());
+        assert!(aggregate_learning_core(3_652_060, 1, &[], &[], &[]).is_err());
+        assert!(aggregate_learning_core(739_983, -1, &[], &[], &[]).is_err());
+        // Large synthetic window within date range still allowed.
+        assert!(aggregate_learning_core(730_120, 100_000, &[], &[], &[]).is_ok());
     }
 }

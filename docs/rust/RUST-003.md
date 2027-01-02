@@ -23,7 +23,19 @@ date.min 边界）。窗口 API 限定 1–90 天（默认 14）。
 - 日期换算用 civil-from-days 算法（无日期 crate），与
   Python date.toordinal/isoformat 对齐，闰日已测。
 - i64 checked 累加，溢出抛 OverflowError；days<1 报错。
-- 纯计算释放 GIL；不访问 SQLite；无 unsafe；O(days+active)。
+- 纯计算释放 GIL；不访问 SQLite；无 unsafe。
+- 复杂度 O(days + M + T + A + streak)：分钟/任务映射与活跃
+  集合构建 O(M+T+A)，日序列 O(days)，streak 遍历 O(streak)；
+  空间 O(days + M + T + A)。
+- 输入边界：start ordinal 须在 date.min..date.max
+  （1..3652059），days 为正整数，结束 ordinal 用 checked
+  运算且不得超出 date.max，分配前拒绝；核心不硬编码
+  HTTP 的 90 天上限，大规模合成窗口仍可用。
+- 异常语义差异（已记录）：窗口超出 date.max 时 Rust 抛
+  ValueError，Python 参考实现抛 OverflowError（timedelta
+  运算）；业务路径经 API schema 限定 days<=90 且 end_date
+  合法，不可达。i64 累加溢出抛 OverflowError，Python 为
+  任意精度不溢出——分钟总量现实中远低于 i64 上限。
 - Python 桥接 `backend/app/learning_aggregation.py`，模式与
   RUST-001/002 一致：默认 Rust、原 Python 逻辑保留差分/显式
   回退（WINTER_RUST_LEARNING_BACKEND）、auto 仅扩展缺失回退、
@@ -34,7 +46,7 @@ date.min 边界）。窗口 API 限定 1–90 天（默认 14）。
 
 - Rust 单测新增 3 项（日期换算已知值含闰日、空数据与
   streak 规则、零时长/溢出/非法 days）。
-- Python 新增 12 项：固定用例差分（空、零时长、跨月跨年、
+- Python 新增 15 项：固定用例差分（空、零时长、跨月跨年、
   闰日、date.min、streak 间断）、固定种子 200 组随机差分、
   36500 天合成、溢出、回退/强制冲突/加载异常、强制模式
   真实 HTTP `/analytics/learning` 监测 Rust 调用。
@@ -43,14 +55,19 @@ date.min 边界）。窗口 API 限定 1–90 天（默认 14）。
 
 ## 性能（bench_learning.py + example，完整输出 bench-rust003-output.txt）
 
-中位数 ms（隔日活跃 30 分钟）：
+中位数 ms（隔日活跃 30 分钟；rust_e2e 为完整业务桥接，
+含参数准备/PyO3 提取/计算/返回转换/字典构造）：
 
-| 天数 | Python | Rust 端到端 | Rust 预构建 | Rust 核心 |
+| 天数 | Python | Rust 端到端(桥接) | Rust 预构建 | Rust 核心 |
 |---|---|---|---|---|
-| 14（默认） | 0.027 | 0.008 | 0.007 | — |
-| 90（API 上限） | 0.136 | 0.046 | 0.040 | — |
-| 1000 | 1.537 | 0.487 | 0.428 | 0.253 |
-| 100000 | 184.4 | 75.9 | 60.4 | 29.4 |
+| 14（默认） | 0.025 | 0.013 | 0.007 | — |
+| 90（API 上限） | 0.137 | 0.059 | 0.041 | — |
+| 1000 | 1.543 | 0.683 | 0.438 | 0.243 |
+| 100000 | 181.4 | 100.1 | 59.5 | 29.1 |
+
+峰值 RSS（独立子进程，相同输入/等价输出）：90 天与
+100000 天双方均为 70.6 MiB——子进程导入与扩展加载的固定
+开销占主导，聚合本身增量在测量精度内不可区分。
 
 诚实评价：真实窗口 ≤90 天时双方都在 0.15 ms 以内，差异
 完全被 SQL 与 HTTP 开销淹没，用户无感知。迁移价值是把
@@ -63,3 +80,12 @@ RUST-005 架构评估提供完整样本；不应以性能为由宣称收益。
   若未来历史达数万天，转换成本线性增长，可再评估只传
   streak 所需尾部。
 - 平台仅 Linux 实测；本机 Ubuntu 未实测。
+
+## 第一轮审查返修
+
+- rust_e2e 改为完整业务桥接实测（含字典构造）；对等内存
+  基准（90/100000 天，双方子进程）。
+- 日期/整数边界保护与 date.max/非法 ordinal/越界/溢出测试。
+- 非空 HTTP 集成（每日时长/零填充/任务数/总量/活跃/streak
+  跨窗口起始、Python/Rust 响应逐字一致）与 auto 运行时
+  异常传播测试。
