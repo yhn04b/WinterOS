@@ -17,13 +17,23 @@ import pytest
 from backend.app import rust_bridge
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _temp_home(tmp_path, monkeypatch):
+    """Never let script tests touch the real user HOME."""
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    monkeypatch.setenv("HOME", str(home))
 SCRIPT = ROOT / "scripts/start-rust.sh"
 EXTENSION_AVAILABLE = importlib.util.find_spec("winter_rust") is not None
 REQUIRE_BRIDGE = os.environ.get("WINTER_RUST_REQUIRE_BRIDGE") == "1"
 
 
-def run_script(env_extra, *args):
+def run_script(env_extra, *args, home=None):
     env = dict(os.environ)
+    if home is not None:
+        env["HOME"] = str(home)
     # Start from a clean slate for both V1 and experiment variables.
     for key in list(env):
         if key.startswith("WINTER_"):
@@ -171,24 +181,44 @@ def test_occupied_port_rejected(tmp_path):
 
 
 def test_missing_extension_rejected_by_script(tmp_path):
-    """Hide the extension from the venv python via a stub sitecustomize.
+    """Actually run the script in a copied tree whose venv lacks winter_rust."""
+    import shutil
 
-    Simpler and deterministic: point the script at a fresh venv without
-    winter_rust by temporarily renaming backend/.venv is too invasive;
-    instead verify the bridge-level error and that the script contains
-    the guard. The script guard itself is exercised in clean-clone
-    verification before the extension is built.
-    """
-    with pytest.raises(rust_bridge.RustBridgeUnavailable):
-        monkeypatch = pytest.MonkeyPatch()
-        monkeypatch.setitem(sys.modules, "winter_rust", None)
-        try:
-            rust_bridge.load_bridge()
-        finally:
-            monkeypatch.undo()
-    script = SCRIPT.read_text(encoding="utf-8")
-    assert "import winter_rust" in script
-    assert "拒绝启动" in script
+    tree = tmp_path / "clone"
+    (tree / "scripts").mkdir(parents=True)
+    (tree / "backend" / ".venv" / "bin").mkdir(parents=True)
+    shutil.copy(SCRIPT, tree / "scripts" / "start-rust.sh")
+    # Venv python without the extension: use a clean interpreter symlink
+    # and hide site-packages winter_rust via -I isolated mode wrapper.
+    wrapper = tree / "backend" / ".venv" / "bin" / "python"
+    wrapper.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        "sys.path = [p for p in sys.path if 'site-packages' not in p]\n"
+        "sys.modules['winter_rust'] = None\n"
+        "if len(sys.argv) > 1 and sys.argv[1] == '-c':\n"
+        "    exec(sys.argv[2])\n"
+        "elif len(sys.argv) > 1 and sys.argv[1] == '-':\n"
+        "    sys.argv = sys.argv[1:]\n"
+        "    exec(sys.stdin.read())\n"
+        "else:\n"
+        "    raise SystemExit('unsupported shim invocation')\n"
+    )
+    wrapper.chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    env = dict(os.environ, HOME=str(home))
+    for key in list(env):
+        if key.startswith("WINTER_"):
+            del env[key]
+    env["WINTER_RUST_DATA_DIR"] = str(tmp_path / "winter-os-rust")
+    env["WINTER_RUST_PORT"] = str(free_port())
+    result = subprocess.run(
+        ["bash", str(tree / "scripts" / "start-rust.sh"), "--check"],
+        cwd=tree, env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode != 0
+    assert "winter_rust 未构建" in result.stderr
 
 
 def test_normal_isolated_check_passes(tmp_path):
@@ -209,7 +239,8 @@ def test_normal_isolated_check_passes(tmp_path):
     else:
         assert result.returncode == 0, result.stderr
         assert "隔离校验通过" in result.stdout
-        assert experiment_dir.is_dir()
+        # --check is read-only: it must not create the data directory.
+        assert not experiment_dir.exists()
 
 
 def test_experiment_data_dir_env_isolation(tmp_path):
@@ -226,3 +257,119 @@ def test_experiment_data_dir_env_isolation(tmp_path):
         check=True,
     )
     assert result.stdout.strip() == str(experiment_dir)
+
+
+def test_custom_v1_path_without_marker_rejected(tmp_path):
+    """Simulated custom V1 path (has winter_os.db, no env hint) refused."""
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    custom_v1 = tmp_path / "somewhere" / "my-winter-data"
+    custom_v1.mkdir(parents=True)
+    (custom_v1 / "winter_os.db").write_bytes(b"synthetic")
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": str(free_port()),
+            "WINTER_RUST_DATA_DIR": str(custom_v1),
+        },
+        "--check",
+        home=home,
+    )
+    assert result.returncode != 0
+    assert "拒绝启动" in result.stderr
+
+
+def test_independent_clone_data_dir_rejected(tmp_path):
+    """Another clone's data/ dir (non-empty, no marker) refused."""
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    clone_data = tmp_path / "other-clone" / "data"
+    clone_data.mkdir(parents=True)
+    (clone_data / "winter_os.db").write_bytes(b"synthetic")
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": str(free_port()),
+            "WINTER_RUST_DATA_DIR": str(clone_data),
+        },
+        "--check",
+        home=home,
+    )
+    assert result.returncode != 0
+
+
+def test_internal_symlink_to_external_data_rejected(tmp_path):
+    """Marker present but uploads/pdfs symlink escapes the root."""
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    external = tmp_path / "real-v1-pdfs"
+    external.mkdir()
+    experiment_dir = tmp_path / "winter-os-rust"
+    (experiment_dir / "uploads").mkdir(parents=True)
+    (experiment_dir / ".winter-rust-experiment").write_text("marker\n")
+    (experiment_dir / "uploads" / "pdfs").symlink_to(
+        external, target_is_directory=True
+    )
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": str(free_port()),
+            "WINTER_RUST_DATA_DIR": str(experiment_dir),
+        },
+        "--check",
+        home=home,
+    )
+    assert result.returncode != 0
+    assert "符号链接" in result.stderr
+
+
+def test_internal_db_symlink_rejected(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    external_db = tmp_path / "real-winter_os.db"
+    external_db.write_bytes(b"synthetic")
+    experiment_dir = tmp_path / "winter-os-rust"
+    experiment_dir.mkdir()
+    (experiment_dir / ".winter-rust-experiment").write_text("marker\n")
+    (experiment_dir / "winter_os.db").symlink_to(external_db)
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": str(free_port()),
+            "WINTER_RUST_DATA_DIR": str(experiment_dir),
+        },
+        "--check",
+        home=home,
+    )
+    assert result.returncode != 0
+    assert "符号链接" in result.stderr
+
+
+def test_check_mode_is_read_only(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    experiment_dir = tmp_path / "winter-os-rust"
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": str(free_port()),
+            "WINTER_RUST_DATA_DIR": str(experiment_dir),
+        },
+        "--check",
+        home=home,
+    )
+    if EXTENSION_AVAILABLE:
+        assert result.returncode == 0, result.stderr
+    assert not experiment_dir.exists()
+    assert list(home.iterdir()) == []
+
+
+@pytest.mark.parametrize("bad_port", ["0", "65536", "-1", "abc", "87.66"])
+def test_invalid_port_rejected(tmp_path, bad_port):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    result = run_script(
+        {
+            "WINTER_RUST_PORT": bad_port,
+            "WINTER_RUST_DATA_DIR": str(tmp_path / "winter-os-rust"),
+        },
+        "--check",
+        home=home,
+    )
+    assert result.returncode != 0
+    assert "1-65535" in result.stderr
