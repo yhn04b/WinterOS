@@ -125,14 +125,21 @@ def main():
             print(label, json.dumps(entry))
         empty = os.path.join(folder, "empty.bin")
         Path(empty).touch()
+        # Empty-file call = end-to-end (open/stat/read/hash/close),
+        # NOT pure FFI overhead; keep the two concepts separate.
         for backend, fn in (
             ("python", lambda: sha256_file_python(empty)),
             ("rust", lambda: winter_rust.sha256_file(empty)),
         ):
             times = time_calls(fn, 200)
-            report[f"ffi_overhead_{backend}_median_us"] = round(
+            report[f"empty_file_call_{backend}_median_us"] = round(
                 statistics.median(times) * 1e6, 1
             )
+        # Pure FFI overhead approximation: trivial Rust call, no I/O.
+        times = time_calls(lambda: winter_rust.add(2, 3), 2000)
+        report["pure_ffi_add_median_us"] = round(
+            statistics.median(times) * 1e6, 2
+        )
     print(json.dumps(report, indent=1))
 
 
