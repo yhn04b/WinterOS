@@ -118,7 +118,7 @@
 
 ```text
 Winter-OS/
-├─ backend/                  # 归属：Antigravity 后端 (dev/backend)；大环节收官修复时可由 Codex 修改
+├─ backend/                  # 归属：后端任务会话（Muse 试运行期为 Muse 独立分支；大审架构性/高风险修复由 Codex 在 dev/backend 修改）
 │  ├─ app/
 │  │  ├─ main.py             # FastAPI 应用入口、异常处理器、SPA 静态托管
 │  │  ├─ config.py           # 环境变量读取（WINTER_HOST/PORT/DATA_DIR）
@@ -133,8 +133,8 @@ Winter-OS/
 │  ├─ tests/
 │  └─ requirements.txt
 ├─ scripts/
-│  └─ start.sh               # 归属：Antigravity 后端 (dev/backend) 一键启动脚本；大环节收官修复时可由 Codex 修改
-├─ frontend/                 # 归属：Antigravity 前端 (dev/frontend)
+│  └─ start.sh               # 归属：后端任务会话一键启动脚本（不在 backend/** 内，仅派单明确授权时可改）；大审架构性/高风险修复时可由 Codex 修改
+├─ frontend/                 # 归属：前端任务会话（Muse 试运行期为 Muse 独立分支；交接文件 docs/handoff/frontend.md）
 │  ├─ src/
 │  │  ├─ api/                # 统一封装 /api/v1 调用与 TS 类型
 │  │  ├─ components/         # 通用组件、节点详情弹窗、任务弹窗、提醒条等

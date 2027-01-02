@@ -8,13 +8,14 @@
 | M3-FE | dev/frontend 独立 Codex 前端，frontend/**、前端交接。数据管理备份校验与明确确认恢复、iPad 触控与 PDF 手势、性能优化、R4 周复盘历史 P2、回归测试和构建 | 已完成 |
 | M3-INT | 协调者集成、性能及私网验证、独立小审与全栈复审、验收交付 | 已完成 |
 
-由 Codex 主仓库协调会话按 D-014 在 `main` 维护。开发与审查严格按 [DECISIONS.md](DECISIONS.md) D-013 运转：前后端日常开发分别由两个独立的 **Codex（`gpt-6.2-sol`）** 会话负责；每个小环节完成后由**全新独立只读 Codex（`gpt-6.2-sol`）会话**快速复审；大环节（里程碑收官）完成后由**全新只读 Codex（`gpt-6.3-astra`）会话**执行全栈工程复审并由 **Codex（`gpt-6.3-astra`）** 修改至通过，再经用户人工体验验收。
+由 Codex 主仓库协调会话按 D-014 在 `main` 维护。**Muse 试运行期（OPS-004 已确认，合入 `main` 后生效）**：Codex 保留整体规划、核心架构决策、接口契约、任务派发、集成与大环节审查；**Muse** 在独立工作区及独立分支负责小规模前后端开发、Bug 修复、测试编写、文档维护与小环节独立复审，开发与审查使用相互独立的会话。Muse 严守 PRD、ARCHITECTURE、API 契约及业务不变量，不得擅自修改核心架构、数据库 Schema、API 契约或扩大任务范围，不得删除测试、降低断言标准或绕过类型检查；每项任务须提供变更摘要、测试结果、风险说明及遗留问题；禁止直接推送 `main`、强制推送或未经批准合并 PR，所有仓库写入仍需用户授权；复杂问题优先由 Muse 自行定位和修复，不默认要求 Codex 接手。大环节（里程碑收官）全栈审查与最终复审仍由**全新只读 Codex（`gpt-6.3-astra`）会话**负责，普通实现缺陷优先由 Muse 返修，架构性缺陷、高风险或 Muse 无法解决的问题才交 Codex 修改，再经用户人工体验验收。云端独立克隆领取任务前先 `git fetch origin` 并以 `origin/main` 或派发 SHA 读取看板与契约，与本机 Worktree 按任务基线 SHA、交付 SHA、PR 交接；小环节审查目标为 PR Head SHA、大环节为集成提交 SHA，面向 `main` 的 PR 先在隔离集成环境验证候选合并结果并通过全量回归及必要审查后经用户授权合入，目标分支变化时重新验证；`scripts/start.sh` 仅派单明确授权时可改；前端交接文件改为 `docs/handoff/frontend.md`。试运行满一周或完成五个实际开发任务后统计首次验收通过率、返工次数、缺陷数量、Codex 介入次数和额度消耗，由用户决定是否扩大权限。D-013、D-014 为历史决策记录，角色归属以 D-015 与用户审核通过后的 [AGENTS.md](../AGENTS.md) 为准。
 
 | ID | 事项 | 状态 | 责任方 | 契约 / 验收依据 |
 |---|---|---|---|---|
 | OPS-001 | 建立双客户端交接规范及工作区 | 已完成 | Codex | 四个分支与工作区可读，交接文档齐全 |
 | OPS-002 | 调整协作分工：Claude 统筹，Codex 后端及默认审查，Antigravity 前端 | 已完成 | Claude | AGENTS.md、README、交接流程与 D-002 一致 |
 | OPS-003 | 明确各角色模型分工：Neon/Opus 5.5 统筹，Codex 后端，agy 前端，默认 Codex gpt-6.3-astra / 备选 agy Opus 5.5 审查 | 已完成 | 协调会话 | AGENTS.md、README、交接流程与 D-003 一致 |
+| OPS-004 | Muse 试运行角色调整：Muse 接管小环节开发与独立复审，Codex 保留核心架构决策及大环节审查 | 已完成 | Muse 拟定，用户审核 | AGENTS.md、README、本看板、交接流程、DECISIONS D-015、PRD、ARCHITECTURE 一致；前端交接文件改名 frontend.md 且历史记录保留 |
 | M1-BE | M1 后端、SQLite 迁移、BCI 初始知识树种子、一键启动脚本与测试 | 已完成（已合入 `main` `9b5791f`） | Codex（`dev/backend`） | API v1.0，交接 `c25eb81`（实现 `6a751d6`），经 R3 复审 PASS 后合入 `main` |
 | M1-FE | M1 前端、知识树 DAG/列表视图、每日任务、学习记录、导入导出与测试 | 已完成（已合入 `main` `9b5791f`） | Antigravity 前端（`dev/frontend`） | API v1.0，交接 `9c3b483`（实现 `a614282`），经 R3 复审 PASS 后合入 `main` |
 | M1-INT | M1 首轮集成与独立 Codex 工程审查（R0） | 已完成（R0 FAIL，后续已在 R3 闭环） | 协调会话 + 独立 Codex 工程审查 | 目标 R0 `1216ddd708403157798037d1af64ed93d92f9948`；全部 7 项缺陷已闭环 |
