@@ -1,0 +1,615 @@
+100 chain {"edges": 99, "python": {"median_ms": 0.159, "range_ms": [0.157, 0.351], "rounds": 15}, "rust_e2e": {"median_ms": 0.055, "range_ms": [0.053, 0.1], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.05, "range_ms": [0.05, 0.082], "rounds": 15}, "conversion_args_ms": 0.003}
+100 sparse {"edges": 197, "python": {"median_ms": 0.188, "range_ms": [0.181, 0.23], "rounds": 15}, "rust_e2e": {"median_ms": 0.068, "range_ms": [0.064, 0.099], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.061, "range_ms": [0.06, 0.07], "rounds": 15}, "conversion_args_ms": 0.003}
+100 branching {"edges": 485, "python": {"median_ms": 0.276, "range_ms": [0.254, 0.89], "rounds": 15}, "rust_e2e": {"median_ms": 0.102, "range_ms": [0.1, 0.125], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.099, "range_ms": [0.097, 0.111], "rounds": 15}, "conversion_args_ms": 0.003}
+100 cyclic {"edges": 100, "python": {"median_ms": 0.134, "range_ms": [0.13, 0.292], "rounds": 15}, "rust_e2e": {"median_ms": 0.065, "range_ms": [0.061, 0.095], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.058, "range_ms": [0.058, 0.087], "rounds": 15}, "conversion_args_ms": 0.003}
+100 insert {"edges": 198, "python": {"median_ms": 0.161, "range_ms": [0.151, 0.255], "rounds": 15}, "rust_e2e": {"median_ms": 0.063, "range_ms": [0.06, 0.143], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.058, "range_ms": [0.056, 0.162], "rounds": 15}, "conversion_args_ms": 0.003}
+1000 chain {"edges": 999, "python": {"median_ms": 1.794, "range_ms": [1.7, 2.215], "rounds": 15}, "rust_e2e": {"median_ms": 0.489, "range_ms": [0.444, 0.593], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.463, "range_ms": [0.431, 0.541], "rounds": 15}, "conversion_args_ms": 0.03}
+1000 sparse {"edges": 1997, "python": {"median_ms": 2.068, "range_ms": [1.986, 2.57], "rounds": 15}, "rust_e2e": {"median_ms": 0.613, "range_ms": [0.603, 0.715], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.574, "range_ms": [0.556, 0.603], "rounds": 15}, "conversion_args_ms": 0.03}
+1000 branching {"edges": 4985, "python": {"median_ms": 2.974, "range_ms": [2.872, 5.396], "rounds": 15}, "rust_e2e": {"median_ms": 1.041, "range_ms": [0.992, 1.362], "rounds": 15}, "rust_prebuilt": {"median_ms": 1.009, "range_ms": [0.949, 1.559], "rounds": 15}, "conversion_args_ms": 0.03}
+1000 cyclic {"edges": 1000, "python": {"median_ms": 1.544, "range_ms": [1.441, 1.867], "rounds": 15}, "rust_e2e": {"median_ms": 0.577, "range_ms": [0.57, 0.621], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.563, "range_ms": [0.542, 0.932], "rounds": 15}, "conversion_args_ms": 0.03}
+1000 insert {"edges": 1998, "python": {"median_ms": 1.747, "range_ms": [1.633, 2.2], "rounds": 15}, "rust_e2e": {"median_ms": 0.564, "range_ms": [0.542, 0.795], "rounds": 15}, "rust_prebuilt": {"median_ms": 0.519, "range_ms": [0.508, 0.577], "rounds": 15}, "conversion_args_ms": 0.031}
+10000 chain {"edges": 9999, "python": {"median_ms": 23.022, "range_ms": [20.357, 25.941], "rounds": 7}, "rust_e2e": {"median_ms": 5.897, "range_ms": [5.706, 6.961], "rounds": 7}, "rust_prebuilt": {"median_ms": 4.901, "range_ms": [4.76, 7.214], "rounds": 7}, "conversion_args_ms": 0.879}
+10000 sparse {"edges": 19997, "python": {"median_ms": 24.142, "range_ms": [23.407, 27.07], "rounds": 7}, "rust_e2e": {"median_ms": 6.943, "range_ms": [6.868, 7.746], "rounds": 7}, "rust_prebuilt": {"median_ms": 6.677, "range_ms": [6.041, 8.498], "rounds": 7}, "conversion_args_ms": 0.902}
+10000 branching {"edges": 49985, "python": {"median_ms": 35.599, "range_ms": [34.581, 44.426], "rounds": 7}, "rust_e2e": {"median_ms": 11.903, "range_ms": [11.176, 16.474], "rounds": 7}, "rust_prebuilt": {"median_ms": 9.93, "range_ms": [9.869, 10.108], "rounds": 7}, "conversion_args_ms": 0.976}
+10000 cyclic {"edges": 10000, "python": {"median_ms": 17.545, "range_ms": [17.174, 24.081], "rounds": 7}, "rust_e2e": {"median_ms": 6.649, "range_ms": [6.535, 6.953], "rounds": 7}, "rust_prebuilt": {"median_ms": 5.627, "range_ms": [5.564, 6.013], "rounds": 7}, "conversion_args_ms": 0.976}
+10000 insert {"edges": 19998, "python": {"median_ms": 19.436, "range_ms": [18.95, 24.883], "rounds": 7}, "rust_e2e": {"median_ms": 6.417, "range_ms": [6.341, 6.681], "rounds": 7}, "rust_prebuilt": {"median_ms": 5.368, "range_ms": [5.336, 5.516], "rounds": 7}, "conversion_args_ms": 0.986}
+100000 chain {"edges": 99999, "python": {"median_ms": 381.527, "range_ms": [356.202, 433.102], "rounds": 5}, "rust_e2e": {"median_ms": 65.598, "range_ms": [63.402, 72.341], "rounds": 5}, "rust_prebuilt": {"median_ms": 53.237, "range_ms": [52.812, 54.118], "rounds": 5}, "conversion_args_ms": 10.684}
+100000 sparse {"edges": 199997, "python": {"median_ms": 422.975, "range_ms": [410.094, 443.043], "rounds": 5}, "rust_e2e": {"median_ms": 87.75, "range_ms": [82.052, 92.674], "rounds": 5}, "rust_prebuilt": {"median_ms": 73.661, "range_ms": [68.554, 74.999], "rounds": 5}, "conversion_args_ms": 13.121}
+100000 branching {"edges": 499985, "python": {"median_ms": 601.037, "range_ms": [578.251, 620.639], "rounds": 5}, "rust_e2e": {"median_ms": 144.565, "range_ms": [139.954, 181.782], "rounds": 5}, "rust_prebuilt": {"median_ms": 125.727, "range_ms": [124.779, 139.302], "rounds": 5}, "conversion_args_ms": 11.819}
+100000 cyclic {"edges": 100000, "python": {"median_ms": 373.482, "range_ms": [338.51, 382.964], "rounds": 5}, "rust_e2e": {"median_ms": 74.14, "range_ms": [72.27, 74.577], "rounds": 5}, "rust_prebuilt": {"median_ms": 61.736, "range_ms": [61.487, 64.224], "rounds": 5}, "conversion_args_ms": 10.247}
+100000 insert {"edges": 199998, "python": {"median_ms": 336.437, "range_ms": [319.9, 368.341], "rounds": 5}, "rust_e2e": {"median_ms": 76.571, "range_ms": [74.744, 78.457], "rounds": 5}, "rust_prebuilt": {"median_ms": 61.566, "range_ms": [61.529, 62.593], "rounds": 5}, "conversion_args_ms": 10.802}
+{
+ "100": {
+  "chain": {
+   "edges": 99,
+   "python": {
+    "median_ms": 0.159,
+    "range_ms": [
+     0.157,
+     0.351
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.055,
+    "range_ms": [
+     0.053,
+     0.1
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.05,
+    "range_ms": [
+     0.05,
+     0.082
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.003
+  },
+  "sparse": {
+   "edges": 197,
+   "python": {
+    "median_ms": 0.188,
+    "range_ms": [
+     0.181,
+     0.23
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.068,
+    "range_ms": [
+     0.064,
+     0.099
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.061,
+    "range_ms": [
+     0.06,
+     0.07
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.003
+  },
+  "branching": {
+   "edges": 485,
+   "python": {
+    "median_ms": 0.276,
+    "range_ms": [
+     0.254,
+     0.89
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.102,
+    "range_ms": [
+     0.1,
+     0.125
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.099,
+    "range_ms": [
+     0.097,
+     0.111
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.003
+  },
+  "cyclic": {
+   "edges": 100,
+   "python": {
+    "median_ms": 0.134,
+    "range_ms": [
+     0.13,
+     0.292
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.065,
+    "range_ms": [
+     0.061,
+     0.095
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.058,
+    "range_ms": [
+     0.058,
+     0.087
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.003
+  },
+  "insert": {
+   "edges": 198,
+   "python": {
+    "median_ms": 0.161,
+    "range_ms": [
+     0.151,
+     0.255
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.063,
+    "range_ms": [
+     0.06,
+     0.143
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.058,
+    "range_ms": [
+     0.056,
+     0.162
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.003
+  }
+ },
+ "1000": {
+  "chain": {
+   "edges": 999,
+   "python": {
+    "median_ms": 1.794,
+    "range_ms": [
+     1.7,
+     2.215
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.489,
+    "range_ms": [
+     0.444,
+     0.593
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.463,
+    "range_ms": [
+     0.431,
+     0.541
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.03
+  },
+  "sparse": {
+   "edges": 1997,
+   "python": {
+    "median_ms": 2.068,
+    "range_ms": [
+     1.986,
+     2.57
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.613,
+    "range_ms": [
+     0.603,
+     0.715
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.574,
+    "range_ms": [
+     0.556,
+     0.603
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.03
+  },
+  "branching": {
+   "edges": 4985,
+   "python": {
+    "median_ms": 2.974,
+    "range_ms": [
+     2.872,
+     5.396
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 1.041,
+    "range_ms": [
+     0.992,
+     1.362
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 1.009,
+    "range_ms": [
+     0.949,
+     1.559
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.03
+  },
+  "cyclic": {
+   "edges": 1000,
+   "python": {
+    "median_ms": 1.544,
+    "range_ms": [
+     1.441,
+     1.867
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.577,
+    "range_ms": [
+     0.57,
+     0.621
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.563,
+    "range_ms": [
+     0.542,
+     0.932
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.03
+  },
+  "insert": {
+   "edges": 1998,
+   "python": {
+    "median_ms": 1.747,
+    "range_ms": [
+     1.633,
+     2.2
+    ],
+    "rounds": 15
+   },
+   "rust_e2e": {
+    "median_ms": 0.564,
+    "range_ms": [
+     0.542,
+     0.795
+    ],
+    "rounds": 15
+   },
+   "rust_prebuilt": {
+    "median_ms": 0.519,
+    "range_ms": [
+     0.508,
+     0.577
+    ],
+    "rounds": 15
+   },
+   "conversion_args_ms": 0.031
+  }
+ },
+ "10000": {
+  "chain": {
+   "edges": 9999,
+   "python": {
+    "median_ms": 23.022,
+    "range_ms": [
+     20.357,
+     25.941
+    ],
+    "rounds": 7
+   },
+   "rust_e2e": {
+    "median_ms": 5.897,
+    "range_ms": [
+     5.706,
+     6.961
+    ],
+    "rounds": 7
+   },
+   "rust_prebuilt": {
+    "median_ms": 4.901,
+    "range_ms": [
+     4.76,
+     7.214
+    ],
+    "rounds": 7
+   },
+   "conversion_args_ms": 0.879
+  },
+  "sparse": {
+   "edges": 19997,
+   "python": {
+    "median_ms": 24.142,
+    "range_ms": [
+     23.407,
+     27.07
+    ],
+    "rounds": 7
+   },
+   "rust_e2e": {
+    "median_ms": 6.943,
+    "range_ms": [
+     6.868,
+     7.746
+    ],
+    "rounds": 7
+   },
+   "rust_prebuilt": {
+    "median_ms": 6.677,
+    "range_ms": [
+     6.041,
+     8.498
+    ],
+    "rounds": 7
+   },
+   "conversion_args_ms": 0.902
+  },
+  "branching": {
+   "edges": 49985,
+   "python": {
+    "median_ms": 35.599,
+    "range_ms": [
+     34.581,
+     44.426
+    ],
+    "rounds": 7
+   },
+   "rust_e2e": {
+    "median_ms": 11.903,
+    "range_ms": [
+     11.176,
+     16.474
+    ],
+    "rounds": 7
+   },
+   "rust_prebuilt": {
+    "median_ms": 9.93,
+    "range_ms": [
+     9.869,
+     10.108
+    ],
+    "rounds": 7
+   },
+   "conversion_args_ms": 0.976
+  },
+  "cyclic": {
+   "edges": 10000,
+   "python": {
+    "median_ms": 17.545,
+    "range_ms": [
+     17.174,
+     24.081
+    ],
+    "rounds": 7
+   },
+   "rust_e2e": {
+    "median_ms": 6.649,
+    "range_ms": [
+     6.535,
+     6.953
+    ],
+    "rounds": 7
+   },
+   "rust_prebuilt": {
+    "median_ms": 5.627,
+    "range_ms": [
+     5.564,
+     6.013
+    ],
+    "rounds": 7
+   },
+   "conversion_args_ms": 0.976
+  },
+  "insert": {
+   "edges": 19998,
+   "python": {
+    "median_ms": 19.436,
+    "range_ms": [
+     18.95,
+     24.883
+    ],
+    "rounds": 7
+   },
+   "rust_e2e": {
+    "median_ms": 6.417,
+    "range_ms": [
+     6.341,
+     6.681
+    ],
+    "rounds": 7
+   },
+   "rust_prebuilt": {
+    "median_ms": 5.368,
+    "range_ms": [
+     5.336,
+     5.516
+    ],
+    "rounds": 7
+   },
+   "conversion_args_ms": 0.986
+  }
+ },
+ "100000": {
+  "chain": {
+   "edges": 99999,
+   "python": {
+    "median_ms": 381.527,
+    "range_ms": [
+     356.202,
+     433.102
+    ],
+    "rounds": 5
+   },
+   "rust_e2e": {
+    "median_ms": 65.598,
+    "range_ms": [
+     63.402,
+     72.341
+    ],
+    "rounds": 5
+   },
+   "rust_prebuilt": {
+    "median_ms": 53.237,
+    "range_ms": [
+     52.812,
+     54.118
+    ],
+    "rounds": 5
+   },
+   "conversion_args_ms": 10.684
+  },
+  "sparse": {
+   "edges": 199997,
+   "python": {
+    "median_ms": 422.975,
+    "range_ms": [
+     410.094,
+     443.043
+    ],
+    "rounds": 5
+   },
+   "rust_e2e": {
+    "median_ms": 87.75,
+    "range_ms": [
+     82.052,
+     92.674
+    ],
+    "rounds": 5
+   },
+   "rust_prebuilt": {
+    "median_ms": 73.661,
+    "range_ms": [
+     68.554,
+     74.999
+    ],
+    "rounds": 5
+   },
+   "conversion_args_ms": 13.121
+  },
+  "branching": {
+   "edges": 499985,
+   "python": {
+    "median_ms": 601.037,
+    "range_ms": [
+     578.251,
+     620.639
+    ],
+    "rounds": 5
+   },
+   "rust_e2e": {
+    "median_ms": 144.565,
+    "range_ms": [
+     139.954,
+     181.782
+    ],
+    "rounds": 5
+   },
+   "rust_prebuilt": {
+    "median_ms": 125.727,
+    "range_ms": [
+     124.779,
+     139.302
+    ],
+    "rounds": 5
+   },
+   "conversion_args_ms": 11.819
+  },
+  "cyclic": {
+   "edges": 100000,
+   "python": {
+    "median_ms": 373.482,
+    "range_ms": [
+     338.51,
+     382.964
+    ],
+    "rounds": 5
+   },
+   "rust_e2e": {
+    "median_ms": 74.14,
+    "range_ms": [
+     72.27,
+     74.577
+    ],
+    "rounds": 5
+   },
+   "rust_prebuilt": {
+    "median_ms": 61.736,
+    "range_ms": [
+     61.487,
+     64.224
+    ],
+    "rounds": 5
+   },
+   "conversion_args_ms": 10.247
+  },
+  "insert": {
+   "edges": 199998,
+   "python": {
+    "median_ms": 336.437,
+    "range_ms": [
+     319.9,
+     368.341
+    ],
+    "rounds": 5
+   },
+   "rust_e2e": {
+    "median_ms": 76.571,
+    "range_ms": [
+     74.744,
+     78.457
+    ],
+    "rounds": 5
+   },
+   "rust_prebuilt": {
+    "median_ms": 61.566,
+    "range_ms": [
+     61.529,
+     62.593
+    ],
+    "rounds": 5
+   },
+   "conversion_args_ms": 10.802
+  }
+ },
+ "peak_rss_MiB_100k_sparse": {
+  "python": 132.7,
+  "rust": 132.7
+ }
+}
+--- rust core (cargo run --locked --release --example bench_dag) ---
+{"nodes":100,"kind":"chain","rust_core_median_ms":0.016,"range_ms":[0.016,0.029],"rounds":15}
+{"nodes":100,"kind":"sparse","rust_core_median_ms":0.019,"range_ms":[0.019,0.022],"rounds":15}
+{"nodes":100,"kind":"branching","rust_core_median_ms":0.027,"range_ms":[0.027,0.049],"rounds":15}
+{"nodes":100,"kind":"cyclic","rust_core_median_ms":0.023,"range_ms":[0.021,0.026],"rounds":15}
+{"nodes":100,"kind":"insert","rust_core_median_ms":0.013,"range_ms":[0.013,0.044],"rounds":15}
+{"nodes":1000,"kind":"chain","rust_core_median_ms":0.166,"range_ms":[0.154,0.549],"rounds":15}
+{"nodes":1000,"kind":"sparse","rust_core_median_ms":0.192,"range_ms":[0.189,0.257],"rounds":15}
+{"nodes":1000,"kind":"branching","rust_core_median_ms":0.290,"range_ms":[0.276,0.352],"rounds":15}
+{"nodes":1000,"kind":"cyclic","rust_core_median_ms":0.223,"range_ms":[0.213,0.244],"rounds":15}
+{"nodes":1000,"kind":"insert","rust_core_median_ms":0.124,"range_ms":[0.117,0.173],"rounds":15}
+{"nodes":10000,"kind":"chain","rust_core_median_ms":1.834,"range_ms":[1.777,2.256],"rounds":7}
+{"nodes":10000,"kind":"sparse","rust_core_median_ms":2.230,"range_ms":[2.209,2.770],"rounds":7}
+{"nodes":10000,"kind":"branching","rust_core_median_ms":3.297,"range_ms":[3.217,4.035],"rounds":7}
+{"nodes":10000,"kind":"cyclic","rust_core_median_ms":2.201,"range_ms":[2.177,2.254],"rounds":7}
+{"nodes":10000,"kind":"insert","rust_core_median_ms":1.417,"range_ms":[1.410,1.506],"rounds":7}
+{"nodes":100000,"kind":"chain","rust_core_median_ms":22.292,"range_ms":[20.632,25.563],"rounds":5}
+{"nodes":100000,"kind":"sparse","rust_core_median_ms":30.094,"range_ms":[28.145,34.543],"rounds":5}
+{"nodes":100000,"kind":"branching","rust_core_median_ms":49.015,"range_ms":[46.652,56.549],"rounds":5}
+{"nodes":100000,"kind":"cyclic","rust_core_median_ms":27.225,"range_ms":[27.004,29.072],"rounds":5}
+{"nodes":100000,"kind":"insert","rust_core_median_ms":23.491,"range_ms":[21.253,32.168],"rounds":5}
