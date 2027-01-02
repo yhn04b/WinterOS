@@ -220,6 +220,9 @@ def test_http_nonempty_records_python_rust_parity(client, monkeypatch):
         assert resp.status_code == 201, resp.text
 
     params = {"days": 4, "end_date": "2027-01-02"}  # window 12-30..01-02
+    # Explicit Python reference phase must not conflict with a
+    # forced-acceptance environment running the whole suite.
+    monkeypatch.delenv("WINTER_RUST_REQUIRE_BRIDGE", raising=False)
     monkeypatch.setenv("WINTER_RUST_LEARNING_BACKEND", "python")
     python_body = client.get("/api/v1/analytics/learning", params=params).json()
 
