@@ -43,3 +43,25 @@
 - P2：普通模式无扩展/有扩展与强制模式三种实际执行验证。
 - P2：端口前导零按十进制、启动失败非零退出、健康检查后复核进程存活。
 - 状态：待独立只读复审及用户合并授权，未合并，未启动 RUST-001。
+
+## RUST-000 第四轮审查 PASS · 合入收尾 2027-01-02
+
+静态审查 PASS，阻断问题全部关闭。经候选合并验证与全新独立
+只读会话最终复审后，RUST-000 合入 `experiment/rust`；
+`main`、`integration` 与 V1 运行环境未修改。
+
+### 非阻断遗留风险
+
+- `scripts/start-rust.sh` 可执行位经连接器推送丢失（内容一致），
+  本机需 `chmod +x` 或用 `bash scripts/start-rust.sh` 运行。
+- 用户 Ubuntu 本机 Rust 工具链构建尚未实测；当前证据来自
+  云端克隆（Python 3.12.3、rustc/cargo 1.101.0、Maturin 1.17.3）。
+- 手动删除或改动实验标记 `.winter-rust-experiment` 会使实验
+  目录被拒绝启动（安全侧失败，需手动恢复标记内容）。
+- `extension-module` 特性下 `cargo test` 链接仅在 Linux 验证。
+- 桥接函数 `add`/`bridge_info` 仅为验证用途，RUST-001 起的
+  实际迁移须以基准数据决定去留，不得默认扩大 Rust 范围。
+
+### 后续
+
+- 停止于 RUST-000，等待 RUST-001 正式派单，不自行启动迁移。
